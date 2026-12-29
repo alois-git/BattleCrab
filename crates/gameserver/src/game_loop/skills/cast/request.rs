@@ -235,17 +235,14 @@ fn cast_or_walk_into_range(
         );
         return;
     }
-    // Using an active toggle switches it off. A new toggle first switches off the others in
-    // its group. Some toggles, the necessary ones, cannot be switched off this way.
+    // Using an active toggle switches it off.
     if skill.operate_type == OperateType::Toggle {
         let already_on = world
             .objects
             .get_component::<crate::model::components::skills::Buffs>(&object_id)
             .is_some_and(|b| b.0.iter().any(|x| x.skill_id == skill.id));
         if already_on {
-            if !skill.necessary_toggle {
-                crate::game_loop::skills::effects::handle_buff_expire(world, object_id, skill.id);
-            }
+            crate::game_loop::skills::effects::handle_buff_expire(world, object_id, skill.id);
             helpers::send_action_failed(world, client_id);
             return;
         }
@@ -254,40 +251,16 @@ fn cast_or_walk_into_range(
             helpers::send_action_failed(world, client_id);
             return;
         }
-        if skill.toggle_group_id > 0 {
-            // Only one toggle of a group can be active, so the others are switched off.
-            let siblings: Vec<i32> = world
-                .objects
-                .get_component::<crate::model::components::skills::Buffs>(&object_id)
-                .map(|b| {
-                    b.0.iter()
-                        .map(|x| x.skill_id)
-                        .filter(|&id| {
-                            world
-                                .data
-                                .skill_data
-                                .get(id, 1)
-                                .is_some_and(|s| s.toggle_group_id == skill.toggle_group_id)
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            for sibling in siblings {
-                crate::game_loop::skills::effects::handle_buff_expire(world, object_id, sibling);
-            }
-        }
         // A toggle works at once, without a cast bar and without the launch and finish
         // phases. Its target is always the caster.
         if !check_skill_reuse(world, client_id, object_id, skill) {
             return;
         }
         // A cast time of 0 plays the animation without a cast bar.
-        if !skill.not_broadcastable
-            && let (Some(caster), Some(pos)) = (
-                world.objects.get_component::<Player>(&object_id),
-                maybe_position(world, object_id),
-            )
-        {
+        if let (Some(caster), Some(pos)) = (
+            world.objects.get_component::<Player>(&object_id),
+            maybe_position(world, object_id),
+        ) {
             let pkt = server_packets::magic_skill_use(
                 caster,
                 &pos,
@@ -439,12 +412,6 @@ fn cast_or_walk_into_range(
                 }
             },
         );
-        helpers::send_action_failed(world, client_id);
-        return;
-    }
-
-    // A rooted caster cannot rush.
-    if skill.fly.is_some() && crate::game_loop::abnormal::is_movement_disabled(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;
     }

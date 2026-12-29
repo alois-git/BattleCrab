@@ -63,21 +63,12 @@ pub(crate) fn targets_affected(
         AffectScope::Pledge => {
             sweep_group(world, caster_oid, target_oid, skill, limit, Group::Clan)
         }
-        AffectScope::Fan | AffectScope::FanPointBlank => {
-            sweep_fan(world, caster_oid, target_oid, skill, limit)
-        }
+        AffectScope::Fan => sweep_fan(world, caster_oid, target_oid, skill, limit),
         AffectScope::Square | AffectScope::SquarePointBlank => {
             sweep_square(world, caster_oid, target_oid, skill, limit)
         }
-        AffectScope::RingRange => sweep_ring(world, caster_oid, target_oid, skill, limit),
         AffectScope::DeadPledge => {
             sweep_dead_group(world, caster_oid, target_oid, skill, limit, Group::Clan)
-        }
-        AffectScope::DeadParty => {
-            sweep_dead_group(world, caster_oid, target_oid, skill, limit, Group::Party)
-        }
-        AffectScope::DeadUnion => {
-            sweep_dead_group(world, caster_oid, target_oid, skill, limit, Group::Alliance)
         }
         AffectScope::PartyPledge => sweep_group(
             world,
@@ -95,23 +86,6 @@ pub(crate) fn targets_affected(
             limit,
             Group::PartyClanOrAlly,
         ),
-        AffectScope::DeadPartyPledge => sweep_dead_group(
-            world,
-            caster_oid,
-            target_oid,
-            skill,
-            limit,
-            Group::PartyOrClan,
-        ),
-        AffectScope::RangeSortByHp => {
-            sweep_sorted_by_hp(world, caster_oid, target_oid, skill, limit)
-        }
-        AffectScope::SummonExceptMaster => {
-            sweep_summons(world, caster_oid, target_oid, skill, limit)
-        }
-        AffectScope::StaticObject => {
-            sweep_static_objects(world, caster_oid, target_oid, skill, limit)
-        }
         AffectScope::Balakas => sweep_meteors(world, caster_oid, skill),
         AffectScope::Wyvern => Vec::new(),
     }
@@ -131,9 +105,6 @@ enum Centre {
 enum Group {
     Party,
     Clan,
-    /// `DEAD_UNION`'s membership: the target's party, or any party sharing
-    /// their command channel.
-    Alliance,
     /// The target's clan or party.
     PartyOrClan,
     /// The target's party, clan or alliance.
@@ -240,9 +211,6 @@ fn sweep_group(
     let range = skill.affect_range;
 
     let members: Vec<i32> = match group {
-        // Never asked for: only the skills on corpses use `Alliance`, and they do not call
-        // this function.
-        Group::Alliance => vec![target_oid],
         // As on official C4, the summons of the party count as members.
         Group::Party => crate::game_loop::party::group_or_self(world, target_oid)
             .into_iter()
@@ -334,11 +302,7 @@ fn sweep_dead_group(
         }
         match group {
             Group::Clan => same_clan(world, oid, target_oid),
-            // `Alliance` includes the whole command channel, `Party` only the party.
             Group::Party => same_party(world, oid, target_oid),
-            Group::Alliance => {
-                same_party(world, oid, target_oid) || same_command_channel(world, oid, target_oid)
-            }
             Group::PartyOrClan => {
                 same_clan(world, oid, target_oid) || same_party(world, oid, target_oid)
             }
@@ -371,149 +335,6 @@ fn sweep_dead_group(
         }
         out.push(oid);
         affected += 1;
-    }
-    out
-}
-
-/// The creatures around the target, from the lowest HP percentage to the highest.
-///
-/// There is no line-of-sight check, and the target must pass the affect object like
-/// everyone else. The limit applies before sorting, so with too many candidates the most
-/// wounded may be missing. The target is tested last.
-fn sweep_sorted_by_hp(
-    world: &World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    limit: i32,
-) -> Vec<i32> {
-    let Some(origin) = maybe_position(world, target_oid) else {
-        return Vec::new();
-    };
-    let mut affected = 0;
-    let mut filter = |c: i32| -> bool {
-        if limit > 0 && affected >= limit {
-            return false;
-        }
-        if is_dead(world, c) {
-            return false;
-        }
-        if c == caster_oid && target_oid != caster_oid {
-            return false;
-        }
-        if !passes_affect_object(world, caster_oid, c, skill.affect_object) {
-            return false;
-        }
-        affected += 1;
-        true
-    };
-
-    let mut out = Vec::new();
-    for candidate in candidates(world, target_oid) {
-        if candidate == target_oid {
-            continue;
-        }
-        let in_range = maybe_position(world, candidate)
-            .is_some_and(|pos| within(&origin, &pos, skill.affect_range));
-        if in_range && filter(candidate) {
-            out.push(candidate);
-        }
-    }
-    if filter(target_oid) {
-        out.push(target_oid);
-    }
-    // Sorted by the percentage without its decimals. Creatures with the same percentage
-    // keep their order.
-    out.sort_by_key(|&oid| {
-        crate::game_loop::helpers::hp_fraction(world, oid).map_or(0, |f| (f * 100.0) as i32)
-    });
-    out
-}
-
-/// The living servitor and pet of the target's owner, within `affect_range` of the target.
-/// The owner is not included.
-fn sweep_summons(
-    world: &World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    limit: i32,
-) -> Vec<i32> {
-    // A player or one of their summons.
-    let owner = crate::game_loop::servitor::owner_of(world, target_oid).unwrap_or(target_oid);
-    if !world.objects.has_component::<Player>(&owner) {
-        return Vec::new();
-    }
-    let Some(origin) = maybe_position(world, target_oid) else {
-        return Vec::new();
-    };
-    let range = skill.affect_range;
-    let summons = crate::game_loop::servitor::servitor_of(world, owner)
-        .into_iter()
-        .chain(crate::game_loop::servitor::pet_of(world, owner));
-
-    let mut out = Vec::new();
-    for summon in summons {
-        if is_dead(world, summon) {
-            continue;
-        }
-        let in_range =
-            maybe_position(world, summon).is_some_and(|pos| within(&origin, &pos, range));
-        if range > 0 && !in_range {
-            continue;
-        }
-        if !passes_affect_object(world, caster_oid, summon, skill.affect_object) {
-            continue;
-        }
-        out.push(summon);
-        if limit > 0 && out.len() as i32 >= limit {
-            break;
-        }
-    }
-    out
-}
-
-/// The doors within `affect_range` of the target.
-fn sweep_static_objects(
-    world: &World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    limit: i32,
-) -> Vec<i32> {
-    let (Some(origin), Some(region)) = (
-        maybe_position(world, target_oid),
-        region_cell_of(world, target_oid),
-    ) else {
-        return Vec::new();
-    };
-    // A door has no `Vitals`; it is dead when breached (`current_hp` 0).
-    let standing_door = |oid: i32| {
-        world
-            .objects
-            .get_component::<crate::model::door::Door>(&oid)
-            .is_some_and(|d| d.current_hp > 0)
-    };
-
-    let mut out = Vec::new();
-    let mut doors = world.doors_visible_from(region);
-    doors.retain(|&d| d != target_oid);
-    for candidate in std::iter::once(target_oid).chain(doors) {
-        if limit > 0 && out.len() as i32 >= limit {
-            break;
-        }
-        if !standing_door(candidate) {
-            continue;
-        }
-        let in_range = maybe_position(world, candidate)
-            .is_some_and(|pos| within(&origin, &pos, skill.affect_range));
-        if candidate != target_oid && !in_range {
-            continue;
-        }
-        if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
-            continue;
-        }
-        out.push(candidate);
     }
     out
 }
@@ -629,10 +450,7 @@ fn sweep_in_front(
     limit: i32,
     is_inside: impl Fn(&Front, &Position) -> bool,
 ) -> Vec<i32> {
-    let is_point_blank = matches!(
-        skill.affect_scope,
-        AffectScope::FanPointBlank | AffectScope::SquarePointBlank
-    );
+    let is_point_blank = skill.affect_scope == AffectScope::SquarePointBlank;
     let Some(origin) = maybe_position(world, caster_oid) else {
         return Vec::new();
     };
@@ -754,52 +572,6 @@ fn sweep_meteors(world: &World, caster_oid: i32, skill: &Skill) -> Vec<i32> {
     out
 }
 
-/// A ring around the target: inside `affect_range` but outside `fan_range[2]`. The target
-/// in the middle is never affected. There is no line-of-sight check.
-fn sweep_ring(
-    world: &World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill: &Skill,
-    limit: i32,
-) -> Vec<i32> {
-    let Some(centre) = maybe_position(world, target_oid) else {
-        return Vec::new();
-    };
-    let range = skill.affect_range;
-    let start_range = skill.fan_range[2];
-
-    let mut out = Vec::new();
-    let mut npcs_hit = 0;
-    for candidate in candidates(world, target_oid) {
-        if candidate == target_oid {
-            continue;
-        }
-        let uses_a_place = uses_a_place_of_the_limit(world, candidate);
-        if uses_a_place && limit_is_full(limit, npcs_hit) {
-            continue;
-        }
-        if is_dead(world, candidate) {
-            continue;
-        }
-        let Some(pos) = maybe_position(world, candidate) else {
-            continue;
-        };
-        if !within(&centre, &pos, range) {
-            continue;
-        }
-        if within_2d(&centre, &pos, start_range) {
-            continue;
-        }
-        if !passes_affect_object(world, caster_oid, candidate, skill.affect_object) {
-            continue;
-        }
-        out.push(candidate);
-        npcs_hit += i32::from(uses_a_place);
-    }
-    out
-}
-
 /// Converts a client heading to degrees. A heading goes from 0 to 65536, starts in the east
 /// and turns counter-clockwise.
 pub(crate) fn heading_to_degree(heading: i32) -> f64 {
@@ -854,13 +626,7 @@ fn limit_is_full(limit: i32, npcs_hit: i32) -> bool {
 pub(crate) fn affects_the_dead(skill: &Skill) -> bool {
     corpse_skill(skill)
         || skill.affect_object == AffectObject::DeadNpcBody
-        || matches!(
-            skill.affect_scope,
-            AffectScope::DeadPledge
-                | AffectScope::DeadParty
-                | AffectScope::DeadUnion
-                | AffectScope::DeadPartyPledge
-        )
+        || skill.affect_scope == AffectScope::DeadPledge
 }
 
 /// Whether the skill is made for corpses.
@@ -904,11 +670,6 @@ pub(crate) fn passes_affect_object(
                     world, caster_oid, candidate,
                 )
         }
-        // Game masters who used `//hide` and Olympiad spectators are invisible.
-        AffectObject::Invisible => world
-            .objects
-            .get_component::<crate::model::components::player::AdminFlags>(&candidate)
-            .is_some_and(|f| f.hidden),
         AffectObject::DeadNpcBody => {
             caster_oid != candidate
                 && world
@@ -916,7 +677,6 @@ pub(crate) fn passes_affect_object(
                     .has_component::<crate::model::npc::Npc>(&candidate)
                 && is_dead(world, candidate)
         }
-        AffectObject::HiddenPlace => false,
         AffectObject::WyvernObject => world
             .objects
             .get_component::<crate::model::npc::Npc>(&candidate)

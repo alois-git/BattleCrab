@@ -594,21 +594,7 @@ fn npc_bypass(
                 warn!("Bypass: bad multisell command [{command}].");
             }
         }
-        "exchange" => crate::game_loop::servitor::evolve::handle_exchange(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
-        "evolve" => crate::game_loop::servitor::evolve::handle_evolve(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
-        "restore" => crate::game_loop::servitor::evolve::handle_restore(
+        "exchange" => crate::game_loop::servitor::exchange::handle_exchange(
             world,
             client_id,
             object_id,

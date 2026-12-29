@@ -278,25 +278,6 @@ fn a_hero_item_is_recognised_by_its_id_range() {
     ));
 }
 
-/// `_isEventRestricted` answers with a plain `sendMessage`, which is `S1_2`
-/// on the wire — not a `SystemMessageId` of its own.
-#[test]
-fn an_event_restricted_item_is_refused_while_on_an_event() {
-    let (mut world, mut rx, _db) = world_with_gated_item(Cond::Level(1), 1518);
-    world.data.item_data.insert_for_test(ItemTemplate {
-        item_id: ITEM,
-        name: "Event-locked".into(),
-        kind: ItemKind::Armor,
-        body_part: SLOT_HEAD,
-        is_event_restricted: true,
-        ..ItemTemplate::for_test()
-    });
-    set_player(&mut world, |p| p.on_event = true);
-    items::handle_use_item(&mut world, CID, &use_item_body(ITEM_OID));
-    assert!(!is_equipped(&world, ITEM_OID));
-    assert!(has_system_message(&drain(&mut rx), sm_ids::S1_2));
-}
-
 /// Worn items are checked again when the player changes, and come off with a message.
 #[test]
 fn check_item_restriction_strips_what_stopped_qualifying() {

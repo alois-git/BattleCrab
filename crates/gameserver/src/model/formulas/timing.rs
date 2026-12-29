@@ -84,7 +84,7 @@ pub const NPC_FIRST_DUAL_HIT_SHARE: f64 = 1.0 - 17.0 / 39.0;
 pub fn is_dual(weapon_type: WeaponType) -> bool {
     matches!(
         weapon_type,
-        WeaponType::Dual | WeaponType::DualBlunt | WeaponType::DualDagger | WeaponType::DualFist
+        WeaponType::Dual | WeaponType::DualDagger | WeaponType::DualFist
     )
 }
 

@@ -109,8 +109,7 @@ pub(crate) fn handle_character_create(world: &mut World, client_id: u32, body: &
     // The character starts with full HP and MP. Its items are not worn yet, but that is
     // corrected when it enters the world.
     let no_mods = crate::model::components::stats::StatModifiers::default();
-    let max_hp =
-        crate::model::max_vitals::calc_max_hp(&world.data, template, 1, None, &no_mods) as i32;
+    let max_hp = crate::model::max_vitals::calc_max_hp(&world.data, template, 1, &no_mods) as i32;
     let max_mp =
         crate::model::max_vitals::calc_max_mp(&world.data, template, 1, None, &no_mods) as i32;
     let skills = world.data.skill_trees.initial_skills(pkt.class_id);

@@ -95,16 +95,6 @@ pub(crate) fn resolve_cast_target(
             }
             return Ok(caster.object_id);
         }
-        // A selected member of the caster's party, otherwise the caster.
-        TargetType::MyParty => {
-            return Ok(caster_target
-                .filter(|&t| {
-                    t != caster.object_id
-                        && world.objects.has_component::<Player>(&t)
-                        && crate::game_loop::party::same_party(world, caster.object_id, t)
-                })
-                .unwrap_or(caster.object_id));
-        }
         // The selected target, friend or enemy. The caster is always a valid target.
         TargetType::Target => {
             let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
@@ -136,17 +126,6 @@ pub(crate) fn resolve_cast_target(
             let auto_attackable =
                 crate::game_loop::combat::target::is_auto_attackable(world, caster.object_id, t);
             if !auto_attackable && !ctrl {
-                return Err(sm_ids::INVALID_TARGET);
-            }
-            t
-        }
-        // Only targets that the caster may not attack. Ctrl does not change that.
-        TargetType::EnemyNot => {
-            let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
-            if t == caster.object_id {
-                return Ok(t);
-            }
-            if crate::game_loop::combat::target::is_auto_attackable(world, caster.object_id, t) {
                 return Err(sm_ids::INVALID_TARGET);
             }
             t
@@ -245,35 +224,24 @@ pub(crate) fn resolve_cast_target(
         // are handled in `npc::cast`.
         TargetType::OwnerPet => caster.object_id,
         // Siege targets. They need no line of sight.
-        TargetType::HolyThing
-        | TargetType::Artillery
-        | TargetType::AdvanceBase
-        | TargetType::FortressFlagpole => {
+        TargetType::HolyThing | TargetType::Artillery => {
             return caster_target
                 .filter(|&t| selection_fits(world, caster.object_id, t, skill.target_type))
                 .ok_or(sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         }
         // `use_magic_on` has already refused these. This is for the repeated check while
         // the player walks into range.
-        TargetType::Item | TargetType::MyMentor | TargetType::WyvernTarget | TargetType::Other => {
+        TargetType::Item | TargetType::WyvernTarget | TargetType::Other => {
             return Err(sm_ids::INVALID_TARGET);
         }
     };
     let (.., target_dead) = target_state(world, resolved).ok_or(sm_ids::INVALID_TARGET)?;
-    // Most skills need a living target. Skills for corpses do not, and neither does
-    // `EnemyNot`.
-    if target_dead
-        && !matches!(
-            skill.target_type,
-            TargetType::NpcBody | TargetType::PcBody | TargetType::EnemyNot
-        )
-    {
+    // Most skills need a living target. Skills for corpses do not.
+    if target_dead && !matches!(skill.target_type, TargetType::NpcBody | TargetType::PcBody) {
         return Err(sm_ids::INVALID_TARGET);
     }
     finalize_target(world, caster.object_id, resolved, skill)
 }
-
-const ADVANCE_BASE_NPC_ID: i32 = 36590;
 
 /// Whether the NPC is the Holy Artifact of a castle.
 pub(crate) fn is_artefact(world: &World, oid: i32) -> bool {
@@ -315,14 +283,6 @@ pub(crate) fn selection_fits(
                 && shows_hp
                 && !crate::game_loop::siege::is_siege_defender(world, castle_id, owner)
         }
-        TargetType::AdvanceBase => {
-            world
-                .objects
-                .get_component::<crate::model::npc::Npc>(&selected)
-                .is_some_and(|n| n.npc_id == ADVANCE_BASE_NPC_ID)
-                && !crate::game_loop::helpers::is_dead(world, selected)
-        }
-        TargetType::FortressFlagpole => false,
         _ => false,
     }
 }
@@ -334,17 +294,13 @@ pub(super) fn needs_sight(target_type: TargetType) -> bool {
         TargetType::Self_
             | TargetType::None_
             | TargetType::Ground
-            | TargetType::MyParty
             | TargetType::HolyThing
             | TargetType::Artillery
-            | TargetType::AdvanceBase
-            | TargetType::FortressFlagpole
     )
 }
 
 /// The last checks of a target, for players and NPCs:
 ///
-/// - a rush needs a straight way that can be walked;
 /// - the target must be in sight, except a door, because a closed gate hides its own
 ///   middle;
 /// - a harmful skill cannot be used across a peace zone.
@@ -363,17 +319,6 @@ pub(crate) fn finalize_target(
     ) else {
         return Err(sm_ids::CANNOT_SEE_TARGET);
     };
-    // The `Enemy` types do not need this. Their rush simply ends at the last point that can
-    // be reached.
-    if skill.fly.is_some()
-        && matches!(skill.target_type, TargetType::Target | TargetType::EnemyNot)
-        && resolved != caster_oid
-        && !world
-            .geo
-            .can_move_to_target(from.x, from.y, from.z, to.x, to.y, to.z)
-    {
-        return Err(sm_ids::CANNOT_SEE_TARGET);
-    }
     let target_is_door = world
         .objects
         .has_component::<crate::model::door::Door>(&resolved);

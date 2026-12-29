@@ -168,15 +168,6 @@ fn is_subclass_active(world: &World, object_id: i32) -> bool {
         .is_some_and(|p| p.class_id != p.base_class_id)
 }
 
-/// Whether the player carries a combat flag (item 9819), which forbids teleports.
-pub(crate) fn has_combat_flag(world: &World, object_id: i32) -> bool {
-    const COMBAT_FLAG: i32 = 9819;
-    world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&object_id)
-        .is_some_and(|inv| inv.count_of(COMBAT_FLAG) > 0)
-}
-
 /// Whether a siege is running at one of these castles.
 fn any_siege_in_progress(world: &World, castle_ids: &[i32]) -> bool {
     castle_ids

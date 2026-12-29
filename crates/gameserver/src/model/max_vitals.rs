@@ -30,57 +30,11 @@ fn equipped_stat_sum(inventory: &Inventory, data: &GameData, stat: Stat) -> f64 
 
 /// `(base HP × CON bonus) × mul + add`, plus the HP of enchanted armor, and at least 1.
 /// `inventory` is `None` for the preview at character creation.
-pub fn calc_max_hp(
-    data: &GameData,
-    t: &PlayerTemplate,
-    level: i32,
-    inventory: Option<&Inventory>,
-    mods: &StatModifiers,
-) -> f64 {
+pub fn calc_max_hp(data: &GameData, t: &PlayerTemplate, level: i32, mods: &StatModifiers) -> f64 {
     let base = t.base_hp_max(level) * data.stat_bonus.con_bonus(t.base_con);
     let mul = mods.mul.get(&Stat::MaxHp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxHp).copied().unwrap_or(0.0);
-    let enchant = inventory
-        .map(|inv| enchanted_armour_hp(inv, data))
-        .unwrap_or(0.0);
-    (mul * base + add + enchant).max(1.0)
-}
-
-/// The HP that enchanted armor adds. Every armor piece and the shield count.
-fn enchanted_armour_hp(inventory: &Inventory, data: &GameData) -> f64 {
-    use crate::data::item_data::kinds::ItemKind;
-    use crate::data::item_data::{
-        SLOT_BACK, SLOT_CHEST, SLOT_FEET, SLOT_FULL_ARMOR, SLOT_GLOVES, SLOT_HEAD, SLOT_L_HAND,
-        SLOT_LEGS, SLOT_UNDERWEAR,
-    };
-    inventory
-        .equipped_items()
-        .iter()
-        .filter(|item| inventory.stat_enchant_level(item) > 0)
-        .filter_map(|item| data.item_data.get(item.item_id).map(|t| (item, t)))
-        .filter(|(_, t)| t.kind == ItemKind::Armor)
-        .filter(|(_, t)| {
-            matches!(
-                t.body_part,
-                SLOT_CHEST
-                    | SLOT_FEET
-                    | SLOT_GLOVES
-                    | SLOT_HEAD
-                    | SLOT_LEGS
-                    | SLOT_BACK
-                    | SLOT_FULL_ARMOR
-                    | SLOT_UNDERWEAR
-                    | SLOT_L_HAND
-            )
-        })
-        .map(|(item, t)| {
-            data.enchant_hp_bonus.bonus(
-                t.crystal_type,
-                inventory.stat_enchant_level(item),
-                t.body_part,
-            )
-        })
-        .sum()
+    (mul * base + add).max(1.0)
 }
 
 /// `mul · (baseMpMax(level) · MEN bonus) + add`, plus the items' `maxMp`, floored

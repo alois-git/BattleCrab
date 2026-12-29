@@ -27,7 +27,7 @@ pub fn enchant_def_bonus(enchant_level: i32) -> f64 {
 /// as much above +3.
 pub fn enchant_m_atk_bonus(crystal: CrystalType, enchant_level: i32) -> f64 {
     let (e, over) = split(enchant_level);
-    match crystal.plus() {
+    match crystal {
         CrystalType::S => 4.0 * e + 8.0 * over,
         CrystalType::A | CrystalType::B | CrystalType::C => 3.0 * e + 6.0 * over,
         _ => 2.0 * e + 4.0 * over,
@@ -45,7 +45,7 @@ pub fn enchant_p_atk_bonus(
     let (e, over) = split(enchant_level);
     let two_hand = body_part == SLOT_LR_HAND && weapon_type != WeaponType::Pole;
     let bow = weapon_type == WeaponType::Bow;
-    let k = match crystal.plus() {
+    let k = match crystal {
         CrystalType::S => match (two_hand, bow) {
             (true, true) => 10.0,
             (true, false) => 6.0,

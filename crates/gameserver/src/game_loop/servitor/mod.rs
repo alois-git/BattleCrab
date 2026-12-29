@@ -6,7 +6,7 @@
 
 mod ai;
 mod death;
-pub(crate) mod evolve;
+pub(crate) mod exchange;
 mod exp;
 mod feeding;
 pub(crate) mod lifetime;

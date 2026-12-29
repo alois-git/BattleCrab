@@ -303,7 +303,7 @@ pub(crate) fn on_owner_attack(world: &mut World, owner_oid: i32, target_oid: i32
 pub(crate) fn on_owner_skill(world: &mut World, owner_oid: i32, target_oid: i32, skill: &Skill) {
     let is_around_the_owner = matches!(
         skill.affect_scope,
-        AffectScope::PointBlank | AffectScope::FanPointBlank | AffectScope::SquarePointBlank
+        AffectScope::PointBlank | AffectScope::SquarePointBlank
     );
     if skill.effect_point < 0 && !is_around_the_owner && target_oid != owner_oid {
         on_owner_attack(world, owner_oid, target_oid);

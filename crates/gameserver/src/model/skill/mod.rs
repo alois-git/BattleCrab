@@ -41,8 +41,6 @@ pub struct Skill {
     pub over_hit: bool,
     /// How the buff looks on a creature.
     pub abnormal_visuals: Vec<i16>,
-    /// Toggles with the same number exclude each other. 0 means none.
-    pub toggle_group_id: i32,
     /// Who is hit besides the target.
     pub affect_scope: AffectScope,
     /// The kind of debuff, such as a stun or a fear. The target's resistance to this kind
@@ -132,13 +130,6 @@ pub struct Skill {
     /// The effects on the caster last as well. It only decides who sees the icon, see
     /// [`active_buff::ActiveBuff::displayed`].
     pub self_continuous: bool,
-    /// Other players do not see this toggle being switched on.
-    pub not_broadcastable: bool,
-    /// Using the toggle again does not switch it off. Only another toggle of its group
-    /// replaces it.
-    pub necessary_toggle: bool,
-    /// The skill moves the caster, such as a rush.
-    pub fly: Option<target::SkillFly>,
     /// What the skill does to the caster, after it has worked on the targets.
     pub self_effects: Vec<SkillEffect>,
     /// Extra effects on the target: `pve_effects` if a player or servitor hits a monster,
@@ -294,7 +285,6 @@ impl Default for Skill {
             target_type: TargetType::Self_,
             over_hit: false,
             abnormal_visuals: Vec::new(),
-            toggle_group_id: 0,
             affect_scope: AffectScope::Single,
             affect_object: AffectObject::All,
             affect_range: 0,
@@ -338,9 +328,6 @@ impl Default for Skill {
             removed_on_damage: false,
             effects: Vec::new(),
             self_continuous: false,
-            not_broadcastable: false,
-            necessary_toggle: false,
-            fly: None,
             self_effects: Vec::new(),
             pve_effects: Vec::new(),
             pvp_effects: Vec::new(),

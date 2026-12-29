@@ -192,7 +192,7 @@ impl Player {
         let inventory = Inventory::from_rows(&inv_rows);
         // No buffs are active yet. The maximum values are computed again when they are.
         let no_mods = StatModifiers::default();
-        let max_hp = calc_max_hp(data, &t, c.level, Some(&inventory), &no_mods);
+        let max_hp = calc_max_hp(data, &t, c.level, &no_mods);
         let max_mp = calc_max_mp(data, &t, c.level, Some(&inventory), &no_mods);
         let max_cp = calc_max_cp(data, &t, c.level, &no_mods);
 
@@ -441,7 +441,7 @@ impl Player {
             );
         }
         // Passive skills can raise the maximum HP, MP and CP, so these are computed again.
-        vitals.max_hp = calc_max_hp(data, &t, c.level, Some(&inventory), &mods) as i32;
+        vitals.max_hp = calc_max_hp(data, &t, c.level, &mods) as i32;
         vitals.max_mp = calc_max_mp(data, &t, c.level, Some(&inventory), &mods) as i32;
         player_vitals.max_cp = calc_max_cp(data, &t, c.level, &mods) as i32;
         vitals.cur_hp = vitals.cur_hp.min(vitals.max_hp as f64);

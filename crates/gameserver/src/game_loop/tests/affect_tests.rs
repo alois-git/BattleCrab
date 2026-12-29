@@ -44,7 +44,6 @@ fn aoe_skill(id: i32, scope: AffectScope, object: AffectObject, range: i32) -> S
         lvl_bonus_rate: 0,
         over_hit: false,
         abnormal_visuals: Vec::new(),
-        toggle_group_id: 0,
         affect_scope: scope,
         affect_object: object,
         affect_range: range,
@@ -298,7 +297,7 @@ fn party_scope_covers_the_party() {
 // Toggles
 // ---------------------------------------------------------------------------
 
-fn toggle_skill(id: i32, group: i32) -> Skill {
+fn toggle_skill(id: i32) -> Skill {
     let mut s = aoe_skill(id, AffectScope::Single, AffectObject::All, 0);
     s.operate_type = OperateType::Toggle;
     s.target_type = TargetType::None_;
@@ -306,14 +305,13 @@ fn toggle_skill(id: i32, group: i32) -> Skill {
     s.abnormal_time = 0; // toggles carry no duration — on until switched off
     s.abnormal_type = format!("TOGGLE{id}");
     s.is_debuff = false;
-    s.toggle_group_id = group;
     s
 }
 
 #[test]
 fn toggle_switches_on_and_off() {
     let (mut world, _db, _l) = cast_test_world();
-    let skill = toggle_skill(9100, 0);
+    let skill = toggle_skill(9100);
     world.data.skill_data.insert_for_test(skill);
     let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     world
@@ -340,39 +338,6 @@ fn toggle_switches_on_and_off() {
     assert!(
         !has_buff(&world, CASTER, 9100),
         "second use switches it back off"
-    );
-}
-
-/// Toggles sharing a `toggleGroupId` are mutually exclusive — switching one on
-/// drops its siblings (`EffectList.stopAllTogglesOfGroup`).
-#[test]
-fn toggles_in_a_group_are_mutually_exclusive() {
-    let (mut world, _db, _l) = cast_test_world();
-    world.data.skill_data.insert_for_test(toggle_skill(9101, 7));
-    world.data.skill_data.insert_for_test(toggle_skill(9102, 7));
-    let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    {
-        let book = world
-            .objects
-            .get_component_mut::<SkillBook>(&CASTER)
-            .unwrap();
-        book.0.insert(9101, 1);
-        book.0.insert(9102, 1);
-    }
-    drain(&mut out);
-
-    use_magic(&mut world, CID, CASTER, 9101, false, false);
-    assert!(has_buff(&world, CASTER, 9101));
-
-    // The sibling replaces it rather than stacking.
-    use_magic(&mut world, CID, CASTER, 9102, false, false);
-    assert!(
-        has_buff(&world, CASTER, 9102),
-        "the newly toggled skill is on"
-    );
-    assert!(
-        !has_buff(&world, CASTER, 9101),
-        "its group sibling was switched off"
     );
 }
 
@@ -481,132 +446,6 @@ fn dead_pledge_scope_gathers_only_the_clans_corpses() {
     );
 }
 
-/// `DEAD_PARTY` is the same shape over the party, and the affect limit counts
-/// corpses from zero (there is no "primary target" occupying the first slot).
-#[test]
-fn dead_party_scope_respects_the_affect_limit() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let a = 2002;
-    let b = 2003;
-    let _o2 = ingame_caster(&mut world, 2, a, 100, 0);
-    let _o3 = ingame_caster(&mut world, 3, b, 150, 0);
-    // One party of three — `put_in_party` mints a *new* party per call, so
-    // calling it twice would split them.
-    put_in_party(&mut world, CASTER, a);
-    {
-        use crate::model::components::social::PartyRef;
-        let pid = world
-            .objects
-            .get_component::<PartyRef>(&CASTER)
-            .map(|r| r.0)
-            .unwrap();
-        world.parties.get_mut(&pid).unwrap().members.push(b);
-        world.objects.add_components(&b, PartyRef(pid));
-    }
-    for oid in [a, b] {
-        world
-            .objects
-            .get_component_mut::<Vitals>(&oid)
-            .unwrap()
-            .dead = true;
-    }
-
-    let mut skill = aoe_skill(9020, AffectScope::DeadParty, AffectObject::All, 1000);
-    skill.target_type = TargetType::Self_;
-    skill.effect_point = 100;
-    assert_eq!(
-        targets_affected(&mut world, CASTER, CASTER, &skill).len(),
-        2,
-        "both fallen party mates"
-    );
-
-    skill.affect_limit = (1, 1);
-    assert_eq!(
-        targets_affected(&mut world, CASTER, CASTER, &skill).len(),
-        1,
-        "the limit counts corpses from zero, so 1 means 1"
-    );
-}
-
-// ---------------------------------------------------------------------------
-// The `TG` / `AU` toggle variants
-// ---------------------------------------------------------------------------
-
-fn magic_skill_uses(out: &mut UnboundedReceiver<bytes::Bytes>) -> usize {
-    drain_count(out, server_packets::opcodes::MAGIC_SKILL_USE)
-}
-
-/// `SkillOperateType.isNotBroadcastable()`: a `TG`/`AU` toggle switches on
-/// without a `MagicSkillUse`, where a plain `T` toggle sends one.
-#[test]
-fn a_not_broadcastable_toggle_switches_on_silently() {
-    let (mut world, _db, _l) = cast_test_world();
-    let mut aura = toggle_skill(9110, 0);
-    aura.not_broadcastable = true;
-    world.data.skill_data.insert_for_test(aura);
-    world.data.skill_data.insert_for_test(toggle_skill(9111, 0));
-    let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    {
-        let book = world
-            .objects
-            .get_component_mut::<SkillBook>(&CASTER)
-            .unwrap();
-        book.0.insert(9110, 1);
-        book.0.insert(9111, 1);
-    }
-    drain(&mut out);
-
-    use_magic(&mut world, CID, CASTER, 9110, false, false);
-    assert!(has_buff(&world, CASTER, 9110));
-    assert_eq!(magic_skill_uses(&mut out), 0);
-
-    use_magic(&mut world, CID, CASTER, 9111, false, false);
-    assert!(has_buff(&world, CASTER, 9111));
-    assert_eq!(
-        magic_skill_uses(&mut out),
-        1,
-        "a plain toggle still animates"
-    );
-
-    // It is still a toggle: the recast switches it off.
-    use_magic(&mut world, CID, CASTER, 9110, false, false);
-    assert!(!has_buff(&world, CASTER, 9110));
-}
-
-/// `Player.useMagic`: recasting a necessary toggle casts nothing and leaves it
-/// on — only a sibling in its toggle group takes it off.
-#[test]
-fn a_necessary_toggle_is_not_switched_off_by_a_recast() {
-    let (mut world, _db, _l) = cast_test_world();
-    for id in [9120, 9121] {
-        let mut stance = toggle_skill(id, 3);
-        stance.necessary_toggle = true;
-        world.data.skill_data.insert_for_test(stance);
-    }
-    let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    {
-        let book = world
-            .objects
-            .get_component_mut::<SkillBook>(&CASTER)
-            .unwrap();
-        book.0.insert(9120, 1);
-        book.0.insert(9121, 1);
-    }
-    drain(&mut out);
-
-    use_magic(&mut world, CID, CASTER, 9120, false, false);
-    use_magic(&mut world, CID, CASTER, 9120, false, false);
-    assert!(has_buff(&world, CASTER, 9120), "the recast leaves it on");
-
-    use_magic(&mut world, CID, CASTER, 9121, false, false);
-    assert!(has_buff(&world, CASTER, 9121));
-    assert!(
-        !has_buff(&world, CASTER, 9120),
-        "a group sibling still replaces it"
-    );
-}
-
 // ---------------------------------------------------------------------------
 // The four narrow affect objects
 // ---------------------------------------------------------------------------
@@ -650,43 +489,10 @@ fn dead_npc_body_point_blank_sweeps_only_corpses() {
     );
 }
 
-/// `INVISIBLE` is `target.isInvisible()` — the `//hide` flag here.
-#[test]
-fn invisible_passes_only_the_hidden() {
-    use crate::game_loop::skills::affect::passes_affect_object;
-    use crate::model::components::player::AdminFlags;
-
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (hidden, seen) = (2002, 2003);
-    let _o2 = ingame_caster(&mut world, 2, hidden, 50, 0);
-    let _o3 = ingame_caster(&mut world, 3, seen, 80, 0);
-    world.objects.add_components(
-        &hidden,
-        AdminFlags {
-            hidden: true,
-            ..Default::default()
-        },
-    );
-
-    let passes =
-        |world: &World, oid: i32| passes_affect_object(world, CASTER, oid, AffectObject::Invisible);
-    assert!(passes(&world, hidden));
-    assert!(!passes(&world, seen));
-
-    let mut skill = aoe_skill(933, AffectScope::Range, AffectObject::Invisible, 300);
-    skill.target_type = TargetType::Self_;
-    assert_eq!(
-        targets_affected(&mut world, CASTER, CASTER, &skill),
-        vec![CASTER, hidden],
-        "the sweep reaches a hidden player and leaves the visible one"
-    );
-}
-
-/// `HIDDEN_PLACE` accepts nothing. `WYVERN_OBJECT` accepts the npc ids of the category
+/// `WYVERN_OBJECT` accepts the npc ids of the category
 /// `WYVERN_GROUP`.
 #[test]
-fn hidden_place_passes_nothing_and_wyvern_object_reads_the_category() {
+fn wyvern_object_reads_the_category() {
     use crate::game_loop::skills::affect::passes_affect_object;
 
     let (mut world, _db, _l) = cast_test_world();
@@ -699,14 +505,6 @@ fn hidden_place_passes_nothing_and_wyvern_object_reads_the_category() {
         .categories
         .insert_for_test("WYVERN_GROUP", &[12621]);
 
-    for oid in [CASTER, wyvern, mob] {
-        assert!(!passes_affect_object(
-            &world,
-            CASTER,
-            oid,
-            AffectObject::HiddenPlace
-        ));
-    }
     let passes = |oid: i32| passes_affect_object(&world, CASTER, oid, AffectObject::WyvernObject);
     assert!(passes(wyvern));
     assert!(!passes(mob));
@@ -782,87 +580,6 @@ fn party_pledge_ally_scope_adds_the_alliance() {
     hit.sort_unstable();
     assert_eq!(hit, vec![CASTER, mate, clannie, ally]);
     assert!(!hit.contains(&stranger) && !hit.contains(&outsider));
-}
-
-/// `DEAD_PARTY_PLEDGE` is the same membership over corpses.
-#[test]
-fn dead_party_pledge_scope_gathers_party_and_clan_corpses() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (mate, clannie, stranger) = party_and_clan(&mut world);
-    for oid in [mate, clannie, stranger] {
-        mark_dead(&mut world, oid);
-    }
-
-    let mut skill = aoe_skill(11785, AffectScope::DeadPartyPledge, AffectObject::All, 1000);
-    skill.target_type = TargetType::Self_;
-
-    let mut hit = targets_affected(&mut world, CASTER, CASTER, &skill);
-    hit.sort_unstable();
-    assert_eq!(
-        hit,
-        vec![mate, clannie],
-        "the living caster and the stranger's corpse stay out"
-    );
-}
-
-/// `RANGE_SORT_BY_HP` hands the sweep back most-wounded first, the target
-/// sorted in with the rest rather than leading.
-#[test]
-fn range_sort_by_hp_orders_from_the_lowest_hp() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (a, b, far) = spawn_cluster(&mut world);
-    let c = NPC_OID + 3;
-    add_test_npc(&mut world, c, 20001, "Monster", 5, 0, 100, 0);
-    for (oid, percent) in [(a, 0.6), (b, 0.2), (c, 0.9)] {
-        let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
-        v.cur_hp = v.max_hp as f64 * percent;
-    }
-
-    let skill = aoe_skill(1553, AffectScope::RangeSortByHp, AffectObject::All, 200);
-
-    let hit = targets_affected(&mut world, CASTER, a, &skill);
-    assert_eq!(
-        hit,
-        vec![b, a, c],
-        "lowest HP first; the caster standing in range is not the target, so stays out"
-    );
-    assert!(!hit.contains(&far));
-}
-
-/// The scope finds doors only, and `HIDDEN_PLACE` then removes all of them.
-#[test]
-fn static_object_scope_sweeps_doors_only() {
-    use crate::data::door_data::DoorOpenMethod;
-
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (_a, _b, _far) = spawn_cluster(&mut world);
-    let near =
-        crate::model::door::spawn_door_for_test(&mut world, test_door(9001, DoorOpenMethod::None));
-    let mut away = test_door(9002, DoorOpenMethod::None);
-    away.x = 900;
-    let _away = crate::model::door::spawn_door_for_test(&mut world, away);
-    let mut breached = test_door(9003, DoorOpenMethod::None);
-    breached.y = 50;
-    let breached = crate::model::door::spawn_door_for_test(&mut world, breached);
-    world
-        .objects
-        .get_component_mut::<crate::model::door::Door>(&breached)
-        .unwrap()
-        .current_hp = 0;
-
-    let mut skill = aoe_skill(2353, AffectScope::StaticObject, AffectObject::All, 600);
-    skill.target_type = TargetType::Self_;
-    assert_eq!(
-        targets_affected(&mut world, CASTER, CASTER, &skill),
-        vec![near],
-        "no caster, no monsters, no breached door, no door out of range"
-    );
-
-    skill.affect_object = AffectObject::HiddenPlace;
-    assert!(targets_affected(&mut world, CASTER, CASTER, &skill).is_empty());
 }
 
 /// Ten meteors fall 350 to 850 from Valakas, more than 400 apart, and hit what

@@ -361,13 +361,8 @@ pub(crate) fn apply_henna_change(world: &mut World, client_id: u32, oid: i32) {
             &mut speeds,
             &mut combat,
         );
-        vitals.max_hp = crate::model::max_vitals::calc_max_hp(
-            &world.data,
-            &t,
-            player.level,
-            Some(inventory),
-            mods,
-        ) as i32;
+        vitals.max_hp =
+            crate::model::max_vitals::calc_max_hp(&world.data, &t, player.level, mods) as i32;
         vitals.max_mp = crate::model::max_vitals::calc_max_mp(
             &world.data,
             &t,

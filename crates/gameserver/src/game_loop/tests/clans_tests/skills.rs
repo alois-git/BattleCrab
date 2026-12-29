@@ -247,7 +247,7 @@ fn max_vitals_finalizers_apply_buff_modifiers() {
     let mp_base = t.base_mp_max(80) * world.data.stat_bonus.men_bonus(t.base_men);
     let cp_base = t.base_cp_max(80) * world.data.stat_bonus.con_bonus(t.base_con);
 
-    let hp = model::max_vitals::calc_max_hp(&world.data, &t, 80, None, &mods);
+    let hp = model::max_vitals::calc_max_hp(&world.data, &t, 80, &mods);
     let mp = model::max_vitals::calc_max_mp(&world.data, &t, 80, None, &mods);
     let cp = model::max_vitals::calc_max_cp(&world.data, &t, 80, &mods);
     assert!(
@@ -266,7 +266,7 @@ fn max_vitals_finalizers_apply_buff_modifiers() {
     // Empty mods leave the base untouched (mul=1, add=0).
     let none = StatModifiers::default();
     assert!(
-        (model::max_vitals::calc_max_hp(&world.data, &t, 80, None, &none) - hp_base.max(1.0)).abs()
+        (model::max_vitals::calc_max_hp(&world.data, &t, 80, &none) - hp_base.max(1.0)).abs()
             < 1e-6
     );
 }
@@ -408,7 +408,7 @@ fn clan_skills_move_max_hp_mp_cp() {
         let inv = world.objects.get_component::<Inventory>(&3001).unwrap();
         let none = StatModifiers::default();
         (
-            model::max_vitals::calc_max_hp(&world.data, &t, p.level, Some(inv), &none),
+            model::max_vitals::calc_max_hp(&world.data, &t, p.level, &none),
             model::max_vitals::calc_max_mp(&world.data, &t, p.level, Some(inv), &none),
             model::max_vitals::calc_max_cp(&world.data, &t, p.level, &none),
         )

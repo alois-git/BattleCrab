@@ -217,12 +217,7 @@ const SLOT = {
   feet: 12,
   rfinger: 13,
   lfinger: 14,
-  lbracelet: 15,
-  rbracelet: 16,
-  deco: [17, 18, 19, 20, 21, 22],
-  cloak: 23,
-  belt: 24,
-  brooch: 25,
+  cloak: 15,
 } as const;
 
 /**
@@ -246,18 +241,12 @@ const SLOT_GHOST: Record<number, string> = {
   [SLOT.feet]: "icon.armor_iron_boots_i00",
   [SLOT.rfinger]: "icon.accessary_adamantite_ring_i00",
   [SLOT.lfinger]: "icon.accessary_adamantite_ring_i00",
-  [SLOT.lbracelet]: "icon.dimension_bracelet_i00",
-  [SLOT.rbracelet]: "icon.dimension_bracelet_i00",
   [SLOT.cloak]: "branchsys2.icon.br_zaken_cloak_i00",
-  [SLOT.belt]: "icon.armor_belt_i00",
-  [SLOT.brooch]: "icon.etc_bm_brooch_lavianrose_i00",
-  [SLOT.deco[0]]: "icon.etc_talisman_i00",
 };
 
 /**
  * The equipment doll, laid out like the client's own window: head row over
- * armor rows, weapon and shield centered, jewelry below, then the talisman
- * strip and bracelets — in the site's surface colors rather than the
+ * armor rows, weapon and shield centered, jewelry below — in the site's surface colors rather than the
  * client's. Every slot renders, empty ones as a ghosted icon of what belongs
  * there, and the whole doll is sized to fit the pane without scrolling.
  */
@@ -306,7 +295,6 @@ function PaperdollPane({ items }: { items: CharacterItem[] }) {
         <div className="flex justify-center gap-2">
           {slot(SLOT.cloak, "Cloak")}
           {slot(SLOT.legs, "Lower Armor")}
-          {slot(SLOT.belt, "Belt")}
         </div>
         <div className="flex justify-center gap-2">
           {slot(SLOT.rhand, "Weapon")}
@@ -320,30 +308,11 @@ function PaperdollPane({ items }: { items: CharacterItem[] }) {
         <div className="flex justify-center gap-2">
           {slot(SLOT.lfinger, "Ring")}
           {slot(SLOT.rfinger, "Ring")}
-          {slot(SLOT.brooch, "Brooch")}
         </div>
       </div>
 
-      {/* The talisman strip is its own framed band in the client; keep that. */}
-      <div className="flex gap-1.5 rounded-xl border border-(--surface-border) p-1.5">
-        {SLOT.deco.map((id, i) => (
-          <PaperdollSlot
-            key={id}
-            item={bySlot.get(id)}
-            label={`Talisman ${i + 1}`}
-            ghost={SLOT_GHOST[SLOT.deco[0]] ?? null}
-            pinned={pinned === id}
-            onToggle={() => setPinned(pinned === id ? null : id)}
-            small
-          />
-        ))}
-      </div>
-
-      {/* The bracelets, with the underwear slot tucked beside them — off the
-          doll's silhouette but still present, and the doll fits the pane. */}
+      {/* Outside the silhouette of the doll, but still present. */}
       <div className="flex items-center justify-center gap-2">
-        {slot(SLOT.lbracelet, "Bracelet")}
-        {slot(SLOT.rbracelet, "Bracelet")}
         {slot(SLOT.under, "Underwear", true)}
       </div>
     </div>

@@ -3,18 +3,15 @@
 use super::kinds::{
     ActionType, ArmorType, CrystalType, EtcItemType, ItemHandler, ItemKind, WeaponType,
 };
-use super::template::{
-    CapsuledItem, ItemStats, ItemTemplate, MagicProcSkill, TradeFlags, WornItemSkills,
-};
+use super::template::{ItemStats, ItemTemplate, MagicProcSkill, TradeFlags, WornItemSkills};
 use super::{
-    ADENA_ID, ANCIENT_ADENA_ID, SLOT_L_BRACELET, SLOT_L_EAR, SLOT_L_FINGER, SLOT_NECK,
-    SLOT_R_BRACELET, TYPE1_ITEM_QUESTITEM_ADENA, TYPE1_SHIELD_ARMOR,
-    TYPE1_WEAPON_RING_EARRING_NECKLACE, TYPE2_ACCESSORY, TYPE2_MONEY, TYPE2_OTHER, TYPE2_QUEST,
-    TYPE2_SHIELD_ARMOR, TYPE2_WEAPON, slot_mask,
+    ADENA_ID, ANCIENT_ADENA_ID, SLOT_L_EAR, SLOT_L_FINGER, SLOT_NECK, TYPE1_ITEM_QUESTITEM_ADENA,
+    TYPE1_SHIELD_ARMOR, TYPE1_WEAPON_RING_EARRING_NECKLACE, TYPE2_ACCESSORY, TYPE2_MONEY,
+    TYPE2_OTHER, TYPE2_QUEST, TYPE2_SHIELD_ARMOR, TYPE2_WEAPON, slot_mask,
 };
 use crate::data::item_cond::{self, CondBuilder, ItemCondition};
 use crate::data::xml;
-use crate::data::xml::{attr_f64, attr_i32, attr_i64, attr_pairs, attr_str};
+use crate::data::xml::{attr_f64, attr_i32, attr_pairs, attr_str};
 use crate::model::stats::Stat;
 use quick_xml::events::Event;
 use std::collections::HashMap;
@@ -51,8 +48,6 @@ pub(super) fn parse_file(
     let mut cur_name = String::new();
     let mut cur_kind = ItemKind::Etc;
     let mut attrs: HashMap<String, String> = HashMap::new();
-    let mut in_capsules = false;
-    let mut cur_capsules: Vec<CapsuledItem> = Vec::new();
     let mut in_skills = false;
     let mut cur_item_skills: Vec<(i32, i32)> = Vec::new();
     let mut cur_worn_skills = WornItemSkills::default();
@@ -73,7 +68,6 @@ pub(super) fn parse_file(
                     _ => ItemKind::Etc,
                 };
                 attrs.clear();
-                cur_capsules.clear();
                 cur_item_skills.clear();
                 cur_worn_skills = WornItemSkills::default();
                 cur_conditions.clear();
@@ -113,27 +107,6 @@ pub(super) fn parse_file(
                 }
                 if let (Some(name), Some(val)) = (attr_str(&e, "name"), attr_str(&e, "val")) {
                     attrs.insert(name, val);
-                }
-            }
-            Event::Start(e) if e.name().as_ref() == "capsuled_items" => {
-                in_capsules = true;
-            }
-            Event::End(e) if e.name().as_ref() == "capsuled_items" => {
-                in_capsules = false;
-            }
-            Event::Empty(e) if in_capsules && e.name().as_ref() == "item" => {
-                if let (Some(item_id), Some(min), Some(max), Some(chance)) = (
-                    attr_i32(&e, "id"),
-                    attr_i64(&e, "min"),
-                    attr_i64(&e, "max"),
-                    attr_f64(&e, "chance"),
-                ) {
-                    cur_capsules.push(CapsuledItem {
-                        item_id,
-                        min,
-                        max,
-                        chance: (chance * 1000.0) as i32,
-                    });
                 }
             }
             Event::Start(e) if e.name().as_ref() == "skills" => {
@@ -201,7 +174,6 @@ pub(super) fn parse_file(
                             std::mem::take(&mut cur_name),
                             cur_kind,
                             &attrs,
-                            std::mem::take(&mut cur_capsules),
                             std::mem::take(&mut cur_item_skills),
                             std::mem::take(&mut cur_conditions),
                         ),
@@ -269,7 +241,6 @@ fn make_template(
     name: String,
     kind: ItemKind,
     attrs: &HashMap<String, String>,
-    capsuled_items: Vec<CapsuledItem>,
     item_skills: Vec<(i32, i32)>,
     pre_conditions: Vec<ItemCondition>,
 ) -> ItemTemplate {
@@ -285,21 +256,12 @@ fn make_template(
         .get("is_questitem")
         .map(|v| v == "true")
         .unwrap_or(false);
-    let is_infinite = attrs
-        .get("is_infinite")
-        .map(|v| v == "true")
-        .unwrap_or(false);
     let part = slot_mask(attrs.get("bodypart").map(|s| s.as_str()).unwrap_or("none"));
 
     let (type1, type2) = match kind {
         ItemKind::Weapon => (TYPE1_WEAPON_RING_EARRING_NECKLACE, TYPE2_WEAPON),
         ItemKind::Armor => {
-            if part == SLOT_NECK
-                || (part & SLOT_L_EAR) != 0
-                || (part & SLOT_L_FINGER) != 0
-                || (part & SLOT_R_BRACELET) != 0
-                || (part & SLOT_L_BRACELET) != 0
-            {
+            if part == SLOT_NECK || (part & SLOT_L_EAR) != 0 || (part & SLOT_L_FINGER) != 0 {
                 (TYPE1_WEAPON_RING_EARRING_NECKLACE, TYPE2_ACCESSORY)
             } else {
                 (TYPE1_SHIELD_ARMOR, TYPE2_SHIELD_ARMOR)
@@ -318,7 +280,6 @@ fn make_template(
     };
 
     let handler = match attrs.get("handler").map(|s| s.as_str()) {
-        Some("ExtractableItems") => ItemHandler::ExtractableItems,
         Some("ItemSkills") | Some("ItemSkillsTemplate") => ItemHandler::ItemSkills,
         Some("CharmOfCourage") => ItemHandler::CharmOfCourage,
         Some("Seed") => ItemHandler::Seed,
@@ -374,7 +335,6 @@ fn make_template(
         body_part: part,
         weight,
         is_stackable,
-        is_infinite,
         type1,
         type2,
         is_quest_item,
@@ -382,7 +342,6 @@ fn make_template(
             .get("is_sellable")
             .map(|v| v == "true")
             .unwrap_or(true),
-        is_freightable: attrs.get("is_freightable").map(|v| v == "true") == Some(true),
         trade_flags: TradeFlags {
             dropable: attrs
                 .get("is_dropable")
@@ -403,22 +362,12 @@ fn make_template(
                     .map(|v| v == "true")
                     .unwrap_or(true),
         },
-        time: attrs.get("time").and_then(|v| v.parse().ok()).unwrap_or(-1),
         duration: attrs
             .get("duration")
             .and_then(|v| v.parse().ok())
             .unwrap_or(-1),
         price: attrs.get("price").and_then(|v| v.parse().ok()).unwrap_or(0),
         handler,
-        capsuled_items,
-        extractable_count_min: attrs
-            .get("extractableCountMin")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
-        extractable_count_max: attrs
-            .get("extractableCountMax")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
         item_skills,
         etc_item_type: EtcItemType::from_name(attrs.get("etcitem_type").map(|s| s.as_str())),
         enchant_enabled: attrs
@@ -444,15 +393,7 @@ fn make_template(
             .get("is_oly_restricted")
             .map(|v| v == "true")
             .unwrap_or(false),
-        is_event_restricted: attrs
-            .get("is_event_restricted")
-            .map(|v| v == "true")
-            .unwrap_or(false),
         for_npc: attrs.get("for_npc").map(|v| v == "true").unwrap_or(false),
-        change_weapon_id: attrs
-            .get("change_weaponId")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
     }
 }
 

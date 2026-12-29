@@ -342,9 +342,7 @@ fn spawn_dropper(world: &mut World, npc_oid: i32, npc_id: i32, type_name: &str, 
             name: "Raid Loot".into(),
             kind: crate::data::item_data::kinds::ItemKind::Etc,
             is_stackable: false,
-            is_infinite: false,
             is_sellable: true,
-            is_freightable: false,
             price: 10,
             ..Default::default()
         });

@@ -4,400 +4,6 @@
 
 use super::*;
 
-/// The pack is destroyed and gives the items of its `<capsuled_items>`.
-#[test]
-fn extractable_pack_item_unpacks_into_its_contents() {
-    use crate::data::item_data::kinds::{ItemHandler, ItemKind};
-    use crate::data::item_data::template::{CapsuledItem, ItemTemplate};
-    use crate::model::inventory::Inventory;
-
-    let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    world.id_pool = 0x4000_0000..0x4000_0100;
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-
-    world.data.item_data.insert_for_test(ItemTemplate {
-        trade_flags: Default::default(),
-        pre_conditions: Vec::new(),
-        is_oly_restricted: false,
-        is_event_restricted: false,
-        for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
-        duration: -1,
-        immediate_effect: false,
-        ex_immediate_effect: false,
-        default_action: crate::data::item_data::kinds::ActionType::Other,
-        item_id: 15195,
-        name: "Mage Class Equipment Set".into(),
-        kind: ItemKind::Etc,
-        body_part: 0,
-        weight: 0,
-        is_stackable: false,
-        is_infinite: false,
-        type1: 4,
-        type2: 5,
-        is_quest_item: false,
-        is_sellable: true,
-        is_freightable: false,
-        price: 0,
-        handler: ItemHandler::ExtractableItems,
-        crystal_type: crate::data::item_data::kinds::CrystalType::None,
-        crystal_count: 0,
-        attack_radius: 40,
-        attack_angle: 0,
-        mp_consume: 0,
-        reduced_mp_consume: 0,
-        reduced_mp_consume_chance: 0,
-        reuse_delay: 0,
-        capsuled_items: vec![
-            CapsuledItem {
-                item_id: 15230,
-                min: 1,
-                max: 1,
-                chance: 100_000,
-            },
-            CapsuledItem {
-                item_id: 15270,
-                min: 1,
-                max: 1,
-                chance: 100_000,
-            },
-        ],
-        extractable_count_min: 0,
-        extractable_count_max: 0,
-        item_skills: Vec::new(),
-        etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
-        enchant_enabled: false,
-        is_magic_weapon: false,
-    });
-    for item_id in [15230, 15270] {
-        world.data.item_data.insert_for_test(ItemTemplate {
-            trade_flags: Default::default(),
-            pre_conditions: Vec::new(),
-            is_oly_restricted: false,
-            is_event_restricted: false,
-            for_npc: false,
-            change_weapon_id: 0,
-            time: -1,
-            duration: -1,
-            immediate_effect: false,
-            ex_immediate_effect: false,
-            default_action: crate::data::item_data::kinds::ActionType::Other,
-            item_id,
-            name: format!("Pack Content {item_id}"),
-            kind: ItemKind::Etc,
-            body_part: 0,
-            weight: 0,
-            is_stackable: false,
-            is_infinite: false,
-            type1: 4,
-            type2: 5,
-            is_quest_item: false,
-            is_sellable: true,
-            is_freightable: false,
-            price: 0,
-            handler: ItemHandler::None,
-            crystal_type: crate::data::item_data::kinds::CrystalType::None,
-            crystal_count: 0,
-            attack_radius: 40,
-            attack_angle: 0,
-            mp_consume: 0,
-            reduced_mp_consume: 0,
-            reduced_mp_consume_chance: 0,
-            reuse_delay: 0,
-            capsuled_items: Vec::new(),
-            extractable_count_min: 0,
-            extractable_count_max: 0,
-            item_skills: Vec::new(),
-            etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
-            enchant_enabled: false,
-            is_magic_weapon: false,
-        });
-    }
-    {
-        let World { objects, data, .. } = &mut world;
-        let inv = objects.get_component_mut::<Inventory>(&3001).unwrap();
-        inv.add_item(&data.item_data, 9001, 15195, 1);
-    }
-
-    items::handle_use_item(&mut world, 1, &use_item_body(9001));
-
-    let inv = world.objects.get_component::<Inventory>(&3001).unwrap();
-    assert!(
-        inv.items().iter().all(|i| i.item_id != 15195),
-        "pack consumed"
-    );
-    assert!(
-        inv.items().iter().any(|i| i.item_id == 15230),
-        "first capsule granted"
-    );
-    assert!(
-        inv.items().iter().any(|i| i.item_id == 15270),
-        "second capsule granted"
-    );
-
-    let packets = drain(&mut rx);
-    let obtained_count = ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE)
-        .into_iter()
-        .filter(|&id| id == server_packets::sm_ids::YOU_HAVE_OBTAINED_S1)
-        .count();
-    assert_eq!(obtained_count, 2, "one obtained-message per capsule item");
-
-    // Memory-first: the consumed pack instance (object 9001) is gone from the
-    // Inventory component (asserted above as "pack consumed"); it persists as a
-    // deletion on the next flush, not per use — so no per-action DB write.
-}
-
-/// Two items that do not stack must become two separate items. A single one with a count of
-/// 2 could not be worn correctly.
-#[test]
-fn extractable_pack_item_splits_non_stackable_multi_count_capsule() {
-    use crate::data::item_data;
-    use crate::data::item_data::kinds::{ItemHandler, ItemKind};
-    use crate::data::item_data::template::{CapsuledItem, ItemTemplate};
-    use crate::model::inventory::Inventory;
-
-    let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    world.id_pool = 0x4000_0000..0x4000_0100;
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-
-    world.data.item_data.insert_for_test(ItemTemplate {
-        trade_flags: Default::default(),
-        pre_conditions: Vec::new(),
-        is_oly_restricted: false,
-        is_event_restricted: false,
-        for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
-        duration: -1,
-        immediate_effect: false,
-        ex_immediate_effect: false,
-        default_action: item_data::kinds::ActionType::Other,
-        item_id: 15274,
-        name: "Jewelry Pack (A-grade)".into(),
-        kind: ItemKind::Etc,
-        body_part: 0,
-        weight: 0,
-        is_stackable: false,
-        is_infinite: false,
-        type1: 4,
-        type2: 5,
-        is_quest_item: false,
-        is_sellable: true,
-        is_freightable: false,
-        price: 0,
-        handler: ItemHandler::ExtractableItems,
-        crystal_type: item_data::kinds::CrystalType::None,
-        crystal_count: 0,
-        attack_radius: 40,
-        attack_angle: 0,
-        mp_consume: 0,
-        reduced_mp_consume: 0,
-        reduced_mp_consume_chance: 0,
-        reuse_delay: 0,
-        capsuled_items: vec![CapsuledItem {
-            item_id: 14966,
-            min: 2,
-            max: 2,
-            chance: 100_000,
-        }],
-        extractable_count_min: 0,
-        extractable_count_max: 0,
-        item_skills: Vec::new(),
-        etc_item_type: item_data::kinds::EtcItemType::Other,
-        enchant_enabled: false,
-        is_magic_weapon: false,
-    });
-    world.data.item_data.insert_for_test(ItemTemplate {
-        trade_flags: Default::default(),
-        pre_conditions: Vec::new(),
-        is_oly_restricted: false,
-        is_event_restricted: false,
-        for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
-        duration: -1,
-        immediate_effect: false,
-        ex_immediate_effect: false,
-        default_action: item_data::kinds::ActionType::Other,
-        item_id: 14966,
-        name: "Majestic Earring of Fortune".into(),
-        kind: ItemKind::Armor,
-        body_part: item_data::SLOT_LR_EAR,
-        weight: 0,
-        is_stackable: false,
-        is_infinite: false,
-        type1: 4,
-        type2: 5,
-        is_quest_item: false,
-        is_sellable: true,
-        is_freightable: false,
-        price: 0,
-        handler: ItemHandler::None,
-        crystal_type: item_data::kinds::CrystalType::None,
-        crystal_count: 0,
-        attack_radius: 40,
-        attack_angle: 0,
-        mp_consume: 0,
-        reduced_mp_consume: 0,
-        reduced_mp_consume_chance: 0,
-        reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
-        item_skills: Vec::new(),
-        etc_item_type: item_data::kinds::EtcItemType::Other,
-        enchant_enabled: false,
-        is_magic_weapon: false,
-    });
-    {
-        let World { objects, data, .. } = &mut world;
-        let inv = objects.get_component_mut::<Inventory>(&3001).unwrap();
-        inv.add_item(&data.item_data, 9001, 15274, 1);
-    }
-
-    items::handle_use_item(&mut world, 1, &use_item_body(9001));
-
-    let earring_oids: Vec<i32> = {
-        let inv = world.objects.get_component::<Inventory>(&3001).unwrap();
-        inv.items()
-            .iter()
-            .filter(|i| i.item_id == 14966)
-            .map(|i| i.object_id)
-            .collect()
-    };
-    assert_eq!(
-        earring_oids.len(),
-        2,
-        "two separate earring instances, not one instance with count 2"
-    );
-    {
-        let inv = world.objects.get_component::<Inventory>(&3001).unwrap();
-        for oid in &earring_oids {
-            assert_eq!(
-                inv.items()
-                    .iter()
-                    .find(|i| i.object_id == *oid)
-                    .unwrap()
-                    .count,
-                1,
-                "each instance is a single unit"
-            );
-        }
-    }
-
-    let packets = drain(&mut rx);
-    let obtained_two = ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE)
-        .into_iter()
-        .any(|id| id == server_packets::sm_ids::YOU_HAVE_OBTAINED_S2_S1);
-    assert!(obtained_two, "message reports the pair as a count-2 grant");
-
-    // Equipping one instance must not touch (or vanish) the other.
-    {
-        let World { objects, data, .. } = &mut world;
-        let inv = objects.get_component_mut::<Inventory>(&3001).unwrap();
-        inv.equip_item(&data.item_data, earring_oids[0]);
-    }
-    let inv = world.objects.get_component::<Inventory>(&3001).unwrap();
-    assert!(
-        inv.items().iter().any(|i| i.object_id == earring_oids[1]),
-        "second earring still in the bag, not vanished"
-    );
-}
-
-/// A pack cannot be opened when the inventory is 80 % full.
-#[test]
-fn extractable_pack_item_blocked_when_inventory_is_over_80_percent() {
-    use crate::data::item_data::kinds::{ItemHandler, ItemKind};
-    use crate::data::item_data::template::{CapsuledItem, ItemTemplate};
-    use crate::model::inventory::Inventory;
-
-    let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    world.id_pool = 0x4000_0000..0x4000_0100;
-    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    assert_eq!(
-        world.cfg.character.inventory_max_no_dwarf, 80,
-        "test assumes the default 80-slot cap"
-    );
-
-    world.data.item_data.insert_for_test(ItemTemplate {
-        trade_flags: Default::default(),
-        pre_conditions: Vec::new(),
-        is_oly_restricted: false,
-        is_event_restricted: false,
-        for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
-        duration: -1,
-        immediate_effect: false,
-        ex_immediate_effect: false,
-        default_action: crate::data::item_data::kinds::ActionType::Other,
-        item_id: 15195,
-        name: "Mage Class Equipment Set".into(),
-        kind: ItemKind::Etc,
-        body_part: 0,
-        weight: 0,
-        is_stackable: false,
-        is_infinite: false,
-        type1: 4,
-        type2: 5,
-        is_quest_item: false,
-        is_sellable: true,
-        is_freightable: false,
-        price: 0,
-        handler: ItemHandler::ExtractableItems,
-        crystal_type: crate::data::item_data::kinds::CrystalType::None,
-        crystal_count: 0,
-        attack_radius: 40,
-        attack_angle: 0,
-        mp_consume: 0,
-        reduced_mp_consume: 0,
-        reduced_mp_consume_chance: 0,
-        reuse_delay: 0,
-        capsuled_items: vec![CapsuledItem {
-            item_id: 15230,
-            min: 1,
-            max: 1,
-            chance: 100_000,
-        }],
-        extractable_count_min: 0,
-        extractable_count_max: 0,
-        item_skills: Vec::new(),
-        etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
-        enchant_enabled: false,
-        is_magic_weapon: false,
-    });
-
-    {
-        let World { objects, data, .. } = &mut world;
-        let inv = objects.get_component_mut::<Inventory>(&3001).unwrap();
-        // 65 items (> 80% of the 80-slot cap), the pack itself included.
-        for i in 0..64 {
-            inv.add_item(&data.item_data, 9100 + i, 20000 + i, 1);
-        }
-        inv.add_item(&data.item_data, 9001, 15195, 1);
-    }
-
-    items::handle_use_item(&mut world, 1, &use_item_body(9001));
-
-    let inv = world.objects.get_component::<Inventory>(&3001).unwrap();
-    assert!(
-        inv.items().iter().any(|i| i.item_id == 15195),
-        "pack not consumed when inventory is full"
-    );
-    assert!(
-        inv.items().iter().all(|i| i.item_id != 15230),
-        "no capsule granted when inventory is full"
-    );
-
-    let packets = drain(&mut rx);
-    let full_count = ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE)
-        .into_iter()
-        .filter(|&id| id == server_packets::sm_ids::YOUR_INVENTORY_IS_FULL)
-        .count();
-    assert_eq!(full_count, 1, "YOUR_INVENTORY_IS_FULL sent");
-}
-
 #[test]
 fn item_skill_give_item_grants_reward_and_consumes_pack() {
     use crate::data::item_data::kinds::{ItemHandler, ItemKind};
@@ -425,10 +31,7 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: true,
         ex_immediate_effect: false,
@@ -439,12 +42,10 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         body_part: 0,
         weight: 1000,
         is_stackable: true,
-        is_infinite: false,
         type1: 4,
         type2: 5,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::ItemSkills,
         crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -455,9 +56,6 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: vec![(22490, 5)],
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -467,10 +65,7 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -481,12 +76,10 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         body_part: 0,
         weight: 0,
         is_stackable: true,
-        is_infinite: false,
         type1: 4,
         type2: 5,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -497,9 +90,6 @@ fn item_skill_give_item_grants_reward_and_consumes_pack() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -591,10 +181,7 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -605,12 +192,10 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         body_part: 0,
         weight: 0,
         is_stackable: true,
-        is_infinite: false,
         type1: 4,
         type2: 5,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -621,9 +206,6 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -633,10 +215,7 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: true,
         ex_immediate_effect: false,
@@ -647,12 +226,10 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         body_part: 0,
         weight: 0,
         is_stackable: true,
-        is_infinite: false,
         type1: 4,
         type2: 5,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::ItemSkills,
         crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -663,9 +240,6 @@ fn item_skill_give_item_random_grants_one_weighted_group() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: vec![(323, 1)],
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -732,10 +306,7 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -746,12 +317,10 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         body_part: 0,
         weight: 0,
         is_stackable: false,
-        is_infinite: false,
         type1: 0,
         type2: 0,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -762,9 +331,6 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -774,10 +340,7 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: true,
         ex_immediate_effect: false,
@@ -788,12 +351,10 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         body_part: 0,
         weight: 0,
         is_stackable: true,
-        is_infinite: false,
         type1: 4,
         type2: 5,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::ItemSkills,
         crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -804,9 +365,6 @@ fn item_skill_give_item_random_rolls_enchant_on_created_item() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: vec![(324, 1)],
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,

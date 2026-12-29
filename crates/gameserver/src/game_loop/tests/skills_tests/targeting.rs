@@ -514,10 +514,10 @@ fn far_retarget_after_target_cancel_walks_into_range() {
     );
 }
 
-/// Restore Life (1258) has the target type `EnemyNot`: any selected target that is not an
+/// Restore Life (1258) heals any selected target that is not an
 /// enemy.
 #[test]
-fn enemy_not_targets_a_friendly_player() {
+fn restore_life_heals_a_friendly_player() {
     let (mut world, ..) = test_world();
     world.data = dist::game_data_owned();
 
@@ -579,11 +579,9 @@ fn enemy_not_targets_a_friendly_player() {
     );
 }
 
-/// The other half of `TargetType::EnemyNot`: the exact inverse of `Enemy`'s
-/// gate, so a hostile target is refused outright (no ctrl/force-use override,
-/// unlike `Enemy`).
+/// Restore Life (1258) is refused on a hostile target.
 #[test]
-fn enemy_not_refuses_a_hostile_target() {
+fn restore_life_refuses_a_hostile_target() {
     let (mut world, ..) = test_world();
     world.data = dist::game_data_owned();
 

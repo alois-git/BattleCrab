@@ -19,7 +19,6 @@ pub enum ArmorType {
     Light,
     Heavy,
     Magic,
-    Sigil,
     Shield,
 }
 
@@ -31,7 +30,6 @@ impl ArmorType {
             ArmorType::Light => 2,
             ArmorType::Heavy => 4,
             ArmorType::Magic => 8,
-            ArmorType::Sigil => 16,
             ArmorType::Shield => 32,
         }
     }
@@ -42,7 +40,6 @@ impl ArmorType {
             "LIGHT" => ArmorType::Light,
             "HEAVY" => ArmorType::Heavy,
             "MAGIC" => ArmorType::Magic,
-            "SIGIL" => ArmorType::Sigil,
             "SHIELD" => ArmorType::Shield,
             _ => ArmorType::None,
         }
@@ -61,16 +58,11 @@ pub enum WeaponType {
     Blunt,
     Dagger,
     Bow,
-    Crossbow,
     Pole,
     Fist,
     Dual,
-    DualBlunt,
     DualDagger,
     DualFist,
-    Rapier,
-    AncientSword,
-    TwoHandCrossbow,
     FishingRod,
 }
 
@@ -84,16 +76,11 @@ impl WeaponType {
             WeaponType::Blunt => 1 << 1,
             WeaponType::Dagger => 1 << 2,
             WeaponType::Bow => 1 << 3,
-            WeaponType::Crossbow => 1 << 4,
             WeaponType::Pole => 1 << 5,
             WeaponType::Fist => 1 << 6,
             WeaponType::Dual => 1 << 7,
-            WeaponType::DualBlunt => 1 << 8,
             WeaponType::DualDagger => 1 << 9,
             WeaponType::DualFist => 1 << 10,
-            WeaponType::Rapier => 1 << 11,
-            WeaponType::AncientSword => 1 << 12,
-            WeaponType::TwoHandCrossbow => 1 << 13,
             WeaponType::FishingRod => 1 << 14,
         }
     }
@@ -105,16 +92,11 @@ impl WeaponType {
             "BLUNT" => WeaponType::Blunt,
             "DAGGER" => WeaponType::Dagger,
             "BOW" => WeaponType::Bow,
-            "CROSSBOW" => WeaponType::Crossbow,
             "POLE" => WeaponType::Pole,
             "FIST" => WeaponType::Fist,
             "DUAL" => WeaponType::Dual,
-            "DUALBLUNT" => WeaponType::DualBlunt,
             "DUALDAGGER" => WeaponType::DualDagger,
             "DUALFIST" => WeaponType::DualFist,
-            "RAPIER" => WeaponType::Rapier,
-            "ANCIENTSWORD" => WeaponType::AncientSword,
-            "TWOHANDCROSSBOW" => WeaponType::TwoHandCrossbow,
             "FISHINGROD" => WeaponType::FishingRod,
             _ => WeaponType::None,
         }
@@ -126,7 +108,6 @@ impl WeaponType {
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize,
 )]
-
 pub enum CrystalType {
     #[default]
     None,
@@ -135,25 +116,10 @@ pub enum CrystalType {
     B,
     A,
     S,
-    S80,
-    S84,
-    R,
-    R95,
-    R99,
     Event,
 }
 
 impl CrystalType {
-    /// Counts S80 and S84 as S, and R95 and R99 as R, so that shots fit all weapons of a
-    /// grade. Nothing changes up to grade S.
-    pub fn plus(self) -> CrystalType {
-        match self {
-            CrystalType::S80 | CrystalType::S84 => CrystalType::S,
-            CrystalType::R95 | CrystalType::R99 => CrystalType::R,
-            other => other,
-        }
-    }
-
     /// The number of the grade: 0 for none, 1 for D, up to 5 for S.
     pub fn level(self) -> i32 {
         match self {
@@ -163,11 +129,6 @@ impl CrystalType {
             CrystalType::B => 3,
             CrystalType::A => 4,
             CrystalType::S => 5,
-            CrystalType::S80 => 6,
-            CrystalType::S84 => 7,
-            CrystalType::R => 8,
-            CrystalType::R95 => 9,
-            CrystalType::R99 => 10,
             CrystalType::Event => 11,
         }
     }
@@ -204,7 +165,7 @@ impl CrystalType {
             CrystalType::C => 1459,
             CrystalType::B => 1460,
             CrystalType::A => 1461,
-            CrystalType::S | CrystalType::S80 | CrystalType::S84 => 1462,
+            CrystalType::S => 1462,
             _ => return None,
         })
     }
@@ -212,7 +173,7 @@ impl CrystalType {
     /// The level of the skill Crystallize (248) needed to break an item of this grade: 1
     /// for D up to 5 for S.
     pub fn required_crystallize_level(self) -> i32 {
-        self.plus().level().min(5)
+        self.level().min(5)
     }
 
     /// Reads the setting `MaxEquipableItemGrade`. Unlike in [`Self::from_name`], an unknown
@@ -225,11 +186,6 @@ impl CrystalType {
             "B" => CrystalType::B,
             "A" => CrystalType::A,
             "S" => CrystalType::S,
-            "S80" => CrystalType::S80,
-            "S84" => CrystalType::S84,
-            "R" => CrystalType::R,
-            "R95" => CrystalType::R95,
-            "R99" => CrystalType::R99,
             "EVENT" => CrystalType::Event,
             other => {
                 tracing::warn!(
@@ -247,11 +203,6 @@ impl CrystalType {
             Some("B") => CrystalType::B,
             Some("A") => CrystalType::A,
             Some("S") => CrystalType::S,
-            Some("S80") => CrystalType::S80,
-            Some("S84") => CrystalType::S84,
-            Some("R") => CrystalType::R,
-            Some("R95") => CrystalType::R95,
-            Some("R99") => CrystalType::R99,
             Some("EVENT") => CrystalType::Event,
             _ => CrystalType::None,
         }
@@ -264,7 +215,6 @@ impl CrystalType {
 pub enum ItemHandler {
     #[default]
     None,
-    ExtractableItems,
     /// Casts the skills of the item, such as a potion or a scroll.
     ItemSkills,
     /// Sows a manor seed on a monster.
@@ -362,7 +312,6 @@ pub enum EtcItemType {
     /// Arrows and bolts. They must have the grade of the weapon and are put into the left
     /// hand automatically.
     Arrow,
-    Bolt,
     /// Bait for fishing, held in the left hand with a fishing rod.
     Lure,
     /// A ticket for posting a mercenary. Its price is multiplied by `RateSiegeGuardsPrice`.
@@ -389,7 +338,6 @@ impl EtcItemType {
     pub(super) fn from_name(name: Option<&str>) -> Self {
         match name {
             Some("ARROW") => EtcItemType::Arrow,
-            Some("BOLT") => EtcItemType::Bolt,
             Some("LURE") => EtcItemType::Lure,
             Some("CASTLE_GUARD") => EtcItemType::CastleGuard,
             Some("SCRL_ENCHANT_WP") => EtcItemType::ScrlEnchantWp,

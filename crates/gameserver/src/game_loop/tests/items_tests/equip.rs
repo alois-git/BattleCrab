@@ -19,10 +19,7 @@ fn equip_click_during_cast_is_deferred_to_cast_end() {
             trade_flags: Default::default(),
             pre_conditions: Vec::new(),
             is_oly_restricted: false,
-            is_event_restricted: false,
             for_npc: false,
-            change_weapon_id: 0,
-            time: -1,
             duration: -1,
             immediate_effect: false,
             ex_immediate_effect: false,
@@ -33,12 +30,10 @@ fn equip_click_during_cast_is_deferred_to_cast_end() {
             body_part: crate::data::item_data::SLOT_R_HAND,
             weight: 0,
             is_stackable: false,
-            is_infinite: false,
             type1: 0,
             type2: 0,
             is_quest_item: false,
             is_sellable: true,
-            is_freightable: false,
             price: 0,
             handler: crate::data::item_data::kinds::ItemHandler::None,
             crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -49,9 +44,6 @@ fn equip_click_during_cast_is_deferred_to_cast_end() {
             reduced_mp_consume: 0,
             reduced_mp_consume_chance: 0,
             reuse_delay: 0,
-            capsuled_items: Vec::new(),
-            extractable_count_min: 0,
-            extractable_count_max: 0,
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,
@@ -115,10 +107,7 @@ fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
                 trade_flags: Default::default(),
                 pre_conditions: Vec::new(),
                 is_oly_restricted: false,
-                is_event_restricted: false,
                 for_npc: false,
-                change_weapon_id: 0,
-                time: -1,
                 duration: -1,
                 immediate_effect: false,
                 ex_immediate_effect: false,
@@ -129,12 +118,10 @@ fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
                 body_part: crate::data::item_data::SLOT_L_EAR | crate::data::item_data::SLOT_R_EAR,
                 weight: 0,
                 is_stackable: false,
-                is_infinite: false,
                 type1: 0,
                 type2: 0,
                 is_quest_item: false,
                 is_sellable: true,
-                is_freightable: false,
                 price: 0,
                 handler: crate::data::item_data::kinds::ItemHandler::None,
                 crystal_type: crate::data::item_data::kinds::CrystalType::None,
@@ -145,9 +132,6 @@ fn equip_swap_resends_ex_user_info_equip_slot_with_correct_slots() {
                 reduced_mp_consume: 0,
                 reduced_mp_consume_chance: 0,
                 reuse_delay: 0,
-                capsuled_items: Vec::new(),
-                extractable_count_min: 0,
-                extractable_count_max: 0,
                 item_skills: Vec::new(),
                 etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
                 enchant_enabled: false,
@@ -225,10 +209,7 @@ fn destroying_an_equipped_quest_item_repaints_the_paperdoll() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: true,
         ex_immediate_effect: false,
@@ -239,13 +220,11 @@ fn destroying_an_equipped_quest_item_repaints_the_paperdoll() {
         body_part: SLOT_R_HAND,
         weight: 1200,
         is_stackable: false,
-        is_infinite: false,
         type1: 0,
         type2: 0,
         // Registered as a quest item by Q229 — and still equippable.
         is_quest_item: true,
         is_sellable: false,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         crystal_type: CrystalType::None,
@@ -256,9 +235,6 @@ fn destroying_an_equipped_quest_item_repaints_the_paperdoll() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -312,10 +288,7 @@ fn equipping_gear_updates_combat_stats() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -326,12 +299,10 @@ fn equipping_gear_updates_combat_stats() {
         body_part,
         weight: 0,
         is_stackable: false,
-        is_infinite: false,
         type1: 0,
         type2: 0,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         crystal_type: CrystalType::None,
@@ -342,9 +313,6 @@ fn equipping_gear_updates_combat_stats() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -477,10 +445,7 @@ fn enchanting_gear_raises_attack_and_defence() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -491,12 +456,10 @@ fn enchanting_gear_raises_attack_and_defence() {
         body_part,
         weight: 0,
         is_stackable: false,
-        is_infinite: false,
         type1: 0,
         type2: 0,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         // S-grade: the top arm of both weapon tables that Interlude can reach.
@@ -508,9 +471,6 @@ fn enchanting_gear_raises_attack_and_defence() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: true,
@@ -623,10 +583,7 @@ fn equipping_gear_updates_max_hp_mp() {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -637,12 +594,10 @@ fn equipping_gear_updates_max_hp_mp() {
         body_part: SLOT_NECK,
         weight: 0,
         is_stackable: false,
-        is_infinite: false,
         type1: 0,
         type2: 0,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: ItemHandler::None,
         crystal_type: CrystalType::None,
@@ -653,9 +608,6 @@ fn equipping_gear_updates_max_hp_mp() {
         reduced_mp_consume: 0,
         reduced_mp_consume_chance: 0,
         reuse_delay: 0,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -739,102 +691,6 @@ fn the_user_info_stats_block_reports_weapon_attack_range() {
         40,
         "the armed attack range reaches the client"
     );
-}
-
-/// The bonus depends on the grade and the enchant level of each piece.
-#[test]
-fn enchanted_armour_adds_its_max_hp_bonus() {
-    use crate::data::item_data::kinds::CrystalType;
-    let (mut world, ..) = test_world();
-    world.data.item_data = dist::items_owned();
-    world.data.enchant_hp_bonus =
-        crate::data::EnchantHpBonusData::load_from(crate::data::DIST_GAME);
-    world.id_pool = 0x4700_0000..0x4700_0200;
-    let _rx = ingame_player(&mut world, 1, 8901, 0, 0, 0);
-
-    // Dark Crystal Leather Armor, an A-grade chest piece.
-    const CHEST: i32 = 2385;
-    let (grade, body_part) = {
-        let t = world.data.item_data.get(CHEST).expect("a chest piece");
-        (t.crystal_type, t.body_part)
-    };
-    assert_ne!(
-        grade,
-        CrystalType::None,
-        "a graded piece, or there is no row"
-    );
-    assert_eq!(
-        body_part,
-        crate::data::item_data::SLOT_CHEST,
-        "the plain arm, not the full-armour one"
-    );
-
-    inventory::add_inventory_item(&mut world, 8901, CHEST, 1).unwrap();
-    let obj = item_oid(&world, 8901, CHEST);
-    items::use_equipable_item(&mut world, 1, 8901, obj);
-
-    let max_hp_at = |world: &mut World, enchant: i32| -> f64 {
-        if let Some(inv) = world.objects.get_component_mut::<Inventory>(&8901) {
-            inv.set_enchant_level(obj, enchant);
-        }
-        crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, 8901);
-        world.objects.get_component::<Vitals>(&8901).unwrap().max_hp as f64
-    };
-
-    let plain = max_hp_at(&mut world, 0);
-    let plus4 = max_hp_at(&mut world, 4);
-    let plus12 = max_hp_at(&mut world, 12);
-
-    // `enchantHPBonus.xml` contains only zeros, so the bonus is nothing with the real data.
-    let expected4 = world.data.enchant_hp_bonus.bonus(grade, 4, body_part);
-    let expected12 = world.data.enchant_hp_bonus.bonus(grade, 12, body_part);
-    assert_eq!(expected4, 0.0, "+4 A-grade figure is 0");
-    assert_eq!(expected12, 0.0, "and so is its +12 one");
-    assert_eq!(
-        plus4 - plain,
-        expected4,
-        "a +4 piece is worth exactly its table row"
-    );
-    assert_eq!(plus12 - plain, expected12, "and a +12 piece likewise");
-}
-
-/// Jewels have the item kind of armor, so they must be excluded by their slot.
-#[test]
-fn enchanted_jewellery_pays_no_hp_bonus() {
-    let (mut world, ..) = test_world();
-    world.data.item_data = dist::items_owned();
-    world.data.enchant_hp_bonus =
-        crate::data::EnchantHpBonusData::load_from(crate::data::DIST_GAME);
-    world.id_pool = 0x4800_0000..0x4800_0200;
-    let _rx = ingame_player(&mut world, 1, 8902, 0, 0, 0);
-
-    // Necklace of Mermaid — B-grade, `SLOT_NECK`.
-    const NECKLACE: i32 = 916;
-    let neck_slot = world
-        .data
-        .item_data
-        .get(NECKLACE)
-        .expect("a B-grade neck")
-        .body_part;
-    assert_eq!(
-        neck_slot,
-        crate::data::item_data::SLOT_NECK,
-        "slot assumption"
-    );
-
-    inventory::add_inventory_item(&mut world, 8902, NECKLACE, 1).unwrap();
-    let obj = item_oid(&world, 8902, NECKLACE);
-    items::use_equipable_item(&mut world, 1, 8902, obj);
-    crate::game_loop::helpers::recalculate_player_stats_and_vitals(&mut world, 8902);
-    let plain = world.objects.get_component::<Vitals>(&8902).unwrap().max_hp;
-
-    if let Some(inv) = world.objects.get_component_mut::<Inventory>(&8902) {
-        inv.set_enchant_level(obj, 12);
-    }
-    crate::game_loop::helpers::recalculate_player_stats_and_vitals(&mut world, 8902);
-    let enchanted = world.objects.get_component::<Vitals>(&8902).unwrap().max_hp;
-
-    assert_eq!(plain, enchanted, "a +12 necklace grants no HP");
 }
 
 /// The 17 object ids and 17 item ids of the worn items in the last `UserInfo` (0x04).

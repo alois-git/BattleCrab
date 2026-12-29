@@ -215,7 +215,7 @@ fn a_pet_ticket_exchanges_for_a_collar() {
     world.id_pool = 0x4500_0000..0x4500_0100;
 
     // No ticket → nothing.
-    evolve::handle_exchange(&mut world, CID, OWNER, 0, "exchange 1");
+    exchange::handle_exchange(&mut world, CID, OWNER, 0, "exchange 1");
     let count_of = |w: &World, id: i32| {
         w.objects
             .get_component::<Inventory>(&OWNER)
@@ -226,7 +226,7 @@ fn a_pet_ticket_exchanges_for_a_collar() {
 
     // Kookaburra ticket 7585 → collar 6650.
     inventory::add_inventory_item(&mut world, OWNER, 7585, 1).unwrap();
-    evolve::handle_exchange(&mut world, CID, OWNER, 0, "exchange 1");
+    exchange::handle_exchange(&mut world, CID, OWNER, 0, "exchange 1");
     assert_eq!(count_of(&world, 7585), 0, "the ticket is taken");
     assert_eq!(count_of(&world, 6650), 1, "the collar is given");
 }

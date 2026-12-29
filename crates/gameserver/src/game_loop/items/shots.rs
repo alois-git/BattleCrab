@@ -109,12 +109,12 @@ pub(crate) fn charge_shot(
         .data
         .item_data
         .get(weapon_item_id)
-        .map(|t| t.crystal_type.plus());
+        .map(|t| t.crystal_type);
     let shot_grade = world
         .data
         .item_data
         .get(shot_item_id)
-        .map(|t| t.crystal_type.plus());
+        .map(|t| t.crystal_type);
     if weapon_grade != shot_grade {
         send(
             world,
@@ -283,7 +283,7 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
             .data
             .item_data
             .get(weapon_item_id)
-            .map(|t| t.crystal_type.plus());
+            .map(|t| t.crystal_type);
         let shot_grade = world.data.item_data.get(item_id).map(|t| t.crystal_type);
         if weapon_item_id == 0 || weapon_grade != shot_grade {
             send(
@@ -391,12 +391,12 @@ pub(crate) fn charge_fish_shot(world: &mut World, object_id: i32, shot_item_id: 
         tracing::warn!("FishShots: is missing skills!");
         return false;
     }
-    let rod_grade = world.data.item_data.get(rod).map(|t| t.crystal_type.plus());
+    let rod_grade = world.data.item_data.get(rod).map(|t| t.crystal_type);
     let shot_grade = world
         .data
         .item_data
         .get(shot_item_id)
-        .map(|t| t.crystal_type.plus());
+        .map(|t| t.crystal_type);
     if rod_grade != shot_grade {
         crate::game_loop::helpers::send_sm_bare_to_player(
             world,

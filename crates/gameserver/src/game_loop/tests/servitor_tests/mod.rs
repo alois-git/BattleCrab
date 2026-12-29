@@ -14,7 +14,7 @@ mod skills;
 
 use super::*;
 use crate::game_loop::character::inventory;
-use crate::game_loop::servitor::evolve;
+use crate::game_loop::servitor::exchange;
 use crate::game_loop::servitor::pet_restore_exp;
 use crate::game_loop::servitor::{add_pet_exp, split_exp_with_pet};
 use crate::game_loop::servitor::{
@@ -313,45 +313,6 @@ fn owner_shot_count(world: &World) -> i64 {
         .get_component::<Inventory>(&OWNER)
         .map(|inv| inv.count_of(BEAST_SOULSHOT))
         .unwrap_or(0)
-}
-
-const GREAT_WOLF_NPC: i32 = 16025;
-
-const GREAT_WOLF_COLLAR: i32 = 9882;
-
-/// Register the Great Wolf so the evolution has somewhere to land, with a
-/// two-entry level table (min level 55, then 56) so a level can be *read back*
-/// from carried exp.
-fn add_great_wolf(world: &mut World) {
-    let mut t = crate::data::npc_data::default_template(GREAT_WOLF_NPC);
-    t.type_name = "Pet".into();
-    t.name = "Great Wolf".into();
-    t.level = 55;
-    t.base_hp_max = 900.0;
-    t.base_mp_max = 300.0;
-    t.collision_radius = 10.0;
-    world.data.npc_data.insert_for_test(t);
-    let lvl = |exp: i64| crate::data::pet_data::PetLevel {
-        max_meal: 300,
-        consume_meal_in_normal: 10,
-        consume_meal_in_battle: 15,
-        exp,
-        ..Default::default()
-    };
-    world
-        .data
-        .pet_data
-        .insert_for_test(crate::data::pet_data::PetTemplate {
-            npc_id: GREAT_WOLF_NPC,
-            item_id: GREAT_WOLF_COLLAR,
-            food_item_id: 2515,
-            hungry_limit: 55,
-            load: 54_510,
-            levels: [(55, lvl(1_000_000)), (56, lvl(1_200_000))]
-                .into_iter()
-                .collect(),
-            skills: Vec::new(),
-        });
 }
 
 /// Hit `summon_oid` for 50, as an auto-attack from `attacker`.

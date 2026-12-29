@@ -15,9 +15,7 @@ use crate::game_loop::net::broadcast;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
-use crate::network::server_packets::sm_ids;
 use crate::world::World;
-use tracing::warn;
 
 /// Uses an item that cannot be worn. The handler named in the item data decides what
 /// happens. An item with an unknown handler does nothing.
@@ -40,7 +38,6 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
             .unwrap_or_default()
     };
     match handler {
-        ItemHandler::ExtractableItems => extract_item(world, client_id, object_id, item_object_id),
         ItemHandler::ItemSkills => use_item_skills(world, client_id, object_id, item_object_id),
         ItemHandler::CharmOfCourage => {
             crate::game_loop::combat::death::charm_of_courage::use_charm(
@@ -537,92 +534,4 @@ pub(crate) fn destroy_used_item(world: &mut World, object_id: i32, item_object_i
     // Memory-first: the count decrement / removal already applied to the
     // `Inventory` component; it persists on the next flush.
     inventory::send_inventory_update(world, object_id, vec![destroyed]);
-}
-
-/// Opens a box: destroys it and gives what its list yields. With `extractableCountMin`
-/// above 0 the list is rolled again until that many items have come out. The number of
-/// tries is limited, so a box with wrong data cannot block the server.
-fn extract_item(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
-    let (capsules, count_min, count_max) = {
-        let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
-            return;
-        };
-        let Some(item) = inventory.by_object_id(item_object_id) else {
-            return;
-        };
-        let Some(template) = world.data.item_data.get(item.item_id) else {
-            return;
-        };
-        (
-            template.capsuled_items.clone(),
-            template.extractable_count_min.max(0),
-            template.extractable_count_max,
-        )
-    };
-    if capsules.is_empty() {
-        return;
-    }
-
-    // A box needs some free room in the bag. Otherwise it stays closed.
-    if !crate::game_loop::stats::weight::is_inventory_under_80(world, object_id) {
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(sm_ids::YOUR_INVENTORY_IS_FULL, &[]),
-        );
-        return;
-    }
-
-    destroy_used_item(world, object_id, item_object_id);
-
-    let mut granted: Vec<(i32, i64)> = Vec::new();
-    for _ in 0..1000 {
-        for product in &capsules {
-            if count_max > 0 && granted.len() as i32 >= count_max {
-                break;
-            }
-            if world.roll(100_000) > product.chance {
-                continue;
-            }
-            let span = (product.max - product.min + 1).max(1) as i32;
-            let amount = if product.max == product.min {
-                product.min
-            } else {
-                product.min + world.roll(span) as i64
-            };
-            if amount != 0 {
-                granted.push((product.item_id, amount));
-            }
-        }
-        if granted.len() as i32 >= count_min {
-            break;
-        }
-    }
-
-    if granted.is_empty() {
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(
-                sm_ids::THERE_WAS_NOTHING_FOUND_INSIDE_OF_THAT,
-                &[],
-            ),
-        );
-        return;
-    }
-
-    for (item_id, amount) in granted {
-        let Some(changes) =
-            inventory::add_inventory_item_changes(world, object_id, item_id, amount)
-        else {
-            warn!("ExtractableItems: object-id pool exhausted, dropping {item_id}x{amount}");
-            continue;
-        };
-        helpers::send_to_client(
-            world,
-            client_id,
-            server_packets::obtained_item_sm(item_id, amount),
-        );
-        inventory::send_inventory_update(world, object_id, changes);
-    }
 }

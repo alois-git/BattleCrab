@@ -93,7 +93,6 @@ fn equip_augmented(
             name: "Augmented Blade".into(),
             kind: ItemKind::Weapon,
             body_part: SLOT_R_HAND,
-            time: -1,
             duration: -1,
             crystal_type: CrystalType::None,
             handler: ItemHandler::None,
@@ -209,7 +208,6 @@ fn equipped_augments_are_reapplied_at_enter_world() {
         name: "Augmented Blade".into(),
         kind: ItemKind::Weapon,
         body_part: SLOT_R_HAND,
-        time: -1,
         duration: -1,
         crystal_type: CrystalType::None,
         handler: ItemHandler::None,
@@ -538,7 +536,6 @@ fn the_grade_penalty_turns_the_augment_bonus_off() {
         name: "Augmented Blade".into(),
         kind: crate::data::item_data::kinds::ItemKind::Weapon,
         body_part: crate::data::item_data::SLOT_R_HAND,
-        time: -1,
         duration: -1,
         crystal_type: CrystalType::A,
         ..Default::default()

@@ -82,33 +82,6 @@ fn loads_short_sword_and_adena() {
     assert!(data.by_id.len() > 5000);
 }
 
-#[test]
-#[ignore = "pure-interlude"]
-fn parses_extractable_pack_handler_and_capsules() {
-    let data = dist::items();
-    let pack = data
-        .get(15195)
-        .expect("item 15195 (Mage Class Equipment Set, 10-day)");
-    assert_eq!(pack.handler, ItemHandler::ExtractableItems);
-    assert_eq!(pack.extractable_count_min, 0);
-    assert_eq!(pack.extractable_count_max, 0);
-    assert_eq!(pack.capsuled_items.len(), 9);
-    let robe = pack
-        .capsuled_items
-        .iter()
-        .find(|c| c.item_id == 15230)
-        .expect("Dark Crystal Robe pack entry");
-    assert_eq!(robe.min, 1);
-    assert_eq!(robe.max, 1);
-    assert_eq!(robe.chance, 100_000); // chance="100" -> (100.0 * 1000) as i32
-
-    let box_item = data
-        .get(23762)
-        .expect("item 23762 (High-grade Elixir Pack)");
-    assert_eq!(box_item.extractable_count_min, 1);
-    assert_eq!(box_item.extractable_count_max, 1);
-}
-
 /// A shadow item (8821) cannot be traded, dropped or sold and lasts 90 minutes. A normal
 /// item allows everything.
 #[test]
@@ -121,7 +94,6 @@ fn parses_bound_item_trade_flags() {
     assert!(!bound.is_tradable(), "is_tradable=false in the XML");
     assert!(!bound.is_sellable, "is_sellable=false in the XML");
     assert_eq!(bound.duration, 90, "duration=90 (minutes of mana)");
-    assert!(!bound.is_time_limited(), "shadow items carry no `time`");
     // Storing and destroying stay available: a private warehouse takes
     // untradable items, and nothing marks the item undestroyable.
     assert!(bound.is_depositable(true), "a private warehouse takes it");
@@ -134,7 +106,6 @@ fn parses_bound_item_trade_flags() {
     assert!(sword.is_tradable());
     assert!(sword.is_destroyable());
     assert!(sword.is_depositable(false));
-    assert!(!sword.is_time_limited());
 
     // Quest items can never be put into a warehouse.
     let quest = data
@@ -211,17 +182,14 @@ mod for_test_is_faithful {
     fn dropped_fields_match_the_base() {
         let t = ItemTemplate::for_test();
         assert_eq!(t.trade_flags, TradeFlags::default());
-        assert_eq!(t.time, -1);
         assert_eq!(t.duration, -1);
         assert!(!t.immediate_effect);
         assert!(!t.ex_immediate_effect);
         assert_eq!(t.default_action, ActionType::Other);
         assert_eq!(t.weight, 0);
-        assert!(!t.is_infinite);
         assert_eq!(t.type1, 0);
         assert_eq!(t.type2, 0);
         assert!(t.is_sellable);
-        assert!(!t.is_freightable);
         assert_eq!(t.price, 0);
         assert_eq!(t.handler, ItemHandler::None);
         assert_eq!(t.crystal_type, CrystalType::None);
@@ -231,9 +199,6 @@ mod for_test_is_faithful {
         assert_eq!(t.mp_consume, 0);
         assert_eq!(t.reduced_mp_consume, 0);
         assert_eq!(t.reduced_mp_consume_chance, 0);
-        assert!(t.capsuled_items.is_empty());
-        assert_eq!(t.extractable_count_min, 0);
-        assert_eq!(t.extractable_count_max, 0);
         assert!(t.item_skills.is_empty());
         assert_eq!(t.etc_item_type, EtcItemType::Other);
         assert!(!t.enchant_enabled);

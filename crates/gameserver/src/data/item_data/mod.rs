@@ -46,12 +46,6 @@ pub const SLOT_HAIR: i32 = 0x010000;
 pub const SLOT_ALLDRESS: i32 = 0x020000;
 pub const SLOT_HAIR2: i32 = 0x040000;
 pub const SLOT_HAIRALL: i32 = 0x080000;
-pub const SLOT_R_BRACELET: i32 = 0x100000;
-pub const SLOT_L_BRACELET: i32 = 0x200000;
-pub const SLOT_DECO: i32 = 0x400000;
-pub const SLOT_BELT: i32 = 0x1000_0000_u32 as i32;
-pub const SLOT_BROOCH: i32 = 0x2000_0000_u32 as i32;
-pub const SLOT_BROOCH_JEWEL: i32 = 0x4000_0000_u32 as i32;
 pub const SLOT_WOLF: i32 = -100;
 pub const SLOT_HATCHLING: i32 = -101;
 pub const SLOT_STRIDER: i32 = -102;
@@ -73,9 +67,6 @@ pub const TYPE2_OTHER: i32 = 5;
 pub(crate) fn slot_mask(name: &str) -> i32 {
     match name {
         "shirt" | "underwear" => SLOT_UNDERWEAR,
-        "lbracelet" => SLOT_L_BRACELET,
-        "rbracelet" => SLOT_R_BRACELET,
-        "talisman" | "deco1" => SLOT_DECO,
         "chest" => SLOT_CHEST,
         "fullarmor" | "onepiece" => SLOT_FULL_ARMOR,
         "head" => SLOT_HEAD,
@@ -87,7 +78,6 @@ pub(crate) fn slot_mask(name: &str) -> i32 {
         "feet" => SLOT_FEET,
         "gloves" => SLOT_GLOVES,
         "chest,legs" => SLOT_CHEST | SLOT_LEGS,
-        "belt" | "waist" => SLOT_BELT,
         "rhand" => SLOT_R_HAND,
         "lhand" => SLOT_L_HAND,
         "lrhand" => SLOT_LR_HAND,
@@ -98,8 +88,6 @@ pub(crate) fn slot_mask(name: &str) -> i32 {
         "hatchling" => SLOT_HATCHLING,
         "strider" => SLOT_STRIDER,
         "babypet" => SLOT_BABYPET,
-        "brooch" => SLOT_BROOCH,
-        "brooch_jewel" => SLOT_BROOCH_JEWEL,
         "hair2" => SLOT_HAIR2,
         "alldress" => SLOT_ALLDRESS,
         _ => SLOT_NONE,

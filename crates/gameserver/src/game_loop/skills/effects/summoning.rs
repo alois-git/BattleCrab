@@ -179,7 +179,6 @@ pub(crate) fn check_summon_target_status(
     if crate::game_loop::events::is_on_event(world, member)
         || crate::game_loop::seven_signs::festival::is_inside_a_hall(world, member)
         || flying
-        || crate::game_loop::npc::teleporter::has_combat_flag(world, member)
     {
         return Some((
             sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,

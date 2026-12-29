@@ -105,11 +105,6 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
         return;
     }
 
-    // The rush is sent before `MagicSkillLaunched`.
-    if let Some(fly) = skill.fly {
-        super::fly::handle_skill_fly(world, player_object_id, cast.target_object_id, &skill, fly);
-    }
-
     // Who gets hit is decided here, at the launch, as on official C4: the
     // client plays the impact on this list and the hit uses it unchanged.
     let affected = crate::game_loop::skills::affect::targets_affected(

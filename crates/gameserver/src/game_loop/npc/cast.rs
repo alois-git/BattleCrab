@@ -331,10 +331,6 @@ pub(super) fn check_use_conditions(world: &World, npc_oid: i32, skill: &Skill) -
     if abnormal::is_blocked_from_actions(world, npc_oid) {
         return false;
     }
-    // An NPC that cannot move does not rush at a target.
-    if skill.fly.is_some() && super::ai::tactics::movement_disabled(world, npc_oid) {
-        return false;
-    }
     if let Some(reuses) = world
         .objects
         .get_component::<crate::model::components::skills::Reuses>(&npc_oid)
@@ -418,7 +414,6 @@ pub(crate) fn resolve_npc_cast_target(
     let resolved = match skill.target_type {
         TargetType::None_ => return Some(npc_oid),
         // An NPC has no party, so it is its own target.
-        TargetType::MyParty => return Some(npc_oid),
         // The NPC itself is the target, and the skill spreads from there. A harmful skill
         // of this kind is not allowed in a peace zone.
         TargetType::Self_ => {
@@ -465,16 +460,6 @@ pub(crate) fn resolve_npc_cast_target(
             }
             selected_oid
         }
-        // Anybody who is not an enemy, including the NPC itself. A dead target is allowed.
-        TargetType::EnemyNot => {
-            if selected_oid == npc_oid {
-                return Some(npc_oid);
-            }
-            if target::is_auto_attackable(world, npc_oid, selected_oid) {
-                return None;
-            }
-            selected_oid
-        }
         // A corpse of the right kind.
         TargetType::NpcBody => {
             if !helpers::is_dead(world, selected_oid)
@@ -504,10 +489,7 @@ pub(crate) fn resolve_npc_cast_target(
         TargetType::Other => selected_oid,
         // Artillery is for the shots of a Swoop Cannon, which only hit the gate of a castle
         // under siege.
-        TargetType::HolyThing
-        | TargetType::Artillery
-        | TargetType::AdvanceBase
-        | TargetType::FortressFlagpole => {
+        TargetType::HolyThing | TargetType::Artillery => {
             return crate::game_loop::skills::cast::selection_fits(
                 world,
                 npc_oid,
@@ -517,7 +499,7 @@ pub(crate) fn resolve_npc_cast_target(
             .then_some(selected_oid);
         }
         // These need an item or a player as the caster.
-        TargetType::Item | TargetType::MyMentor | TargetType::WyvernTarget => return None,
+        TargetType::Item | TargetType::WyvernTarget => return None,
     };
 
     // The checks for sight and peace zones are the same as for players.

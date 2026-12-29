@@ -79,10 +79,7 @@ fn items_tests_template() -> crate::data::item_data::template::ItemTemplate {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -101,17 +98,12 @@ fn items_tests_template() -> crate::data::item_data::template::ItemTemplate {
         body_part: 0,
         weight: 0,
         is_stackable: true,
-        is_infinite: false,
         type1: 0,
         type2: 5,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: crate::data::item_data::kinds::ItemHandler::None,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
         enchant_enabled: false,
@@ -333,13 +325,12 @@ fn adena_and_quest_items_never_drop() {
 }
 
 #[test]
-fn bound_and_time_limited_items_never_drop() {
+fn bound_items_never_drop() {
     let (mut world, _db, _l) = drop_world();
     let _v = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
     let _k = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
 
-    // A bound reward box: untradable / undroppable / unsellable, a time-limited
-    // item, and a plain droppable item as the control.
+    // A bound reward box: untradable, undroppable and unsellable, and a plain droppable item as the control.
     let mut bound = items_tests_template();
     bound.item_id = LOOT_ITEM;
     bound.name = "Mage Class Equipment Set".into();
@@ -347,11 +338,6 @@ fn bound_and_time_limited_items_never_drop() {
     bound.trade_flags.tradable = false;
     bound.is_sellable = false;
     world.data.item_data.insert_for_test(bound);
-    let mut limited = items_tests_template();
-    limited.item_id = LOOT_ITEM + 1;
-    limited.name = "Time Limited".into();
-    limited.time = 14400;
-    world.data.item_data.insert_for_test(limited);
     let mut plain = items_tests_template();
     plain.item_id = LOOT_ITEM + 2;
     plain.name = "Plain Loot".into();
@@ -359,7 +345,6 @@ fn bound_and_time_limited_items_never_drop() {
 
     pk_victim(&mut world, 0);
     give(&mut world, VICTIM, LOOT_ITEM, 1, 0x6200_0000);
-    give(&mut world, VICTIM, LOOT_ITEM + 1, 1, 0x6200_0001);
     give(&mut world, VICTIM, LOOT_ITEM + 2, 1, 0x6200_0002);
 
     kill_by_player(&mut world);
@@ -377,9 +362,7 @@ fn bound_and_time_limited_items_never_drop() {
         .iter()
         .map(|it| it.item_id)
         .collect();
-    assert_eq!(kept.len(), 2, "the bound box and the timed item are kept");
-    assert!(kept.contains(&LOOT_ITEM), "the bound box stayed");
-    assert!(kept.contains(&(LOOT_ITEM + 1)), "the timed item stayed");
+    assert_eq!(kept, [LOOT_ITEM], "the bound box is kept");
 }
 
 /// In an arena a red player loses items to a monster but not to a player.

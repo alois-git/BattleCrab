@@ -410,12 +410,7 @@ fn a_late_report_after_a_slide_is_ignored_once() {
     let mut world = door_world();
     let mut rx = ingame_caster(&mut world, CLIENT, WALKER, 0, 0);
     zones::revalidate_zone(&mut world, WALKER, true);
-    position::slide_to(
-        &mut world,
-        WALKER,
-        (0, 2000, 0),
-        crate::enums::FlyType::Dummy,
-    );
+    position::slide_to(&mut world, WALKER, (0, 2000, 0));
     drain(&mut rx);
     handle_validate_position(&mut world, CLIENT, &validate_position_body(0, 0, 0, 0));
     assert_eq!(count(&drain(&mut rx), opcodes::TELEPORT_TO_LOCATION), 0);

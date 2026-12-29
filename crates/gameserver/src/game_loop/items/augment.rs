@@ -205,7 +205,7 @@ fn is_valid_target(world: &World, client_id: u32, player: i32, target: &ItemInst
     let Some(template) = world.data.item_data.get(target.item_id) else {
         return false;
     };
-    if template.kind != ItemKind::Weapon || template.is_time_limited() {
+    if template.kind != ItemKind::Weapon {
         return false;
     }
     if template.crystal_type.level() < CrystalType::C.level() {

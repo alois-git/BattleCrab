@@ -252,7 +252,7 @@ impl EnchantData {
         if scroll.max_enchant != 0 && target_enchant >= scroll.max_enchant {
             return false;
         }
-        scroll.target_grade == target.crystal_type.plus()
+        scroll.target_grade == target.crystal_type
     }
 
     /// The highest accepted enchant level for an item's `type2`. `None` if there is no
@@ -454,10 +454,7 @@ mod tests {
             trade_flags: Default::default(),
             pre_conditions: Vec::new(),
             is_oly_restricted: false,
-            is_event_restricted: false,
             for_npc: false,
-            change_weapon_id: 0,
-            time: -1,
             duration: -1,
             immediate_effect: false,
             ex_immediate_effect: false,
@@ -480,17 +477,12 @@ mod tests {
             body_part,
             weight: 0,
             is_stackable: false,
-            is_infinite: false,
             type1: 0,
             type2,
             is_quest_item: false,
             is_sellable: true,
-            is_freightable: false,
             price: 0,
             handler: Default::default(),
-            capsuled_items: Vec::new(),
-            extractable_count_min: 0,
-            extractable_count_max: 0,
             item_skills: Vec::new(),
             etc_item_type: crate::data::item_data::kinds::EtcItemType::Other,
             enchant_enabled: false,

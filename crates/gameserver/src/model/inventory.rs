@@ -6,7 +6,7 @@ use crate::data::item_data::{self, ItemData};
 use crate::db::ItemRow;
 
 /// The equipment slots. The numbers are what `items.loc_data` stores. Packets list the
-/// slots in another order, see `PAPERDOLL_ORDER`.
+/// slots in other orders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(usize)]
 pub enum PaperdollSlot {
@@ -25,26 +25,10 @@ pub enum PaperdollSlot {
     Feet = 12,
     RFinger = 13,
     LFinger = 14,
-    LBracelet = 15,
-    RBracelet = 16,
-    Deco1 = 17,
-    Deco2 = 18,
-    Deco3 = 19,
-    Deco4 = 20,
-    Deco5 = 21,
-    Deco6 = 22,
-    Cloak = 23,
-    Belt = 24,
-    Brooch = 25,
-    BroochJewel1 = 26,
-    BroochJewel2 = 27,
-    BroochJewel3 = 28,
-    BroochJewel4 = 29,
-    BroochJewel5 = 30,
-    BroochJewel6 = 31,
+    Cloak = 15,
 }
 
-pub const PAPERDOLL_TOTAL_SLOTS: usize = 32;
+pub const PAPERDOLL_TOTAL_SLOTS: usize = 16;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ItemInstance {
@@ -556,9 +540,6 @@ impl Inventory {
     pub(crate) fn primary_slot(body_part: i32) -> Option<PaperdollSlot> {
         use item_data::*;
         Some(match body_part {
-            SLOT_L_BRACELET => PaperdollSlot::LBracelet,
-            SLOT_R_BRACELET => PaperdollSlot::RBracelet,
-            SLOT_DECO => PaperdollSlot::Deco1,
             SLOT_CHEST | SLOT_FULL_ARMOR | SLOT_ALLDRESS => PaperdollSlot::Chest,
             SLOT_LEGS => PaperdollSlot::Legs,
             SLOT_FEET => PaperdollSlot::Feet,
@@ -572,8 +553,6 @@ impl Inventory {
             SLOT_HAIR => PaperdollSlot::Hair,
             SLOT_HAIR2 => PaperdollSlot::Hair2,
             SLOT_HAIRALL => PaperdollSlot::Hair,
-            SLOT_BELT => PaperdollSlot::Belt,
-            SLOT_BROOCH => PaperdollSlot::Brooch,
             _ => return None,
         })
     }

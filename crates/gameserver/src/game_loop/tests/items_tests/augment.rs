@@ -570,7 +570,6 @@ fn augment_options_apply_while_the_item_is_equipped() {
         name: "Augmented Blade".into(),
         kind: ItemKind::Weapon,
         body_part: SLOT_R_HAND,
-        time: -1,
         duration: -1,
         crystal_type: CrystalType::None,
         handler: ItemHandler::None,

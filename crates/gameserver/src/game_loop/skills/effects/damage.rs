@@ -454,7 +454,7 @@ pub(crate) fn recompute_max_vitals(world: &mut World, oid: i32) {
         };
         let inv = world.objects.get_component::<Inventory>(&oid);
         (
-            crate::model::max_vitals::calc_max_hp(&world.data, &t, level, inv, mods),
+            crate::model::max_vitals::calc_max_hp(&world.data, &t, level, mods),
             crate::model::max_vitals::calc_max_mp(&world.data, &t, level, inv, mods),
             crate::model::max_vitals::calc_max_cp(&world.data, &t, level, mods),
         )

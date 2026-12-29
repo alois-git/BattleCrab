@@ -103,43 +103,6 @@ pub enum ChatType {
     Boat = 11,
 }
 
-/// How a creature flies in `FlyToLocation`. The number is sent in the packet, so the order
-/// must not change.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-#[repr(i32)]
-pub enum FlyType {
-    ThrowUp = 0,
-    ThrowHorizontal = 1,
-    /// Slides straight, without an animation.
-    Dummy = 2,
-    Charge = 3,
-    PushHorizontal = 4,
-    JumpEffected = 5,
-    NotUsed = 6,
-    PushDownHorizontal = 7,
-    WarpBack = 8,
-    WarpForward = 9,
-}
-
-impl FlyType {
-    /// The name in the data files.
-    pub fn from_name(name: &str) -> Option<Self> {
-        Some(match name {
-            "THROW_UP" => Self::ThrowUp,
-            "THROW_HORIZONTAL" => Self::ThrowHorizontal,
-            "DUMMY" => Self::Dummy,
-            "CHARGE" => Self::Charge,
-            "PUSH_HORIZONTAL" => Self::PushHorizontal,
-            "JUMP_EFFECTED" => Self::JumpEffected,
-            "NOT_USED" => Self::NotUsed,
-            "PUSH_DOWN_HORIZONTAL" => Self::PushDownHorizontal,
-            "WARP_BACK" => Self::WarpBack,
-            "WARP_FORWARD" => Self::WarpForward,
-            _ => return None,
-        })
-    }
-}
-
 /// What a click on the ground does for a game master (`html/admin/move.htm`). It is not
 /// saved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

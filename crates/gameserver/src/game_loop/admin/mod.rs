@@ -473,7 +473,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_setba" => {
             admin_set_enchant(world, client_id, object_id, PaperdollSlot::Cloak, &args)
         }
-        "admin_setbe" => admin_set_enchant(world, client_id, object_id, PaperdollSlot::Belt, &args),
         "admin_buff" => admin_buff(world, client_id, object_id, &args),
         "admin_getbuffs" => admin_getbuffs(world, client_id, object_id, &args),
         "admin_getbuffs_ps" => admin_getbuffs_ps(world, client_id, object_id, &args),

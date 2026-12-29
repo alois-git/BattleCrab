@@ -211,7 +211,7 @@ pub struct Player {
     pub is_hero: bool,
     /// How the next click on the ground moves a GM (`//instant_move`, `//teleto`).
     pub tele_mode: crate::enums::AdminTeleportType,
-    /// The server has just moved the player with `FlyToLocation`. The next
+    /// The server has just moved the player without a loading screen. The next
     /// `ValidatePosition` still has the old position, so it must not move the player back.
     pub blink_active: bool,
 

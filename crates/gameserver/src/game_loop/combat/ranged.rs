@@ -1,4 +1,4 @@
-//! Attacks with a bow or crossbow. A shot differs from a normal swing:
+//! Attacks with a bow. A shot differs from a normal swing:
 //!
 //! 1. It needs arrows of the weapon's grade, which are put into the left hand
 //!    automatically.
@@ -31,16 +31,8 @@ pub(crate) fn equipped_weapon_type(world: &World, object_id: i32) -> Option<Weap
     Some(world.data.item_data.weapon_type(rhand))
 }
 
-/// Whether the weapon is a bow or a crossbow.
 pub(crate) fn is_ranged(t: WeaponType) -> bool {
-    matches!(
-        t,
-        WeaponType::Bow | WeaponType::Crossbow | WeaponType::TwoHandCrossbow
-    )
-}
-
-fn is_crossbow(t: WeaponType) -> bool {
-    matches!(t, WeaponType::Crossbow | WeaponType::TwoHandCrossbow)
+    t == WeaponType::Bow
 }
 
 /// Why a ranged swing was refused, so the caller can send the right reply.
@@ -68,14 +60,13 @@ pub(crate) fn is_reloading(world: &World, attacker_oid: i32) -> bool {
 pub(crate) fn prepare_ranged_shot(
     world: &mut World,
     attacker_oid: i32,
-    weapon_type: WeaponType,
     swing_ms: i32,
 ) -> Result<i32, RangedRefusal> {
     if is_reloading(world, attacker_oid) {
         return Err(RangedRefusal::Reloading);
     }
     if !super::is_npc_oid(attacker_oid) {
-        spend_arrow_and_mp(world, attacker_oid, weapon_type)?;
+        spend_arrow_and_mp(world, attacker_oid)?;
     }
 
     let shot_ms = swing_ms + reload_time_ms(world, attacker_oid);
@@ -93,21 +84,11 @@ pub(crate) fn prepare_ranged_shot(
     Ok(shot_ms)
 }
 
-fn spend_arrow_and_mp(
-    world: &mut World,
-    attacker_oid: i32,
-    weapon_type: WeaponType,
-) -> Result<(), RangedRefusal> {
-    let ammo_type = if is_crossbow(weapon_type) {
-        EtcItemType::Bolt
-    } else {
-        EtcItemType::Arrow
-    };
-
-    let equipped = equipped_ammo(world, attacker_oid, ammo_type);
+fn spend_arrow_and_mp(world: &mut World, attacker_oid: i32) -> Result<(), RangedRefusal> {
+    let equipped = equipped_ammo(world, attacker_oid);
     let ammo_object_id = match equipped {
         Some(oid) => oid,
-        None => match equip_ammunition(world, attacker_oid, ammo_type) {
+        None => match equip_ammunition(world, attacker_oid) {
             Some(oid) => oid,
             None => return Err(RangedRefusal::OutOfAmmo),
         },
@@ -162,21 +143,21 @@ pub(crate) fn report_refusal(world: &mut World, attacker_oid: i32, why: RangedRe
     }
 }
 
-/// The object id of the currently equipped ammunition, when it is of `kind`.
-fn equipped_ammo(world: &World, object_id: i32, kind: EtcItemType) -> Option<i32> {
+/// The object id of the currently equipped ammunition.
+fn equipped_ammo(world: &World, object_id: i32) -> Option<i32> {
     let inv = world.objects.get_component::<Inventory>(&object_id)?;
     let lhand_id = inv.paperdoll_item_id(PaperdollSlot::LHand);
     if lhand_id == 0 {
         return None;
     }
-    if world.data.item_data.get(lhand_id).map(|t| t.etc_item_type) != Some(kind) {
+    if world.data.item_data.get(lhand_id).map(|t| t.etc_item_type) != Some(EtcItemType::Arrow) {
         return None;
     }
     inv.first_of_item(lhand_id).map(|i| i.object_id)
 }
 
-/// Puts the first stack of arrows or bolts of the bow's grade into the left hand.
-fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Option<i32> {
+/// Puts the first stack of arrows of the bow's grade into the left hand.
+fn equip_ammunition(world: &mut World, object_id: i32) -> Option<i32> {
     let bow_grade = {
         let inv = world.objects.get_component::<Inventory>(&object_id)?;
         let rhand = inv.paperdoll_item_id(PaperdollSlot::RHand);
@@ -187,11 +168,9 @@ fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Opt
         inv.items()
             .iter()
             .find(|i| {
-                world
-                    .data
-                    .item_data
-                    .get(i.item_id)
-                    .is_some_and(|t| t.etc_item_type == kind && t.crystal_type == bow_grade)
+                world.data.item_data.get(i.item_id).is_some_and(|t| {
+                    t.etc_item_type == EtcItemType::Arrow && t.crystal_type == bow_grade
+                })
             })
             .map(|i| i.object_id)
     }?;
@@ -204,7 +183,7 @@ fn equip_ammunition(world: &mut World, object_id: i32, kind: EtcItemType) -> Opt
 }
 
 /// Uses up one arrow. When it was the last one, the left hand is empty afterwards and the
-/// stats are computed again. Arrows that never run out are not touched.
+/// stats are computed again.
 fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
     let Some((item_id, left)) = world
         .objects
@@ -216,15 +195,6 @@ fn consume_one(world: &mut World, object_id: i32, ammo_object_id: i32) {
     else {
         return;
     };
-    if world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|t| t.is_infinite)
-    {
-        return;
-    }
-
     if left > 1 {
         let changes = world
             .objects

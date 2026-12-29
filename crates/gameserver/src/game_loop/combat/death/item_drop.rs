@@ -52,7 +52,6 @@ fn may_fall(world: &World, item: &ItemInstance) -> bool {
             && !t.is_quest_item
             && t.type2 != item_data::TYPE2_QUEST
             && t.is_dropable()
-            && !t.is_time_limited()
     }) && !items::item_mana::is_shadow_item(item.mana_left)
         && items::augment_trade_allowed(world, item)
         && !is_listed(&rates.karma_nondroppable_items)

@@ -1,4 +1,4 @@
-//! Bows and crossbows: ammunition, MP cost and reload time.
+//! Bows: ammunition, MP cost and reload time.
 
 use super::*;
 
@@ -12,17 +12,13 @@ const CID: u32 = 1;
 const BOW_ID: i32 = 8100;
 const ARROW_ID: i32 = 8101;
 const WRONG_GRADE_ARROW: i32 = 8102;
-const INFINITE_ARROW_ID: i32 = 8103;
 
 fn template(item_id: i32, name: &str, kind: ItemKind, body_part: i32) -> ItemTemplate {
     ItemTemplate {
         trade_flags: Default::default(),
         pre_conditions: Vec::new(),
         is_oly_restricted: false,
-        is_event_restricted: false,
         for_npc: false,
-        change_weapon_id: 0,
-        time: -1,
         duration: -1,
         immediate_effect: false,
         ex_immediate_effect: false,
@@ -41,17 +37,12 @@ fn template(item_id: i32, name: &str, kind: ItemKind, body_part: i32) -> ItemTem
         body_part,
         weight: 0,
         is_stackable: kind == ItemKind::Etc,
-        is_infinite: false,
         type1: 0,
         type2: 0,
         is_quest_item: false,
         is_sellable: true,
-        is_freightable: false,
         price: 0,
         handler: crate::data::item_data::kinds::ItemHandler::None,
-        capsuled_items: Vec::new(),
-        extractable_count_min: 0,
-        extractable_count_max: 0,
         item_skills: Vec::new(),
         etc_item_type: EtcItemType::Other,
         enchant_enabled: false,
@@ -97,17 +88,6 @@ fn bow_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     wrong.etc_item_type = EtcItemType::Arrow;
     wrong.crystal_type = CrystalType::B;
     world.data.item_data.insert_for_test(wrong);
-
-    // An endless quiver, which never loses an arrow.
-    let mut endless = template(
-        INFINITE_ARROW_ID,
-        "Infinite Test Quiver",
-        ItemKind::Etc,
-        crate::data::item_data::SLOT_L_HAND,
-    );
-    endless.etc_item_type = EtcItemType::Arrow;
-    endless.is_infinite = true;
-    world.data.item_data.insert_for_test(endless);
 
     (world, db, l)
 }
@@ -304,33 +284,6 @@ fn melee_attacks_are_unaffected() {
     assert!(
         !world.objects.has_component::<RangedReload>(&ARCHER),
         "a melee swing arms no reload delay"
-    );
-}
-
-#[test]
-fn an_infinite_quiver_is_never_consumed() {
-    let (mut world, _db, _l) = bow_world();
-    let mut out = ingame_caster(&mut world, CID, ARCHER, 0, 0);
-    arm_archer(&mut world, 1, INFINITE_ARROW_ID);
-    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 300, 0, 0);
-    drain(&mut out);
-
-    for _ in 0..3 {
-        shoot(&mut world, NPC_OID);
-        world.objects.remove_component::<RangedReload>(&ARCHER);
-    }
-
-    assert_eq!(
-        arrow_count(&world, INFINITE_ARROW_ID),
-        1,
-        "the quiver still holds its single infinite entry"
-    );
-    assert!(
-        world
-            .objects
-            .get_component::<Inventory>(&ARCHER)
-            .is_some_and(|inv| inv.paperdoll_object_id(PaperdollSlot::LHand) != 0),
-        "and stays equipped"
     );
 }
 

@@ -45,7 +45,6 @@ fn fear_skill(id: i32) -> Skill {
         lvl_bonus_rate: 0,
         over_hit: false,
         abnormal_visuals: Vec::new(),
-        toggle_group_id: 0,
         affect_scope: AffectScope::Single,
         affect_object: AffectObject::All,
         affect_range: 0,

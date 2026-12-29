@@ -186,7 +186,7 @@ fn take_admin_tele_mode(
             set_tele_mode(world, object_id, crate::enums::AdminTeleportType::Normal);
         }
         crate::enums::AdminTeleportType::Sayune => {
-            slide_to(world, object_id, dest, crate::enums::FlyType::Dummy);
+            slide_to(world, object_id, dest);
             set_tele_mode(world, object_id, crate::enums::AdminTeleportType::Normal);
         }
         crate::enums::AdminTeleportType::Charge => {
@@ -212,7 +212,7 @@ fn take_admin_tele_mode(
                     )
                 })
                 .unwrap_or_default();
-            slide_to(world, object_id, dest, crate::enums::FlyType::Charge);
+            slide_to(world, object_id, dest);
             broadcast::broadcast_including_self(world, object_id, &skill_use);
             let launched = server_packets::magic_skill_launched(
                 object_id,
@@ -237,31 +237,8 @@ fn set_tele_mode(world: &mut World, object_id: i32, mode: crate::enums::AdminTel
     }
 }
 
-/// The place `reach` units away from `origin`. A `course` of π is straight ahead, and 0 is
-/// straight behind.
-pub(crate) fn heading_offset(
-    origin: &components::space::Position,
-    heading: i32,
-    course: f64,
-    reach: f64,
-) -> (i32, i32, i32) {
-    let radian = crate::game_loop::skills::affect::heading_to_degree(heading).to_radians();
-    let angle = std::f64::consts::PI + radian + course;
-    (
-        origin.x + (angle.cos() * reach) as i32,
-        origin.y + (angle.sin() * reach) as i32,
-        origin.z,
-    )
-}
-
-/// Moves a creature at once without the loading screen. Interlude has no packet for this,
-/// so the clients get `ValidateLocation`.
-pub(crate) fn slide_to(
-    world: &mut World,
-    object_id: i32,
-    dest: (i32, i32, i32),
-    _fly_type: crate::enums::FlyType,
-) {
+/// Moves a creature at once without the loading screen. The clients get `ValidateLocation`.
+pub(crate) fn slide_to(world: &mut World, object_id: i32, dest: (i32, i32, i32)) {
     let Some(from) = maybe_position(world, object_id) else {
         return;
     };

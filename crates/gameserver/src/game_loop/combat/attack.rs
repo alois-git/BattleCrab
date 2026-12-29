@@ -94,7 +94,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
     let mut next_attack_ms = time_atk;
     if super::ranged::is_ranged(weapon_type) {
-        match super::ranged::prepare_ranged_shot(world, attacker_oid, weapon_type, time_atk) {
+        match super::ranged::prepare_ranged_shot(world, attacker_oid, time_atk) {
             Ok(shot_ms) => next_attack_ms = shot_ms,
             Err(why) => {
                 super::ranged::report_refusal(world, attacker_oid, why);

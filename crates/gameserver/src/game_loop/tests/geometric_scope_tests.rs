@@ -245,29 +245,6 @@ fn square_rotates_with_heading() {
 // RING_RANGE
 // ---------------------------------------------------------------------------
 
-/// The skill hits a ring from 100 to 270 units around the target. The target itself is not
-/// hit.
-#[test]
-fn ring_range_is_a_donut_around_the_target() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (epicenter, ring, hole, outside) = (NPC_OID, NPC_OID + 1, NPC_OID + 2, NPC_OID + 3);
-    add_test_npc(&mut world, epicenter, 20001, "Monster", 5, 500, 0, 0);
-    add_test_npc(&mut world, ring, 20001, "Monster", 5, 650, 0, 0); // 150 out
-    add_test_npc(&mut world, hole, 20001, "Monster", 5, 550, 0, 0); // 50 out
-    add_test_npc(&mut world, outside, 20001, "Monster", 5, 900, 0, 0); // 400 out
-    let skill = geo_skill(AffectScope::RingRange, [0, 0, 100, 0], 270);
-
-    let hit = targets_affected(&mut world, CASTER, epicenter, &skill);
-    assert!(hit.contains(&ring), "150 sits in the 100..270 annulus");
-    assert!(!hit.contains(&hole), "50 is inside the inner radius");
-    assert!(
-        !hit.contains(&epicenter),
-        "the epicenter target is never affected"
-    );
-    assert!(!hit.contains(&outside), "400 is past the outer radius");
-}
-
 /// A buff that a monster casts on its group does not reach players. A harmful skill does.
 #[test]
 fn monster_group_buffs_do_not_sweep_players_in() {

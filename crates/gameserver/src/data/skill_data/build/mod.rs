@@ -52,17 +52,14 @@ pub(crate) fn build_skill(
         };
         let self_continuous = value_at(values, "operateType", level) == Some("A3");
         let operate_type = match value_at(values, "operateType", level) {
-            // All skills that a player or NPC casts. The types A2 to A6 stay active for
-            // some time, which `is_continuous` below holds. The DA types also move the
-            // caster, which `fly` holds.
+            // All skills that a player or NPC casts. The types A2 and A3 stay active for
+            // some time, which `is_continuous` below holds.
             //
             // An unknown type becomes `Other`, and such a skill cannot be cast.
-            Some(
-                "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "DA1" | "DA2" | "DA3" | "DA4" | "DA5",
-            ) => skill::target::OperateType::Active,
+            Some("A1" | "A2" | "A3") => skill::target::OperateType::Active,
             Some("P") => skill::target::OperateType::Passive,
-            Some("T" | "TG" | "AU") => skill::target::OperateType::Toggle,
-            Some("CA1" | "CA2" | "CA5") => skill::target::OperateType::Channeling,
+            Some("T") => skill::target::OperateType::Toggle,
+            Some("CA1" | "CA5") => skill::target::OperateType::Channeling,
             other => {
                 if let Some(raw) = other {
                     SkillGaps::record(&mut gaps.borrow_mut().operate_types, raw, id);
@@ -70,30 +67,14 @@ pub(crate) fn build_skill(
                 skill::target::OperateType::Other
             }
         };
-        // Only for these two kinds of toggles. `Skill::not_broadcastable` explains why `T`
-        // is not one of them.
-        let not_broadcastable = matches!(value_at(values, "operateType", level), Some("TG" | "AU"));
-        // Skills that move the caster, by where they move it.
-        let fly = match value_at(values, "operateType", level) {
-            Some("DA1" | "DA2") => Some(skill::target::SkillFly::ToTarget),
-            Some("DA3") => Some(skill::target::SkillFly::Back),
-            Some("DA4") => Some(skill::target::SkillFly::TargetLeft),
-            Some("DA5") => Some(skill::target::SkillFly::TargetRight),
-            _ => None,
-        };
         // Whether the effect stays for some time. The monster AI needs this to tell a buff
         // or debuff from an attack.
-        let is_continuous = matches!(
-            value_at(values, "operateType", level),
-            Some("A2" | "A3" | "A4" | "A5" | "A6" | "DA2" | "DA4" | "DA5")
-        );
+        let is_continuous = matches!(value_at(values, "operateType", level), Some("A2" | "A3"));
         let target_type = match value_at(values, "targetType", level) {
             Some("SELF") => skill::target::TargetType::Self_,
-            Some("MY_PARTY") => skill::target::TargetType::MyParty,
             Some("TARGET") => skill::target::TargetType::Target,
             Some("ENEMY") => skill::target::TargetType::Enemy,
             Some("ENEMY_ONLY") => skill::target::TargetType::EnemyOnly,
-            Some("ENEMY_NOT") => skill::target::TargetType::EnemyNot,
             Some("NPC_BODY") => skill::target::TargetType::NpcBody,
             Some("DOOR_TREASURE") => skill::target::TargetType::DoorTreasure,
             Some("OTHERS") => skill::target::TargetType::Others,
@@ -101,10 +82,7 @@ pub(crate) fn build_skill(
             Some("OWNER_PET") => skill::target::TargetType::OwnerPet,
             Some("HOLYTHING") => skill::target::TargetType::HolyThing,
             Some("ARTILLERY") => skill::target::TargetType::Artillery,
-            Some("ADVANCE_BASE") => skill::target::TargetType::AdvanceBase,
-            Some("FORTRESS_FLAGPOLE") => skill::target::TargetType::FortressFlagpole,
             Some("ITEM") => skill::target::TargetType::Item,
-            Some("MY_MENTOR") => skill::target::TargetType::MyMentor,
             Some("WYVERN_TARGET") => skill::target::TargetType::WyvernTarget,
             Some("PC_BODY") => skill::target::TargetType::PcBody,
             Some("GROUND") => skill::target::TargetType::Ground,
@@ -130,7 +108,6 @@ pub(crate) fn build_skill(
                 .iter()
                 .filter(|e| e.applies_at(level, sub))
                 .any(|e| value_at(&e.params, "overHit", level).is_some_and(is_true));
-        let toggle_group_id = get_i("toggleGroupId", 0);
         // The trait of the debuff. The target's resistance to it lowers the chance.
         let trait_type = value_at(values, "trait", level)
             .map(crate::model::skill::traits::TraitType::from_xml)
@@ -142,19 +119,11 @@ pub(crate) fn build_skill(
             Some("PARTY") => skill::target::AffectScope::Party,
             Some("PLEDGE") => skill::target::AffectScope::Pledge,
             Some("DEAD_PLEDGE") => skill::target::AffectScope::DeadPledge,
-            Some("DEAD_PARTY") => skill::target::AffectScope::DeadParty,
-            Some("DEAD_UNION") => skill::target::AffectScope::DeadUnion,
             Some("FAN") => skill::target::AffectScope::Fan,
-            Some("FAN_PB") => skill::target::AffectScope::FanPointBlank,
             Some("SQUARE") => skill::target::AffectScope::Square,
             Some("SQUARE_PB") => skill::target::AffectScope::SquarePointBlank,
-            Some("RING_RANGE") => skill::target::AffectScope::RingRange,
             Some("PARTY_PLEDGE") => skill::target::AffectScope::PartyPledge,
             Some("PARTY_PLEDGE_ALLY") => skill::target::AffectScope::PartyPledgeAlly,
-            Some("DEAD_PARTY_PLEDGE") => skill::target::AffectScope::DeadPartyPledge,
-            Some("RANGE_SORT_BY_HP") => skill::target::AffectScope::RangeSortByHp,
-            Some("SUMMON_EXCEPT_MASTER") => skill::target::AffectScope::SummonExceptMaster,
-            Some("STATIC_OBJECT_SCOPE") => skill::target::AffectScope::StaticObject,
             Some("BALAKAS_SCOPE") => skill::target::AffectScope::Balakas,
             Some("WYVERN_SCOPE") => skill::target::AffectScope::Wyvern,
             Some("SINGLE") | Some("NONE") | None => skill::target::AffectScope::Single,
@@ -172,9 +141,7 @@ pub(crate) fn build_skill(
             Some("FRIEND") | Some("FRIEND_PC") => skill::target::AffectObject::Friend,
             Some("CLAN") => skill::target::AffectObject::Clan,
             Some("UNDEAD_REAL_ENEMY") => skill::target::AffectObject::UndeadRealEnemy,
-            Some("INVISIBLE") => skill::target::AffectObject::Invisible,
             Some("OBJECT_DEAD_NPC_BODY") => skill::target::AffectObject::DeadNpcBody,
-            Some("HIDDEN_PLACE") => skill::target::AffectObject::HiddenPlace,
             Some("WYVERN_OBJECT") => skill::target::AffectObject::WyvernObject,
             Some("ALL") | None => skill::target::AffectObject::All,
             other => {
@@ -277,7 +244,6 @@ pub(crate) fn build_skill(
             target_type,
             over_hit,
             abnormal_visuals,
-            toggle_group_id,
             affect_scope,
             trait_type,
             affect_object,
@@ -357,10 +323,6 @@ pub(crate) fn build_skill(
                 .is_some_and(|v| v.eq_ignore_ascii_case("true")),
             effects: skill_effects,
             self_continuous,
-            not_broadcastable,
-            necessary_toggle: value_at(values, "isNecessaryToggle", level)
-                .is_some_and(|v| v.eq_ignore_ascii_case("true")),
-            fly,
             self_effects,
             pve_effects,
             pvp_effects,

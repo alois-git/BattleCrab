@@ -86,12 +86,7 @@ pub enum WeaponTrait {
     Etc,
     Dual,
     DualFist,
-    Rapier,
-    Crossbow,
-    AncientSword,
     DualDagger,
-    DualBlunt,
-    TwoHandCrossbow,
 }
 
 impl TraitType {
@@ -132,13 +127,8 @@ impl TraitType {
             W::DualFist => Self::Weapon(P::DualFist),
             W::Bow => Self::Weapon(P::Bow),
             W::Dual => Self::Weapon(P::Dual),
-            W::DualBlunt => Self::Weapon(P::DualBlunt),
             W::Fist => Self::Weapon(P::Fist),
-            W::Rapier => Self::Weapon(P::Rapier),
-            W::Crossbow => Self::Weapon(P::Crossbow),
-            W::AncientSword => Self::Weapon(P::AncientSword),
             W::DualDagger => Self::Weapon(P::DualDagger),
-            W::TwoHandCrossbow => Self::Weapon(P::TwoHandCrossbow),
             // A creature without a weapon fights with its fists, but its weapon type is
             // still `None` here. Resistance to fists therefore does not work.
             W::None | W::FishingRod => Self::None,
@@ -217,12 +207,7 @@ impl TraitType {
             "ETC" => Self::Weapon(P::Etc),
             "DUAL" => Self::Weapon(P::Dual),
             "DUALFIST" => Self::Weapon(P::DualFist),
-            "RAPIER" => Self::Weapon(P::Rapier),
-            "CROSSBOW" => Self::Weapon(P::Crossbow),
-            "ANCIENTSWORD" => Self::Weapon(P::AncientSword),
             "DUALDAGGER" => Self::Weapon(P::DualDagger),
-            "DUALBLUNT" => Self::Weapon(P::DualBlunt),
-            "TWOHANDCROSSBOW" => Self::Weapon(P::TwoHandCrossbow),
             _ => Self::Other,
         }
     }

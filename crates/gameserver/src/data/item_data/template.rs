@@ -6,16 +6,6 @@ use super::kinds::{ActionType, CrystalType, EtcItemType, ItemHandler, ItemKind};
 use crate::data::item_cond::ItemCondition;
 use crate::model::stats::Stat;
 
-/// One possible content of a package. `chance` is multiplied by 1000 and compared with
-/// `World::roll(100_000)`.
-#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
-pub struct CapsuledItem {
-    pub item_id: i32,
-    pub min: i64,
-    pub max: i64,
-    pub chance: i32,
-}
-
 /// The stats that an equipped item gives. They are used in two ways (see
 /// `Player::recalculate_stats`):
 ///
@@ -110,22 +100,14 @@ pub struct ItemTemplate {
     pub body_part: i32,
     pub weight: i32,
     pub is_stackable: bool,
-    /// Ammunition that is never used up. No item has this at the moment.
-    pub is_infinite: bool,
     pub type1: i32,
     pub type2: i32,
     pub is_quest_item: bool,
     /// Whether a merchant buys the item. The default in the files is true, but the derived
     /// `Default` gives false.
     pub is_sellable: bool,
-    /// Whether the item can be sent to another character of the account
-    /// (`RequestPackageSend`). The default is false.
-    pub is_freightable: bool,
     /// See [`TradeFlags`].
     pub trade_flags: TradeFlags,
-    /// How many minutes the item lasts, or -1 for ever. No item has this at the moment.
-    /// Such items are not dropped on death, but they do not expire.
-    pub time: i32,
     /// How many minutes a shadow item can be worn, or -1 for a normal item. See
     /// [`crate::game_loop::items::item_mana`].
     pub duration: i32,
@@ -133,14 +115,6 @@ pub struct ItemTemplate {
     pub price: i64,
     /// `<set name="handler">`, resolved to a typed dispatch target.
     pub handler: ItemHandler,
-    /// `<capsuled_items>` children, in document order (`ExtractableItems`
-    /// rolls each entry independently against its `chance`).
-    pub capsuled_items: Vec<CapsuledItem>,
-    /// The fewest different items that the package gives. If it is above 0, the list is
-    /// rolled again until enough were found.
-    pub extractable_count_min: i32,
-    /// The opening stops after this many different items. 0 means no limit.
-    pub extractable_count_max: i32,
     /// The item's skills as `(skill_id, skill_level)`, in the order of the file.
     pub item_skills: Vec<(i32, i32)>,
     /// `<set name="etcitem_type">`, narrowed to enchant classification.
@@ -161,12 +135,8 @@ pub struct ItemTemplate {
     pub pre_conditions: Vec<ItemCondition>,
     /// Whether the item is forbidden in Olympiad matches.
     pub is_oly_restricted: bool,
-    /// Whether the item is forbidden during an event.
-    pub is_event_restricted: bool,
     /// Whether a pet can use the item.
     pub for_npc: bool,
-    /// The weapon that a skill changes this one into, or 0.
-    pub change_weapon_id: i32,
 }
 
 #[cfg(test)]
@@ -175,12 +145,11 @@ impl ItemTemplate {
     ///
     /// | field | derived `Default` | here |
     /// |---|---|---|
-    /// | `time` / `duration` | `0` | `-1` (permanent) |
+    /// | `duration` | `0` | `-1` (permanent) |
     /// | `attack_radius` | `0` | `40` (single-target melee reach) |
     /// | `is_sellable` | `false` | `true` |
     pub(crate) fn for_test() -> Self {
         Self {
-            time: -1,
             duration: -1,
             attack_radius: 40,
             is_sellable: true,
@@ -243,11 +212,6 @@ impl ItemTemplate {
     /// take items that can be traded. The caller checks that it is not equipped.
     pub fn is_depositable(&self, private_warehouse: bool) -> bool {
         self.trade_flags.depositable && (private_warehouse || self.is_tradable())
-    }
-
-    /// Whether the item only lasts for some time. Such items are not dropped on death.
-    pub fn is_time_limited(&self) -> bool {
-        self.time > 0
     }
 
     /// What a merchant pays for one item: half of its reference price. For a stack,

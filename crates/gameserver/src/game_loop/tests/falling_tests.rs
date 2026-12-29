@@ -120,7 +120,14 @@ fn acrobatics_makes_the_fall_less_high() {
 fn a_fall_into_water_costs_a_tenth() {
     let (mut world, _rx) = cliff_world(456, false);
     let (x, y) = cell(&world, EDGE_CELL + 1);
-    insert_zone(&mut world, ZoneKind::Water, x - 8, x + 400, y - 100, y + 100);
+    insert_zone(
+        &mut world,
+        ZoneKind::Water,
+        x - 8,
+        x + 400,
+        y - 100,
+        y + 100,
+    );
     let (goal_x, goal_y) = cell(&world, EDGE_CELL + 5);
     let from = *world.objects.get_component::<Position>(&PLAYER).unwrap();
     handle_move_backward_to_location(
@@ -157,7 +164,7 @@ fn only_a_walk_can_be_a_fall() {
     let (x, y) = cell(&world, EDGE_CELL + 5);
     let from = *world.objects.get_component::<Position>(&PLAYER).unwrap();
 
-    position::slide_to(&mut world, PLAYER, (x, y, -1456), crate::enums::FlyType::Dummy);
+    position::slide_to(&mut world, PLAYER, (x, y, -1456));
     run_ticks(&mut world, 20);
     position::set_position(&mut world, PLAYER, (from.x, from.y, 0));
     death::teleport_player(&mut world, PLAYER, x, y, -1456);
@@ -215,13 +222,18 @@ fn a_walker_follows_the_ground_instead_of_a_straight_line() {
 
 #[test]
 fn each_class_has_its_own_safe_height() {
-    let templates = crate::data::player_template::PlayerTemplateData::load_from(
-        crate::data::DIST_GAME,
-    );
+    let templates =
+        crate::data::player_template::PlayerTemplateData::load_from(crate::data::DIST_GAME);
     let heights: Vec<i32> = [0, 18, 31, 44, 53]
         .iter()
         .map(|&class_id| templates.get(class_id).unwrap().base_safe_fall_height)
         .collect();
-    assert!(heights.iter().all(|height| (180..=350).contains(height)), "{heights:?}");
-    assert!(heights.iter().any(|&height| height != heights[0]), "{heights:?}");
+    assert!(
+        heights.iter().all(|height| (180..=350).contains(height)),
+        "{heights:?}"
+    );
+    assert!(
+        heights.iter().any(|&height| height != heights[0]),
+        "{heights:?}"
+    );
 }

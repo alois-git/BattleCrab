@@ -991,7 +991,6 @@ fn enchant_bonus_tables_match_java_across_the_grid() {
         enchant_def_bonus, enchant_m_atk_bonus, enchant_p_atk_bonus,
     };
 
-    // S80 and S84 count as S.
     let grades = [
         (CrystalType::None, 0u8),
         (CrystalType::D, 0),
@@ -999,8 +998,6 @@ fn enchant_bonus_tables_match_java_across_the_grid() {
         (CrystalType::B, 2),
         (CrystalType::A, 3),
         (CrystalType::S, 4),
-        (CrystalType::S80, 4),
-        (CrystalType::S84, 4),
     ];
     let shapes = [
         (SLOT_R_HAND, WeaponType::Sword),

@@ -56,18 +56,6 @@ pub(crate) fn check_condition(
         return false;
     }
 
-    if template.is_event_restricted && effector.player.is_some_and(|p| on_event(world, p)) {
-        send_sm(
-            world,
-            object_id,
-            sm_ids::S1_2,
-            &[SmParam::Text(
-                "You cannot use this item in the event.".into(),
-            )],
-        );
-        return false;
-    }
-
     for condition in &template.pre_conditions {
         if eval(world, &effector, &condition.node) {
             continue;
@@ -282,13 +270,6 @@ pub(crate) fn is_hero_item(item_id: i32) -> bool {
 
 fn in_olympiad_mode(world: &World, player_oid: i32) -> bool {
     crate::game_loop::olympiad::in_match(world, player_oid)
-}
-
-fn on_event(world: &World, player_oid: i32) -> bool {
-    world
-        .objects
-        .get_component::<Player>(&player_oid)
-        .is_some_and(|p| p.on_event)
 }
 
 /// The failing block's own message: a literal string, a `SystemMessageId`, or

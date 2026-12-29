@@ -639,7 +639,6 @@ async fn full_login_to_character_create() {
         &data,
         mystic,
         1,
-        None,
         &gameserver::model::components::stats::StatModifiers::default(),
     ) as i32;
     let expected_mp = (mystic.base_mp_max(1) * data.stat_bonus.men_bonus(mystic.base_men)
