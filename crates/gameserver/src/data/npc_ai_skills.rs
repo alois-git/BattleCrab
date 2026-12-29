@@ -160,22 +160,14 @@ fn classify(skill: &crate::model::skill::Skill) -> Vec<AiSkillScope> {
         scopes.push(S::Attack);
         scopes.push(S::Universal);
         scopes.push(range_scope);
-    } else if has(&[is_sleep]) {
-        // Java splits SLEEP (no range scope) from BLOCK_ACTIONS/ROOT (with
-        // one). The port has no separate Sleep effect — stun and sleep both
-        // parse to `BlockActions` — so the two arms collapse into the
-        // BLOCK_ACTIONS/ROOT shape below and this one is unreachable.
-        scopes.push(S::Immobilize);
     } else if has(&[is_block_actions, is_root]) {
         scopes.push(S::Immobilize);
         scopes.push(range_scope);
-    } else if has(&[is_mute, is_block_control]) {
+    } else if has(&[is_mute]) {
         scopes.push(S::Cot);
         scopes.push(range_scope);
     } else if has(&[is_dot]) {
         scopes.push(range_scope);
-    } else if has(&[is_resurrection]) {
-        scopes.push(S::Res);
     } else {
         scopes.push(S::Universal);
     }
@@ -202,11 +194,7 @@ fn is_attack(e: &SkillEffect) -> bool {
             | SkillEffect::MagicalAttack { .. }
             | SkillEffect::HpDrain { .. }
             | SkillEffect::Blow { .. }
-            | SkillEffect::VampiricAttack { .. }
     )
-}
-fn is_sleep(_e: &SkillEffect) -> bool {
-    false
 }
 fn is_block_actions(e: &SkillEffect) -> bool {
     matches!(e, SkillEffect::BlockActions { .. })
@@ -217,19 +205,9 @@ fn is_root(e: &SkillEffect) -> bool {
 fn is_mute(e: &SkillEffect) -> bool {
     matches!(e, SkillEffect::Mute | SkillEffect::PhysicalMute)
 }
-fn is_block_control(e: &SkillEffect) -> bool {
-    matches!(e, SkillEffect::BlockControl)
-}
 fn is_dot(e: &SkillEffect) -> bool {
     matches!(
         e,
         SkillEffect::DamOverTime { .. } | SkillEffect::ManaDamOverTime { .. }
     )
-}
-fn is_resurrection(_e: &SkillEffect) -> bool {
-    // `SkillEffect::Resurrection` **is** ported (G17's `revive_request`), but no
-    // NPC on this dist carries a resurrect skill, so the RES bucket has nothing
-    // to hold and the AI never revives its dead. Nothing to wire: re-check the
-    // datapack, not this comment, if that ever changes.
-    false
 }

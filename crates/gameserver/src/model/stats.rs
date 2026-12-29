@@ -122,7 +122,6 @@ pub enum Stat {
     /// `amount = amount * HEAL_EFFECT + HEAL_EFFECT_ADD`. Touch of Life 341
     /// (`+30 PER`) raises it; Touch of Death 342 (`-30 PER`) cuts it.
     HealEffect,
-    HealEffectAdd,
     /// Java `Stat.RESIST_ABNORMAL_DEBUFF` ("debuffVuln") — a **multiplier on
     /// incoming debuff landing chance** (`Formulas.calcEffectSuccess`'s
     /// `buffDebuffMod`). Below 1 = resistant (Guts `amount=-50` → ×0.5), above
@@ -169,14 +168,6 @@ pub enum Stat {
     /// Java `Stat.SKILL_MASTERY_RATE` — the multiplier on that chance
     /// (Focus Skill Mastery 334).
     SkillMasteryRate,
-    /// Java `Stat.MAX_RECOVERABLE_HP` / `_CP` — the ceiling a **heal** may
-    /// restore to, `getValue(stat, getMaxHp())` so identity is the full pool.
-    /// Noblesse Harmony (1326) and Symphony (1327) grant them **negative**
-    /// (`PER −30` / `−40`), so under those auras you can only be healed back to
-    /// 70 % HP / 60 % CP — the name is literal, and the learnable sources are
-    /// restrictions rather than bonuses.
-    MaxRecoverableHp,
-    MaxRecoverableCp,
     /// CT_0 `PlayerStat.getMaxCubicCount()` — how many cubics a player may
     /// hold at once, set by `CubicMastery` (Cubic Mastery 143: 2, then 3).
     /// Additive here; read by `cubic::summon_cubic`, floored at 1.
@@ -194,15 +185,6 @@ pub enum Stat {
     /// multiplier) that a **melee physical skill** hitting its bearer is
     /// countered (Shield of Revenge 439 at 20 %, Counterattack 447 at 90 %).
     VengeanceSkillPhysicalDamage,
-    HateAttack,
-    PhysicalSkillPower,
-    MagicalSkillPower,
-    /// Java `Stat.PHYSICAL_SKILL_CRITICAL_DAMAGE` and its defence twin — the
-    /// crit multiplier for a *physical skill*, which `Formulas.calcCritDamage`
-    /// reads instead of `CRITICAL_DAMAGE` when a skill is involved. Heroic
-    /// Berserker (396) is the learnable source.
-    PhysicalSkillCriticalDamage,
-    DefencePhysicalSkillCriticalDamage,
     /// Java's PvP/PvE damage balance stats, read by one function each —
     /// `Formulas.calculatePvpPveBonus`, which is a term in *every* damage
     /// formula. All of them are `AbstractStatPercentEffect`s, so they merge as
@@ -215,25 +197,8 @@ pub enum Stat {
     /// one, and inside each, a magic skill / a physical skill / an auto-attack
     /// (Java's `skill == null`) read a different pair.
     PvpPhysicalAttackDamage,
-    PvpPhysicalAttackDefence,
     PvpPhysicalSkillDamage,
-    PvpPhysicalSkillDefence,
     PvpMagicalSkillDamage,
-    PvpMagicalSkillDefence,
-    PvePhysicalAttackDamage,
-    PvePhysicalAttackDefence,
-    PvePhysicalSkillDamage,
-    PvePhysicalSkillDefence,
-    PveMagicalSkillDamage,
-    PveMagicalSkillDefence,
-    /// The raid trio. Java reads all three off the **attacker** — including the
-    /// `*_DEFENCE` half, which is almost certainly an upstream slip (every
-    /// other defence term reads the target) but is ported as written, and is
-    /// inert here regardless: the only carriers are three item skills, and
-    /// they are only consulted when the attacker `isRaid()`.
-    PveRaidPhysicalAttackDefence,
-    PveRaidPhysicalSkillDefence,
-    PveRaidMagicalSkillDefence,
     /// Java `Stat.PHYSICAL_POLEARM_TARGET_SINGLE` — read in exactly one place,
     /// `Creature.generateAttackTargetData`, which skips the whole polearm
     /// sweep while `getValue(stat, 0) > 0`. Focus Attack (317) is the only
@@ -249,7 +214,6 @@ pub enum Stat {
     /// were read by nothing in Classic; CT_0 reads them (below).
     ReduceExpLostByMob,
     ReduceExpLostByPvp,
-    ReduceExpLostByRaid,
     /// CT_0 `Stat.REDUCE_DEATH_PENALTY_BY_*` — `DeathPenalty.calculate`
     /// multiplies the death-penalty chance by the one matching the killer
     /// (`getValue(stat, 1)`). Fortune of Noblesse (1325) zeroes the raid one,
@@ -267,8 +231,6 @@ pub enum Stat {
     /// penalty *bands* a skill grants before the overload steps bite.
     WeightLimit,
     WeightPenalty,
-    AbnormalResistPhysical,
-    AbnormalResistMagical,
     /// Java `Stat.RESIST_DISPEL_BUFF` ("cancelVuln") — the same shape for being
     /// *dispelled*: Ultimate Defense (`amount=-80`) makes its buffs ×0.2 as
     /// likely to be cancelled.
@@ -289,30 +251,10 @@ pub enum Stat {
     /// `AbstractStatPercentEffect`, so it merges multiplicatively and
     /// `getMul` does see it).
     MagicSuccessRes,
-    /// Java `Stat.DEFENCE_CRITICAL_RATE` / `DEFENCE_CRITICAL_RATE_ADD` — the
-    /// **defender's** modifier on an incoming autoattack's crit *chance*
-    /// (Light Armor Mastery 233 at `-15% PER`, Pa'agrio's Eye 1364 at `-30%`).
-    ///
-    /// Read as `getValue(DEFENCE_CRITICAL_RATE, attackerRate)` — the two-arg
-    /// form, so the defender's multiplier scales the *attacker's* rate rather
-    /// than standing alone.
-    DefenceCriticalRate,
-    DefenceCriticalRateAdd,
-    /// Java `Stat.DEFENCE_CRITICAL_DAMAGE` — the **target-side** crit-damage
-    /// multiplier (`DefenceCriticalDamage`, an `AbstractStatEffect` over the
-    /// same mul/add pair as `CriticalDamage`). Read off the victim in
-    /// `calcCritDamage`'s autoattack branch.
-    DefenceCriticalDamage,
-    /// Java `Stat.DEFENCE_CRITICAL_DAMAGE_ADD` — its flat twin.
-    DefenceCriticalDamageAdd,
     /// Java `Stat.MAGIC_CRITICAL_DAMAGE` — the magic-crit multiplier
     /// (Prophecy of Wind 1357, Victories of Pa'agrio 1414), read in
     /// `calcCritDamage`'s `skill.isMagic()` branch.
     MagicCriticalDamage,
-    /// Java `Stat.DEFENCE_MAGIC_CRITICAL_DAMAGE` — the target-side twin. No
-    /// learnable skill grants it on this dist (7 non-learnable ones do), so it
-    /// is folded for completeness and reads as the 1.0 default in practice.
-    DefenceMagicCriticalDamage,
     /// Java `Stat.REFLECT_SKILL_PHYSIC` / `REFLECT_SKILL_MAGIC` — the percent
     /// chance that an incoming **debuff** is bounced back onto its caster
     /// (Riposte Stance 340, Physical Mirror 350, Magical Mirror 351). Additive,
@@ -334,38 +276,6 @@ pub enum Stat {
     /// Vampire 310, Chant of Vampire 1310, Prophecy of Wind 1357). Java stores
     /// the effect's `amount / 100`, so a `<amount>8</amount>` reads as 0.08.
     AbsorbDamagePercent,
-    /// Java's `CreatureStat._vampiricSum` — **not** a `Stat` upstream but a
-    /// hand-managed accumulator fed by the same effect (`amount · chance`).
-    /// Kept here so both halves ride the ordinary modifier machinery; the pair
-    /// is what `VampiricChanceFinalizer` turns into an actual chance:
-    /// `min(1, vampiricSum / (absorbPercent · 100) / 100)`, i.e. the
-    /// absorb-weighted mean of the contributing buffs' own chances.
-    VampiricSum,
-    /// Java `Stat.ABSORB_MANA_DAMAGE_PERCENT` + the `mpVampiricSum` accumulator
-    /// — the MP twin of [`Self::AbsorbDamagePercent`]/[`Self::VampiricSum`],
-    /// granted by `MpVampiricAttack` (Weapon Mastery 250). The chance is
-    /// `min(1, mpVampiricSum / (percent × 100) / 100)`, exactly as the HP one.
-    AbsorbManaDamagePercent,
-    MpVampiricSum,
-    /// Java `Stat.ABSORB_DAMAGE_DEFENCE` (`absorbDamDefence`) — read off the
-    /// **victim** in `Creature.reduceCurrentHp`'s vampiric block and multiplied
-    /// into the amount the attacker drains:
-    ///
-    /// ```java
-    /// absorbDamage *= target.getStat().getValue(Stat.ABSORB_DAMAGE_DEFENCE, 1);
-    /// ```
-    ///
-    /// Granted by `VampiricDefence`, an `AbstractStatPercentEffect`, so a
-    /// declared `20` merges as `mergeMul(stat, 1.2)`. Note the **direction is
-    /// Java's and it is backwards**: the only carrier is *Blood Siphon
-    /// Resistance* (14765, "Strong against Blood Siphon"), yet multiplying the
-    /// drained amount by 1.2…2.0 makes the "resistant" target *better* to drain.
-    /// Ported as written — the datapack's intent is not the shipped behaviour.
-    ///
-    /// It is live: 891 NPC templates carry 14765 and four of them are spawned —
-    /// Queen Shyeed (25514), Plague Golem (25523), Flamestone Giant (25524) and
-    /// Uruka (25527).
-    AbsorbDamageDefence,
     /// Java `Stat.MANA_CHARGE` ("manaCharge") — a flat bonus on the amount a
     /// *recharge* skill restores, granted by Higher Mana Gain 285 (`ManaCharge`,
     /// `mode=DIFF`, +22..81 by level). Read off the **recipient** by

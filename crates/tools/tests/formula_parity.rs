@@ -512,7 +512,6 @@ fn magic_damage_matches_c4_across_the_grid() {
                                 mcrit_dmg: 1.0,
                                 pvp_dmg: 1.0,
                                 attribute: 1.0,
-                                pve_dmg: 1.0,
                             });
                             let theirs =
                                 c4::magic_dam(m_atk * shots_mul, m_def, power, code, mcrit);
@@ -541,7 +540,7 @@ fn mana_damage_matches_java_across_the_grid() {
                     for &shots in &[1.0, 2.0, 4.0] {
                         for &failed in &[false, true] {
                             for &mcrit in &[false, true] {
-                                for &(trait_bonus, pve) in &[(1.0, 1.0), (0.4, 1.2)] {
+                                for &trait_bonus in &[1.0, 0.4] {
                                     let ours = formulas::magic::calc_mana_dam(
                                         m_atk,
                                         m_def,
@@ -551,7 +550,6 @@ fn mana_damage_matches_java_across_the_grid() {
                                         failed,
                                         mcrit,
                                         trait_bonus,
-                                        pve,
                                     );
                                     let theirs = java::mana_dam(
                                         m_atk,
@@ -562,7 +560,7 @@ fn mana_damage_matches_java_across_the_grid() {
                                         failed,
                                         mcrit,
                                         trait_bonus,
-                                        pve,
+                                        1.0,
                                     );
                                     assert!(same(ours, theirs), "calcManaDam diverged");
                                     cases += 1;
@@ -586,7 +584,7 @@ fn blow_damage_matches_acis_across_the_grid() {
                 for &defence in &[1.0, 300.0, 2_000.0] {
                     for &ss in &[false, true] {
                         for &position in &POSITIONS {
-                            for &crit in &[[1.0, 1.0, 1.0, 0.0], [1.3, 1.6, 0.7, 150.0]] {
+                            for &crit in &[[1.0, 1.0, 1.0, 0.0], [1.3, 1.6, 1.0, 150.0]] {
                                 for &factors in &[1.0, 0.95, 1.2, 0.0] {
                                     let ours =
                                         formulas::physical_skill::calc_blow_damage(&BlowDam {
@@ -598,9 +596,7 @@ fn blow_damage_matches_acis_across_the_grid() {
                                             cd: CritDamage {
                                                 crit_dmg: crit[0],
                                                 position_mul: crit[1],
-                                                defence_crit_dmg: crit[2],
                                                 crit_dmg_add: crit[3],
-                                                defence_crit_dmg_add: 0.0,
                                             },
                                             other_mul: factors,
                                             is_backstab,
@@ -664,20 +660,18 @@ fn physical_skill_damage_matches_acis_across_the_grid() {
 fn skill_crit_rolls_match_java_across_the_grid() {
     let mut cases = 0usize;
     for &skill in &[(5.0, 1.0), (15.0, 1.4), (30.0, 0.8)] {
-        for &(def_mul, def_add) in &[(1.0, 0.0), (0.7, 0.0), (1.0, -50.0), (0.85, 20.0)] {
-            for &roll in ROLLS_1000 {
-                let rate = formulas::physical::skill_crit_rate(skill.0, skill.1);
-                assert_eq!(
-                    formulas::physical::calc_crit(rate, def_mul, def_add, roll),
-                    java::crit(skill, def_mul, def_add, roll),
-                    "calcCrit diverged"
-                );
-                cases += 1;
-            }
+        for &roll in ROLLS_1000 {
+            let rate = formulas::physical::skill_crit_rate(skill.0, skill.1);
+            assert_eq!(
+                formulas::physical::calc_crit(rate, roll),
+                java::crit(skill, 1.0, 0.0, roll),
+                "calcCrit diverged"
+            );
+            cases += 1;
         }
     }
     assert!(
-        cases >= 12 * ROLLS_1000.len(),
+        cases >= 3 * ROLLS_1000.len(),
         "the grid collapsed to {cases} cases"
     );
 }
@@ -919,7 +913,11 @@ fn effect_land_rate_matches_java() {
         for &bss in &[false, true] {
             for &m_def in &[1.0, 200.0, 1_500.0] {
                 assert!(same(
-                    formulas::land_rate::effect_m_atk_mod(m_atk, if bss { 4.0 } else { 1.0 }, m_def),
+                    formulas::land_rate::effect_m_atk_mod(
+                        m_atk,
+                        if bss { 4.0 } else { 1.0 },
+                        m_def
+                    ),
                     java::m_atk_mod(m_atk, bss, m_def)
                 ));
                 cases += 1;

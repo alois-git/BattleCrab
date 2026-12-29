@@ -6,9 +6,7 @@ use super::buff_level;
 use super::buffs_snapshot;
 use super::dot_interval_ticks;
 use super::dot_tick_damage;
-use super::{FEAR_DISTANCE, run_from};
 use super::fear_can_start;
-use super::{forget_hidden_buffs, hidden_buffs};
 use super::recompute_max_vitals;
 use super::recompute_npc_buffed_stats;
 use super::refresh_abnormal_visuals;
@@ -17,18 +15,18 @@ use super::remove_attack_traits;
 use super::remove_defence_traits;
 use super::remove_skill_rates;
 use super::set_collision_grown;
-use super::stop_bot_report_punishment;
 use super::stop_fake_death;
+use super::{FEAR_DISTANCE, run_from};
+use super::{forget_hidden_buffs, hidden_buffs};
 use crate::game_loop::abnormal::has_buff;
 use crate::game_loop::{helpers, skills};
 
+use crate::model::components::combat::FearSource;
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::StatModifiers;
 use crate::model::components::stats::Vitals;
-use crate::model::punishment::PunishmentType;
 use crate::model::skill::Skill;
 use crate::model::skill::active_buff::ActiveBuff;
-use crate::model::components::combat::FearSource;
 use crate::model::skill::effects::SkillEffect;
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
@@ -84,19 +82,7 @@ pub(crate) fn handle_dam_over_time_tick(
             SkillEffect::HealOverTime { power, ticks } if *ticks > 0 => {
                 interval = dot_interval_ticks(*ticks, ratio_ms);
                 let Some(v) = world.objects.get_component::<Vitals>(&target_oid).copied() else { continue };
-                // Java's ceiling is **`getMaxRecoverableHp()`**, not `getMaxHp()`
-                // — `getValue(MAX_RECOVERABLE_HP, getMaxHp())`. `LimitHp`'s two
-                // carriers, Noblesse Harmony (1326) and Noblesse Symphony
-                // (1327), are both learnable, so a regeneration running on a
-                // capped target has to stop at the cap like an instant heal
-                // does. (Its MP twin below keeps plain `maxMp`: `LimitMp`'s
-                // carriers, 1509 and 11603, are neither learnable nor reachable.)
-                let max_hp = crate::game_loop::skills::effects::max_recoverable(
-                    world,
-                    target_oid,
-                    crate::model::stats::Stat::MaxRecoverableHp,
-                    v.max_hp as f64,
-                );
+                let max_hp = v.max_hp as f64;
                 // Java's early bails: at full HP a healing tick is skipped, and
                 // a draining one is skipped when it would take the target to 0.
                 // (With a negative power the second test is `hp + |power| <= 0`,
@@ -155,16 +141,6 @@ pub(crate) fn handle_dam_over_time_tick(
                 helpers::spend_mp(world, target_oid, drain);
                 broadcast_vitals(world, target_oid);
             }
-            // `CallSkillOnActionTime.onActionTime` — the aura pulse. A dead
-            // effector returns `false`, which retires the toggle.
-            SkillEffect::CallSkillOnActionTime { skill_id, skill_level, ticks } if *ticks > 0 => {
-                interval = dot_interval_ticks(*ticks, ratio_ms);
-                if helpers::is_dead(world, caster_oid) {
-                    deactivate_toggle |= is_toggle;
-                    continue;
-                }
-                super::triggers::call_skill_on_action_time(world, caster_oid, *skill_id, *skill_level);
-            }
             // `ManaHealOverTime.onActionTime` — the mirror of the drain arm
             // below. Java's two early-outs are asymmetric: a **positive** power
             // stops once MP is already full, a negative one stops when the tick
@@ -218,16 +194,7 @@ pub(crate) fn handle_dam_over_time_tick(
                 // Java's `(curHp + 1) > maxRecoverableHp`: the point of Relax is
                 // to regenerate, so it retires itself once there is nothing left
                 // to heal — with its own message, distinct from running dry.
-                // The ceiling is the **recoverable** one, so a Relax under
-                // Noblesse Harmony retires at 70 % rather than grinding on to a
-                // full bar it can never reach.
-                let recoverable_hp = crate::game_loop::skills::effects::max_recoverable(
-                    world,
-                    target_oid,
-                    crate::model::stats::Stat::MaxRecoverableHp,
-                    v.max_hp as f64,
-                );
-                if v.cur_hp + 1.0 > recoverable_hp && is_toggle {
+                if v.cur_hp + 1.0 > v.max_hp as f64 && is_toggle {
                     helpers::send_sm_bare_to_player(world, target_oid, server_packets::sm_ids::THAT_SKILL_HAS_BEEN_DE_ACTIVATED_AS_HP_WAS_FULLY_RECOVERED);
                     deactivate_toggle = true;
                     continue;
@@ -520,30 +487,14 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             *entry = (*entry - amount).max(0.0);
         }
     }
-    // The bot-report punishments' `onExit`: each undoes what its `onStart`
-    // began. Java's handlers stop the punishment / clear the PvP flag; the buff
-    // itself is the timer, so this is the only thing that ends them.
-    if let Some(effects) = world
-        .data
-        .skill_data
-        .get(skill_id, 1)
-        .map(|s| s.effects.clone())
-    {
-        for effect in &effects {
-            match effect {
-                SkillEffect::BlockChat => {
-                    stop_bot_report_punishment(world, player_object_id, PunishmentType::ChatBan)
-                }
-                SkillEffect::BlockParty => {
-                    stop_bot_report_punishment(world, player_object_id, PunishmentType::PartyBan)
-                }
-                // `Flag.onExit` → `updatePvPFlag(0)`.
-                SkillEffect::PvpFlag => {
-                    crate::game_loop::combat::pvp::update_pvp_flag(world, player_object_id, 0);
-                }
-                _ => {}
-            }
-        }
+    let ends_pvp_flag = world.data.skill_data.get(skill_id, 1).is_some_and(|skill| {
+        skill
+            .effects
+            .iter()
+            .any(|e| matches!(e, SkillEffect::PvpFlag))
+    });
+    if ends_pvp_flag {
+        crate::game_loop::combat::pvp::update_pvp_flag(world, player_object_id, 0);
     }
     // `TargetMe.onExit` — `setLockedTarget(null)`. The lock is what stops the
     // victim clicking a different NPC ("Failed to change enmity"), so it must

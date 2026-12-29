@@ -3,7 +3,6 @@ use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::items::cursed_weapon::blocks_support_skill;
 use crate::game_loop::skills::cast::{is_reloading, set_item_skill_reuse};
 use crate::game_loop::skills::skill_by_id;
-use crate::model::Player;
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::Vitals;
 use crate::model::skill::Skill;
@@ -131,157 +130,6 @@ pub(crate) fn fire_damage_received_triggers(
     }
 }
 
-/// `TriggerSkillByMagicType`'s `onSkillUseEvent` — fires when the bearer
-/// finishes casting a skill whose `magicType` is in the list.
-///
-/// Dance of Shadows (366) is the learnable carrier: any ordinary cast fires
-/// Cancel Shadow Move (7097) on the party, which is how the dance's stealth
-/// ends the moment you do something.
-pub(crate) fn fire_magic_type_triggers(
-    world: &mut World,
-    caster_oid: i32,
-    cast_target_oid: i32,
-    cast_magic_type: i32,
-) {
-    // Carriers are live buffs, not book entries — see the note on
-    // `fire_damage_received_triggers`.
-    let Some(buffs) = world.objects.get_component::<Buffs>(&caster_oid) else {
-        return;
-    };
-    let known: Vec<(i32, i32)> = known_buffs(buffs);
-
-    let mut fired: Vec<(i32, i32, bool)> = Vec::new();
-    for (skill_id, skill_level) in known {
-        let Some(carrier) = skill_by_id(world, skill_id, skill_level) else {
-            continue;
-        };
-        for effect in &carrier.effects {
-            let SkillEffect::TriggerSkillByMagicType {
-                magic_types,
-                chance,
-                skill_id: trigger_id,
-                skill_level: trigger_level,
-                on_party,
-            } = effect
-            else {
-                continue;
-            };
-            if *chance == 0 || *trigger_id == 0 || *trigger_level == 0 || magic_types.is_empty() {
-                continue;
-            }
-            if !magic_types.contains(&cast_magic_type) {
-                continue;
-            }
-            if *chance < 100 && world.roll(100) > *chance {
-                continue;
-            }
-            fired.push((*trigger_id, *trigger_level, *on_party));
-        }
-    }
-
-    for (trigger_id, trigger_level, on_party) in fired {
-        let Some(trigger) = skill_by_id(world, trigger_id, trigger_level) else {
-            continue;
-        };
-        // Java resolves the trigger's own `targetType` against the *triggering
-        // cast's* target, not the bearer — so the default `TARGET` lands on
-        // whoever was just hit, and `MY_PARTY` on the caster's party.
-        let targets = if on_party {
-            crate::game_loop::party::group_or_self(world, caster_oid)
-        } else {
-            vec![cast_target_oid]
-        };
-        cast_trigger_on(world, caster_oid, &targets, &trigger);
-    }
-}
-
-/// `TriggerSkillByAttack`'s `onAttackEvent`, evaluated for every hit the
-/// attacker lands (`combat::handle_attack_hit`).
-///
-/// Java subscribes each effect to `OnCreatureDamageDealt` when the carrying
-/// skill starts. These carriers are *passives* (weapon masteries), whose
-/// effects this port folds into `StatModifiers` rather than keeping as a live
-/// effect list — so instead of a subscription the attacker's skill book is
-/// scanned at hit time. That is a handful of `HashMap` lookups per swing; if it
-/// ever shows up in a profile it should become a cached index like
-/// `NpcAiSkillIndex`, not a behavioural change.
-///
-/// Ported gates, in Java's order: damage floor, **criticality equality**
-/// (`isCritical != event.isCritical()` bails — so an `isCritical=false` trigger
-/// fires only on non-crits), no self-hits, the chance roll, and the
-/// `allowWeapons` mask. `allowSkillAttack` defaults to false and this is the
-/// normal-attack path, so the skill-attack clause is satisfied by construction.
-pub(crate) fn fire_attack_triggers(
-    world: &mut World,
-    attacker_oid: i32,
-    target_oid: i32,
-    damage: i32,
-    crit: bool,
-) {
-    // `event.getAttacker() == event.getTarget()` bails.
-    if attacker_oid == target_oid {
-        return;
-    }
-    // Only players carry these skills on this dist (the three learnable
-    // carriers are all class passives/dances).
-    let Some(book) = world
-        .objects
-        .get_component::<crate::model::components::skills::SkillBook>(&attacker_oid)
-    else {
-        return;
-    };
-    let known: Vec<(i32, i32)> = book.0.iter().map(|(&id, &lvl)| (id, lvl)).collect();
-
-    let mut fired: Vec<(i32, i32, bool)> = Vec::new();
-    for (skill_id, skill_level) in known {
-        let Some(carrier) = skill_by_id(world, skill_id, skill_level) else {
-            continue;
-        };
-        for effect in &carrier.effects {
-            let SkillEffect::TriggerSkillByAttack {
-                min_damage,
-                chance,
-                skill_id: trigger_id,
-                skill_level: trigger_level,
-                on_party,
-                is_critical,
-                allow_weapons,
-            } = effect
-            else {
-                continue;
-            };
-            if *chance == 0 || damage < *min_damage || *is_critical != crit {
-                continue;
-            }
-            // `Rnd.get(100) > _chance` bails — note `>`, so `chance` itself
-            // still fires (a 100 chance is certain).
-            if world.roll(100) > *chance {
-                continue;
-            }
-            if *allow_weapons != 0 && !attacker_weapon_allowed(world, attacker_oid, *allow_weapons)
-            {
-                continue;
-            }
-            fired.push((*trigger_id, *trigger_level, *on_party));
-        }
-    }
-
-    for (trigger_id, trigger_level, on_party) in fired {
-        let Some(trigger) = skill_by_id(world, trigger_id, trigger_level) else {
-            continue;
-        };
-        // `targetType`: SELF or MY_PARTY. The party case reduces to the caster
-        // when unpartied, which is how Java's PARTY target handler behaves too.
-        let mut targets = vec![attacker_oid];
-        if on_party {
-            // Java's PARTY target handler treats an unpartied caster as a
-            // party of one, which is also what `skills::affect` does.
-            targets = crate::game_loop::party::group_or_self(world, attacker_oid);
-        }
-        cast_trigger_on(world, attacker_oid, &targets, &trigger);
-    }
-}
-
 /// Cast `trigger` on each of `targets`, skipping anyone already carrying it at
 /// that level or higher.
 ///
@@ -303,17 +151,6 @@ fn cast_trigger_on(world: &mut World, caster_oid: i32, targets: &[i32], trigger:
         }
         apply_skill_effects(world, caster_oid, t, trigger);
     }
-}
-
-/// `event.getAttacker().getActiveWeaponItem().getItemType().mask() & _allowWeapons`.
-fn attacker_weapon_allowed(world: &World, attacker_oid: i32, mask: u32) -> bool {
-    let Some(inv) = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&attacker_oid)
-    else {
-        return false;
-    };
-    crate::model::equip_conditions::weapon_condition_passes(mask, inv, &world.data.item_data)
 }
 
 /// The augment **activation** skills — Java's `_triggerSkills` map, checked at
@@ -418,74 +255,4 @@ pub(crate) fn fire_option_cast_triggers(
         OptionSkillType::Attack => magic_type == 0,
         OptionSkillType::Critical => false,
     });
-}
-
-/// `CallSkillOnActionTime.onActionTime` — one pulse of an aura toggle.
-///
-/// For every creature within the pulsed skill's `affectRange` of the effector,
-/// Java resolves that skill's own `targetType` against the creature
-/// (`forceUse`/`dontMove` both false) and, when that yields a target,
-/// `triggerCast`s at it — which expands the skill's affect scope around that
-/// target and applies it. Nothing is deduplicated: a party-scope aura is
-/// re-applied once per nearby creature, which is what keeps it refreshed (the
-/// re-application replaces the buff and resets its time, Java's `isAura()`
-/// `resetAbnormalTime`), and a debuff aura rolls to land once per attempt.
-///
-/// Player effectors only: the target handlers are the player resolver
-/// (`resolve_cast_target`), and no `AU` skill on this dist is in an NPC's
-/// skill list.
-///
-/// SKIP(unreachable): Java opens with `if (triggerSkill.isSynergySkill())
-/// triggerSkill.applyEffects(effector, effector)`. That self-application can
-/// never land — this effect's own `onStart` has already blocked the pulsed
-/// skill's abnormal type on the effector, and `EffectList.addActive` refuses a
-/// blocked type — so it is not reproduced.
-pub(crate) fn call_skill_on_action_time(
-    world: &mut World,
-    effector_oid: i32,
-    skill_id: i32,
-    skill_level: i32,
-) {
-    let Some(trigger) = skill_by_id(world, skill_id, skill_level) else {
-        return;
-    };
-    let Some(effector_pos) = crate::game_loop::space::position::maybe_position(world, effector_oid)
-    else {
-        return;
-    };
-    let range = trigger.affect_range as f64;
-    let nearby: Vec<i32> =
-        crate::game_loop::space::visibility::visible_creatures(world, effector_oid)
-            .into_iter()
-            .filter(|&c| {
-                crate::geo::distance::distance_3d(world, effector_oid, c)
-                    .is_some_and(|d| d <= range)
-            })
-            .collect();
-    for creature in nearby {
-        let Some(effector) = world.objects.get_component::<Player>(&effector_oid) else {
-            return;
-        };
-        let Ok(target) = crate::game_loop::skills::cast::resolve_cast_target(
-            world,
-            effector,
-            &effector_pos,
-            Some(creature),
-            &trigger,
-            false,
-            false,
-        ) else {
-            continue;
-        };
-        for affected in crate::game_loop::skills::affect::targets_affected(
-            world,
-            effector_oid,
-            target,
-            &trigger,
-        ) {
-            if !blocks_support_skill(world, effector_oid, affected, &trigger) {
-                apply_skill_effects(world, effector_oid, affected, &trigger);
-            }
-        }
-    }
 }

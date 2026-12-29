@@ -257,7 +257,7 @@ fn reduce_exp_lost_mul(world: &World, player_oid: i32, killer_oid: Option<i32>) 
         .get_component::<crate::model::npc::Npc>(&killer)
         .and_then(|n| world.data.npc_data.get(n.npc_id));
     let stat = if template.is_some_and(|t| t.is_raid()) {
-        Stat::ReduceExpLostByRaid
+        return 1.0;
     } else if template.is_some_and(|t| t.is_monster()) {
         Stat::ReduceExpLostByMob
     } else if crate::game_loop::helpers::is_playable(world, killer) {

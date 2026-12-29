@@ -3,58 +3,6 @@
 
 use super::*;
 
-/// `HATE_ATTACK` (Sword/Blunt Weapon Mastery 217) multiplies the hate an
-/// **auto-attack** generates — Java scales it inside
-/// `Attackable.reduceCurrentHp`'s `if (skill == null)` branch only. The
-/// skill-exclusion is the point: the mastery helps a tank hold aggro through
-/// ordinary swings and does nothing for their taunts, so both cases are
-/// asserted.
-#[test]
-fn hate_attack_scales_auto_attack_hate_only() {
-    use crate::model::stats::Stat;
-    let (mut world, _db, _l) = cc2_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 100, 0, 0);
-
-    let hate_of = |world: &World| {
-        world
-            .objects
-            .get_component::<AggroList>(&NPC_OID)
-            .and_then(|a| a.0.get(&CASTER).map(|i| i.hate))
-            .unwrap_or(0.0)
-    };
-
-    // Unbuffed auto-attack: the plain `damage·100 / (level + 7)`.
-    combat::npc_receive_damage(&mut world, NPC_OID, CASTER, 10.0, true);
-    let plain = hate_of(&world);
-    assert!(plain > 0.0, "baseline hate: {plain}");
-
-    let mut mods = world
-        .objects
-        .get_component::<model::components::stats::StatModifiers>(&CASTER)
-        .cloned()
-        .expect("modifiers");
-    mods.mul.insert(Stat::HateAttack, 3.0);
-    world.objects.add_components(&CASTER, mods);
-
-    // Same damage, now tripled…
-    combat::npc_receive_damage(&mut world, NPC_OID, CASTER, 10.0, true);
-    let after_auto = hate_of(&world) - plain;
-    assert!(
-        (after_auto - plain * 3.0).abs() < 1e-6,
-        "an auto-attack's hate is tripled ({plain} → {after_auto})"
-    );
-
-    // …but a *skill*'s hate is untouched, which is Java's `skill == null` gate.
-    let before = hate_of(&world);
-    combat::npc_receive_damage(&mut world, NPC_OID, CASTER, 10.0, false);
-    let after_skill = hate_of(&world) - before;
-    assert!(
-        (after_skill - plain).abs() < 1e-6,
-        "skill damage generates unmultiplied hate ({plain} vs {after_skill})"
-    );
-}
-
 /// G34 S4 sub-slice 4 — `SkillEvasion` (Ultimate Evasion 111, Evasion 446).
 ///
 /// Java keeps this in a **per-`magicType` map**, not a `Stat`: both learnable
@@ -328,43 +276,4 @@ fn mirage_fires_back_at_a_player_attacker_but_not_a_monster() {
         has(&world, attacker),
         "a playable attacker takes the counter-cast"
     );
-}
-
-/// **`TriggerSkillByMagicType`** (Dance of Shadows 366) — fires when the bearer
-/// *finishes casting* a skill whose `magicType` is listed. That is how the
-/// dance's stealth ends the moment you act: any ordinary cast fires Cancel
-/// Shadow Move on the party.
-#[test]
-fn dance_of_shadows_cancels_itself_on_a_listed_magic_type() {
-    let (mut world, _db, _l) = cc2_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-
-    world
-        .data
-        .skill_data
-        .insert_for_test(cc_skill(9418, SkillEffect::Root, "ROOT"));
-    let mut carrier = cc_skill(
-        9417,
-        SkillEffect::TriggerSkillByMagicType {
-            magic_types: vec![1, 2],
-            chance: 100,
-            skill_id: 9418,
-            skill_level: 1,
-            on_party: true,
-        },
-        "NONE",
-    );
-    carrier.target_type = TargetType::Self_;
-    world.data.skill_data.insert_for_test(carrier);
-    land(&mut world, 9417, CASTER);
-
-    let has = |world: &World| has_buff(world, CASTER, 9418);
-
-    // A cast whose magicType is *not* listed changes nothing.
-    effects::fire_magic_type_triggers(&mut world, CASTER, CASTER, 7);
-    assert!(!has(&world), "an unlisted magicType does not fire it");
-
-    // One that is listed does.
-    effects::fire_magic_type_triggers(&mut world, CASTER, CASTER, 2);
-    assert!(has(&world), "a listed magicType fires the trigger");
 }

@@ -56,13 +56,12 @@ fn magic_damage(
         magic_shots_bonus,
         ..
     } = *ctx;
-    let (pvp_damage_stat, pvp_defence_stat) = if skill.magic_type == 1 {
-        (Stat::PvpMagicalSkillDamage, Stat::PvpMagicalSkillDefence)
+    let pvp_damage_stat = if skill.magic_type == 1 {
+        Stat::PvpMagicalSkillDamage
     } else {
-        (Stat::PvpPhysicalSkillDamage, Stat::PvpPhysicalSkillDefence)
+        Stat::PvpPhysicalSkillDamage
     };
-    let m_def = effects::target_m_def(world, target_oid)
-        * combat::pvp_def(world, caster_oid, target_oid, pvp_defence_stat);
+    let m_def = effects::target_m_def(world, target_oid);
     // Nothing else changes the damage of a cubic: no resist and no critical.
     // Its power already contains its magic attack.
     if effects::credited_creature(world, caster_oid) != caster_oid {
@@ -80,7 +79,6 @@ fn magic_damage(
         mcrit_dmg: helpers::stat_value(world, caster_oid, Stat::MagicCriticalDamage, 1.0),
         pvp_dmg: combat::pvp_dmg(world, caster_oid, target_oid, pvp_damage_stat),
         attribute: effects::attribute_mod(world, caster_oid, target_oid, skill),
-        pve_dmg: combat::pve_dmg(world, caster_oid, target_oid, Stat::PveMagicalSkillDamage),
     })
     .trunc()
 }
@@ -115,18 +113,6 @@ pub(super) fn magical_attack(world: &mut World, ctx: &CastCtx, skill: &Skill, po
     let caster_name = effects::caster_display_name(world, ctx.caster_oid);
     let damage = magic_damage(world, ctx, skill, power, effects::ResistedSpell::Nuke);
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
-}
-
-/// Classic `MagicalAttackRange` — CT_0 has no such handler, so it runs as a
-/// plain [`magical_attack`].
-pub(super) fn magical_attack_range(
-    world: &mut World,
-    ctx: &CastCtx,
-    skill: &Skill,
-    power: f64,
-    _shield_def_percent: f64,
-) {
-    magical_attack(world, ctx, skill, power);
 }
 
 /// CT_0 `MagicalDamageMp`: `calcSuccess` (`isInvul` / `calcMagicAffected`),
@@ -228,12 +214,6 @@ pub(super) fn magical_attack_mp(
             failed && caster_is_player,
             drain_crit,
             trait_bonus,
-            crate::game_loop::combat::pve_dmg(
-                world,
-                caster_oid,
-                target_oid,
-                crate::model::stats::Stat::PveMagicalSkillDamage,
-            ),
         )
     };
 
@@ -311,8 +291,7 @@ pub(super) fn blow(
             .objects
             .get_component::<CombatStats>(&caster_oid)
             .map_or(0.0, |c| c.p_atk);
-        let mut defence = effects::target_p_def(world, target_oid)
-            * combat::pvp_def(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDefence);
+        let mut defence = effects::target_p_def(world, target_oid);
         if shield == formulas::physical::SHIELD_SUCCEED {
             defence += combat::shield_stats(world, target_oid).0;
         }
@@ -333,7 +312,7 @@ pub(super) fn blow(
             defence,
             ss,
             position: chance.position,
-            cd: combat::crit_damage(world, caster_oid, target_oid, chance.position),
+            cd: combat::crit_damage(world, caster_oid, chance.position),
             other_mul,
             is_backstab,
         })
@@ -767,46 +746,6 @@ pub(super) fn death_link(world: &mut World, ctx: &CastCtx, skill: &Skill, power:
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
 }
 
-pub(super) fn cp_heal_percent(world: &mut World, ctx: &CastCtx, power: f64) {
-    let CastCtx { target_oid, .. } = *ctx;
-    use crate::model::components::stats::PlayerVitals;
-    if helpers::is_dead(world, target_oid)
-        || world
-            .objects
-            .has_component::<crate::model::door::Door>(&target_oid)
-        || crate::game_loop::abnormal::is_hp_blocked(world, target_oid)
-    {
-        return;
-    }
-    let Some(cp) = world
-        .objects
-        .get_component::<PlayerVitals>(&target_oid)
-        .copied()
-    else {
-        // NPCs have no CP pool at all.
-        return;
-    };
-    let max_cp = cp.max_cp as f64;
-    let amount = if power == 100.0 {
-        max_cp
-    } else {
-        max_cp * power / 100.0
-    };
-    let ceiling = effects::max_recoverable(
-        world,
-        target_oid,
-        crate::model::stats::Stat::MaxRecoverableCp,
-        max_cp,
-    );
-    let amount = amount.min((ceiling - cp.cur_cp).max(0.0));
-    if amount > 0.0 {
-        if let Some(v) = world.objects.get_component_mut::<PlayerVitals>(&target_oid) {
-            v.cur_cp += amount;
-        }
-        effects::broadcast_vitals(world, target_oid);
-    }
-}
-
 /// Heal an NPC: clamp against its own max, then refresh the HP bar for
 /// everyone watching (Java `broadcastStatusUpdate`). Without the broadcast the
 /// server-side heal is invisible — the bar never moves.
@@ -933,27 +872,16 @@ pub(super) fn heal(world: &mut World, ctx: &CastCtx, skill: &Skill, power: f64) 
         heal_npc(world, target_oid, amount);
         return;
     }
-    // `Heal.java`: `min(amount, max(0, getMaxRecoverableHp() -
-    // getCurrentHp()))` — the ceiling is the *recoverable* cap, not
-    // the pool, which is what Noblesse Harmony/Symphony lower.
-    let ceiling = {
-        let base = world
-            .objects
-            .get_component::<Vitals>(&target_oid)
-            .map(|v| v.max_hp as f64)
-            .unwrap_or(0.0);
-        effects::max_recoverable(
-            world,
-            target_oid,
-            crate::model::stats::Stat::MaxRecoverableHp,
-            base,
-        )
-    };
+    let max_hp = world
+        .objects
+        .get_component::<Vitals>(&target_oid)
+        .map(|v| v.max_hp as f64)
+        .unwrap_or(0.0);
     let healed = {
         let Some(vitals) = world.objects.get_component_mut::<Vitals>(&target_oid) else {
             return;
         };
-        let amount = amount.min((ceiling - vitals.cur_hp).max(0.0));
+        let amount = amount.min((max_hp - vitals.cur_hp).max(0.0));
         vitals.cur_hp += amount;
         amount
     };
@@ -1094,13 +1022,7 @@ pub(super) fn hp(world: &mut World, ctx: &CastCtx, amount: f64, percent: bool) {
     } else {
         amount
     };
-    let ceiling = effects::max_recoverable(
-        world,
-        target_oid,
-        crate::model::stats::Stat::MaxRecoverableHp,
-        v.max_hp as f64,
-    );
-    let gain = basic.min((ceiling - v.cur_hp).max(0.0));
+    let gain = basic.min((v.max_hp as f64 - v.cur_hp).max(0.0));
     if gain > 0.0 {
         helpers::absorb_into_hp(world, target_oid, gain);
         effects::broadcast_vitals(world, target_oid);

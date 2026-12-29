@@ -93,7 +93,6 @@ fn cast_enemy_nuke_deals_damage_and_enforces_reuse() {
         mcrit_dmg: 1.0,
         pvp_dmg: 1.0,
         attribute: 1.0,
-        pve_dmg: 1.0,
     });
     assert!(
         damage > 100.0,

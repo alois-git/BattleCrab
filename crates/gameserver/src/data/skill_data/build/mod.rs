@@ -10,7 +10,6 @@ mod summoning;
 mod support;
 mod ticks;
 mod traits;
-mod triggers;
 mod utility;
 
 use super::CondScope;

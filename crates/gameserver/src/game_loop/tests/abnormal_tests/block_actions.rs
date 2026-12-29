@@ -470,13 +470,21 @@ fn a_stun_stops_a_raid_boss_too() {
     assert!(world.data.npc_data.get(20051).is_some_and(|t| t.is_raid()));
     world.objects.add_components(
         &raid,
-        Movement(crate::model::movement::MoveData::new((0, 0, 0), (500, 0, 0), 500.0, world.tick)),
+        Movement(crate::model::movement::MoveData::new(
+            (0, 0, 0),
+            (500, 0, 0),
+            500.0,
+            world.tick,
+        )),
     );
 
     land(&mut world, STUN_ID, raid);
 
     assert!(abnormal::flags_of(&world, raid) & effect_flag::BLOCK_ACTIONS != 0);
-    assert!(!world.objects.has_component::<Movement>(&raid), "he stops where he stands");
+    assert!(
+        !world.objects.has_component::<Movement>(&raid),
+        "he stops where he stands"
+    );
 }
 
 /// As on C4 a silence stops only a running spell, and a physical mute only a
@@ -509,34 +517,6 @@ fn a_mute_stops_only_the_kind_of_skill_it_forbids() {
             "magic type {magic_type}, mute {mute}"
         );
     }
-}
-
-const ATKMUTE_ID: i32 = 9323;
-
-/// `PSYCHICAL_ATTACK_MUTED` (Java's spelling) blocks the **auto-attack**, which
-/// is a different lock from `PHYSICAL_MUTED`'s non-magic *skill* refusal — Java
-/// folds the first into `isAttackDisabled()` and the second into
-/// `checkUseConditions`. Landing one must not imply the other.
-#[test]
-fn physical_attack_mute_blocks_attacking_not_casting() {
-    let (mut world, _db, _l) = cc2_world();
-    world.data.skill_data.insert_for_test(cc_skill(
-        ATKMUTE_ID,
-        SkillEffect::PhysicalAttackMute,
-        "ATTACK_MUTE",
-    ));
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-
-    land(&mut world, ATKMUTE_ID, CASTER);
-    assert!(
-        abnormal::is_physical_attack_muted(&world, CASTER),
-        "the auto-attack lock is up"
-    );
-    assert!(
-        !abnormal::is_physical_muted(&world, CASTER),
-        "…and it is NOT the skill lock — two distinct flags"
-    );
-    assert!(!abnormal::is_muted(&world, CASTER), "…nor the magic one");
 }
 
 /// `Bluff` (Blinding Blow 321, Bluff 358) spins the target to face the

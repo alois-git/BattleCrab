@@ -45,10 +45,6 @@ pub struct ActiveBuff {
     /// creation and folded over the buff list when a packet needs the creature's
     /// current look — same pattern as `effect_flags`.
     pub abnormal_visuals: Vec<i16>,
-    /// Abnormal types this buff *blocks* from landing while it is up
-    /// (`BlockAbnormalSlot`). Empty for almost every buff; stamped at creation
-    /// and folded on read, the same way `effect_flags` is.
-    pub blocked_abnormals: Vec<String>,
     pub effects: Vec<StatModifierEffect>,
     /// Identifies this landing of the buff (from `World::next_buff_instance_id`);
     /// a recast or replacement is a new instance. A periodic tick chain carries
@@ -94,7 +90,6 @@ impl ActiveBuff {
             expires_at_tick: u64::MAX,
             passive: true,
             effect_flags: 0,
-            blocked_abnormals: Vec::new(),
             abnormal_visuals: Vec::new(),
             effects,
             instance_id: 0,

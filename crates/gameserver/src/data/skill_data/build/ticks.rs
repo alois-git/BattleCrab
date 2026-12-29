@@ -3,32 +3,15 @@
 use super::super::value_at;
 use super::effect::Cx;
 use crate::model::skill;
-use crate::model::stats::Stat;
 
 pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let &Cx {
         xml_name,
         params,
-        mode,
-        groups,
-        armor_condition,
-        weapon_condition,
-        values,
         level,
-        modifier_mode,
-        hp_percent,
+        ..
     } = cx;
-    let _ = (
-        mode,
-        groups,
-        armor_condition,
-        weapon_condition,
-        values,
-        modifier_mode,
-        hp_percent,
-    );
     let param = |key: &str| cx.param(key);
-    let _stat_mod = |stat: Stat, amount: f64| cx.stat_mod(stat, amount);
 
     Some(match xml_name.as_str() {
         "DamOverTime" => vec![skill::effects::SkillEffect::DamOverTime {
@@ -43,23 +26,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             ) {
                 (Some(power), Some(ticks)) if ticks > 0 => {
                     vec![skill::effects::SkillEffect::ManaDamOverTime { power, ticks }]
-                }
-                _ => Vec::new(),
-            }
-        }
-        // `CallSkillOnActionTime.java`: `skillLevel` defaults to 1, `ticks`
-        // is mandatory.
-        "CallSkillOnActionTime" => {
-            match (
-                param("skillId"),
-                value_at(params, "ticks", level).and_then(|v| v.parse::<i32>().ok()),
-            ) {
-                (Some(skill_id), Some(ticks)) if skill_id > 0.0 && ticks > 0 => {
-                    vec![skill::effects::SkillEffect::CallSkillOnActionTime {
-                        skill_id: skill_id as i32,
-                        skill_level: param("skillLevel").unwrap_or(1.0) as i32,
-                        ticks,
-                    }]
                 }
                 _ => Vec::new(),
             }

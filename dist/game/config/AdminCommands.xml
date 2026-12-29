@@ -49,7 +49,6 @@
 	<admin command="getbuffs_items" description="View passive skills that come from the target player's items." accessLevel="100" />
 	<admin command="stopbuff" description="Stop a specific buff to the target player." accessLevel="100" />
 	<admin command="stopallbuffs" description="Stop all buffs." accessLevel="100" confirmDlg="true" />
-	<admin command="viewblockedeffects" description="View blocked effect types/slots for target." accessLevel="100" />
 	<admin command="viewskilleffects" description="View skill effects." accessLevel="100" />
 	<admin command="viewskilleffects_ps" description="View passive skill effects." accessLevel="100" />
 	<admin command="areacancel" description="Remove all buffs in that area." accessLevel="100" />

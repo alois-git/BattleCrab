@@ -3,7 +3,6 @@
 
 use super::broadcast_vitals;
 use super::caster_display_name;
-use super::max_recoverable;
 use super::player_or_npc_level;
 use crate::game_loop::helpers;
 use crate::game_loop::space::position::maybe_position;
@@ -176,17 +175,7 @@ pub(crate) fn rebalance_party_hp(world: &mut World, caster_oid: i32, skill: &Ski
         };
         let mut new_hp = v.max_hp as f64 * percent;
         if new_hp > v.cur_hp {
-            let ceiling = max_recoverable(
-                world,
-                oid,
-                crate::model::stats::Stat::MaxRecoverableHp,
-                v.max_hp as f64,
-            );
-            if v.cur_hp > ceiling {
-                new_hp = v.cur_hp;
-            } else if new_hp > ceiling {
-                new_hp = ceiling;
-            }
+            new_hp = new_hp.min(v.max_hp as f64);
         }
         if let Some(vit) = world.objects.get_component_mut::<Vitals>(&oid) {
             vit.cur_hp = new_hp.clamp(0.0, vit.max_hp as f64);
@@ -233,8 +222,8 @@ pub(crate) fn mana_heal(
         // `ManaHealByLevel`: `MANA_CHARGE` first, *then* the level-gap
         // penalty.
         ManaHealKind::ByLevel => {
-            let charged = mana_charge_of(world, target_oid, power)
-                .min(power * MAX_RECHARGE_WITH_BONUSES);
+            let charged =
+                mana_charge_of(world, target_oid, power).min(power * MAX_RECHARGE_WITH_BONUSES);
             charged
                 * recharge_level_penalty(player_or_npc_level(world, target_oid), skill.magic_level)
         }
@@ -332,13 +321,7 @@ pub(crate) fn cp(world: &mut World, target_oid: i32, amount: f64, percent: bool)
     } else {
         amount
     };
-    let ceiling = super::max_recoverable(
-        world,
-        target_oid,
-        crate::model::stats::Stat::MaxRecoverableCp,
-        pv.max_cp as f64,
-    );
-    let headroom = (ceiling - pv.cur_cp).max(0.0);
+    let headroom = (pv.max_cp as f64 - pv.cur_cp).max(0.0);
     let delta = if basic >= 0.0 {
         basic.min(headroom)
     } else {

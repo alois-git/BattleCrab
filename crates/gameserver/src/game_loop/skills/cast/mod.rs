@@ -24,8 +24,8 @@ use consequences::{apply_cast_consequences, calc_buff_debuff_reflection, matchup
 use lifecycle::live_cast_skill;
 pub(crate) use lifecycle::{handle_cast_end, handle_skill_finish, handle_skill_launch};
 pub(crate) use request::{
-    handle_request_magic_skill_use, handle_request_magic_skill_use_ground, op_exist_npc_around,
-    use_item_skill_on, use_magic, use_magic_on,
+    handle_request_magic_skill_use, handle_request_magic_skill_use_ground, use_item_skill_on,
+    use_magic, use_magic_on,
 };
 pub(crate) use reuse::{check_skill_reuse, is_reloading, set_item_skill_reuse, set_skill_reuse};
 pub(crate) use start::{

@@ -104,7 +104,6 @@ mod daily_tasks_tests;
 mod damage_swamp_tests;
 mod death_buff_tests;
 mod death_drop_tests;
-mod defence_crit_tests;
 mod dev_grid_config_tests;
 mod dr_chaos_tests;
 mod drop_roll_tests;
@@ -253,7 +252,6 @@ mod tamed_beast_tests;
 mod target_reconsider_tests;
 mod teleport_cmds_tests;
 mod trait_damage_tests;
-mod trigger_skill_tests;
 mod turek_orcs_tests;
 mod two_handed_tests;
 mod user_command_tests;
@@ -1530,7 +1528,6 @@ fn test_buff() -> model::skill::active_buff::ActiveBuff {
         passive: false,
         effect_flags: 0,
         abnormal_visuals: Vec::new(),
-        blocked_abnormals: Vec::new(),
         effects: Vec::new(),
         instance_id: 0,
         landed_at_tick: 0,

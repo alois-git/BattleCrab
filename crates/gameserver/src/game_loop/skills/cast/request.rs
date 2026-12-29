@@ -15,7 +15,6 @@ use crate::game_loop::space::position::maybe_position;
 use crate::model::components;
 
 use crate::game_loop::skills::effects::apply_skill_effects;
-use crate::game_loop::space::position;
 use crate::model::Player;
 
 use crate::model::skill::target::OperateType;
@@ -48,30 +47,6 @@ pub(crate) fn handle_request_magic_skill_use(world: &mut World, client_id: u32, 
         pkt.ctrl_pressed,
         pkt.shift_pressed,
     );
-}
-
-/// `World.getVisibleObjectsInRange(caster, Npc.class, range)` filtered to the
-/// condition's id list — the sweep half of `OpExistNpcSkillCondition`.
-pub(crate) fn op_exist_npc_around(
-    world: &World,
-    caster_oid: i32,
-    cond: &crate::model::skill::condition::OpExistNpcCondition,
-) -> bool {
-    let Some(region) = position::region_cell_of(world, caster_oid) else {
-        return false;
-    };
-    let Some(origin) = maybe_position(world, caster_oid) else {
-        return false;
-    };
-    let range = cond.range as f64;
-    world.npcs_visible_from(region).into_iter().any(|oid| {
-        let listed = world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&oid)
-            .is_some_and(|n| cond.npc_ids.contains(&n.npc_id));
-        listed
-            && crate::geo::distance::within_3d_xyz(world, oid, origin.x, origin.y, origin.z, range)
-    })
 }
 
 /// Port of `RequestExMagicSkillUseGround` (ex 0x2F): store the aimed world

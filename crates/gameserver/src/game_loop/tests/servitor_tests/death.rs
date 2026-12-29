@@ -14,9 +14,22 @@ fn a_death_can_cost_a_pet_a_level() {
     let state = |world: &World| {
         let pet = pet_of(world);
         let owner_bag = world.objects.get_component::<Inventory>(&OWNER).unwrap();
-        let collar = owner_bag.items().iter().find(|i| i.object_id == pet.collar_object_id);
-        let max_hp = world.objects.get_component::<Vitals>(&pet_oid).unwrap().max_hp;
-        (pet.level, pet.max_fed, max_hp, combat(world, pet_oid).p_atk, collar.unwrap().enchant_level)
+        let collar = owner_bag
+            .items()
+            .iter()
+            .find(|i| i.object_id == pet.collar_object_id);
+        let max_hp = world
+            .objects
+            .get_component::<Vitals>(&pet_oid)
+            .unwrap()
+            .max_hp;
+        (
+            pet.level,
+            pet.max_fed,
+            max_hp,
+            combat(world, pet_oid).p_atk,
+            collar.unwrap().enchant_level,
+        )
     };
     let at_level_1 = state(&world);
     add_pet_exp(&mut world, OWNER, 5_000.0, 0.0);
@@ -50,7 +63,14 @@ fn a_new_pet_dies_without_falling_below_its_first_level() {
 #[test]
 fn a_pet_that_dies_in_an_arena_loses_no_exp() {
     let (mut world, _db, _l) = servitor_world();
-    insert_zone(&mut world, crate::data::zone_data::ZoneKind::Pvp, -500, 500, -500, 500);
+    insert_zone(
+        &mut world,
+        crate::data::zone_data::ZoneKind::Pvp,
+        -500,
+        500,
+        -500,
+        500,
+    );
     let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let pet_oid = summoned_pet(&mut world);
     add_pet_exp(&mut world, OWNER, 6_000.0, 0.0);
@@ -413,8 +433,7 @@ fn dying_to_a_war_enemys_summon_still_quarters_the_penalty() {
 /// `ConditionPlayerCanResurrect`'s summon leg, which the port used to answer
 /// with a blanket refusal.
 ///
-/// The three gates, in Java's order: the summon must be **dead**, must not be
-/// resurrection-blocked, and its **owner** must not already have a revive
+/// The summon must be **dead**, and its **owner** must not already have a revive
 /// prompt open (`player.isRevivingPet()` — the flag lives on the owner, not on
 /// the summon, which is the part that is easy to get wrong).
 #[test]
@@ -444,19 +463,5 @@ fn a_dead_servitor_can_be_resurrected_but_a_live_one_cannot() {
     assert!(
         check_cast(&world, OWNER, res, pet).is_ok(),
         "a dead servitor is one — the leg the port was missing"
-    );
-
-    // Resurrection-blocked (Java `isResurrectionBlocked`): refused again.
-    let mut buffs = Buffs::default();
-    buffs.0.push(model::skill::active_buff::ActiveBuff {
-        skill_id: 1,
-        slot: model::skill::BuffSlot::Uncapped,
-        effect_flags: model::skill::effect_flag::BLOCK_RESURRECTION,
-        ..test_buff()
-    });
-    world.objects.add_components(&pet, buffs);
-    assert!(
-        check_cast(&world, OWNER, res, pet).is_err(),
-        "a resurrection-blocked servitor stays down"
     );
 }

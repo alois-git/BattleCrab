@@ -600,7 +600,6 @@ pub(crate) fn schedule_dam_over_time(
             | SkillEffect::ManaHealOverTime { ticks, .. }
             | SkillEffect::Fear { ticks }
             | SkillEffect::FakeDeath { ticks, .. }
-            | SkillEffect::CallSkillOnActionTime { ticks, .. }
                 if *ticks > 0 =>
             {
                 Some(dot_interval_ticks(
@@ -692,8 +691,7 @@ pub(crate) fn phys_skill_damage(
         .objects
         .get_component::<components::stats::CombatStats>(&caster_oid)
         .map_or(0.0, |c| c.p_atk);
-    let mut defence = super::target_p_def(world, target_oid)
-        * combat::pvp_def(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDefence);
+    let mut defence = super::target_p_def(world, target_oid);
     if hit.shield == formulas::physical::SHIELD_SUCCEED {
         defence += combat::shield_stats(world, target_oid).0;
     }
@@ -711,19 +709,16 @@ pub(crate) fn phys_skill_damage(
             true,
         )
         * super::attribute_mod(world, caster_oid, target_oid, hit.skill)
-        * combat::pvp_dmg(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDamage)
-        * combat::pve_dmg(world, caster_oid, target_oid, Stat::PvePhysicalSkillDamage);
-    let damage =
-        formulas::physical_skill::calc_phys_skill_dam(&formulas::physical_skill::PhysSkillDam {
-            p_atk,
-            power: hit.power,
-            defence,
-            soulshot_mul: hit.soulshot_mul,
-            crit: hit.crit,
-            random_mul,
-            other_mul,
-        });
-    helpers::stat_value(world, caster_oid, Stat::PhysicalSkillPower, damage)
+        * combat::pvp_dmg(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDamage);
+    formulas::physical_skill::calc_phys_skill_dam(&formulas::physical_skill::PhysSkillDam {
+        p_atk,
+        power: hit.power,
+        defence,
+        soulshot_mul: hit.soulshot_mul,
+        crit: hit.crit,
+        random_mul,
+        other_mul,
+    })
 }
 
 /// A physical skill hits its target.

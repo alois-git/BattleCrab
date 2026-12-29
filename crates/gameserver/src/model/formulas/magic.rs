@@ -30,8 +30,6 @@ pub struct MagicDam {
     /// non-magic skill); 1 otherwise.
     pub pvp_dmg: f64,
     pub attribute: f64,
-    /// Attackable target only: `PVE_MAGICAL_DMG`; 1 otherwise.
-    pub pve_dmg: f64,
 }
 
 /// Damage of a spell, as official C4 deals it (`CSkillEffect_i_m_attack`):
@@ -41,7 +39,7 @@ pub struct MagicDam {
 /// block the spell, and a resisted spell cannot be a critical.
 pub fn calc_magic_dam(i: &MagicDam) -> f64 {
     let m_atk = i.m_atk * i.shots_mul;
-    let unresisted = 91.0 * m_atk.sqrt() * i.power / i.m_def * i.pvp_dmg * i.attribute * i.pve_dmg;
+    let unresisted = 91.0 * m_atk.sqrt() * i.power / i.m_def * i.pvp_dmg * i.attribute;
     let damage = match i.resist {
         MagicResist::None => unresisted,
         MagicResist::Half => unresisted / 2.0,
@@ -69,14 +67,22 @@ impl MagicResistChance {
     /// Percent chance that the spell deals only 1 damage. With equal WIT this
     /// starts 19 levels above the skill (3 %) and reaches 80 % at 30.
     pub fn full_percent(&self) -> f64 {
-        let base = if self.is_high_level_target() { -30.0 } else { -130.0 };
+        let base = if self.is_high_level_target() {
+            -30.0
+        } else {
+            -130.0
+        };
         self.percent(base, 0.0)
     }
 
     /// Percent chance that a spell which was not fully resisted deals half
     /// damage. With equal WIT: 5 % at a gap of 15, 40 % at 20.
     pub fn half_percent(&self, lowest_percent: f64) -> f64 {
-        let base = if self.is_high_level_target() { 0.0 } else { -100.0 };
+        let base = if self.is_high_level_target() {
+            0.0
+        } else {
+            -100.0
+        };
         self.percent(base, lowest_percent)
     }
 
@@ -144,7 +150,6 @@ pub fn calc_probability(
 /// mAtk *= bss ? 4 : sps ? 2 : 1;
 /// double damage = (Math.sqrt(mAtk) * power * (mp / 97)) / mDef;
 /// damage *= calcGeneralTraitBonus(...);   // ignoreResistance = false
-/// damage *= pveMagicalDmg;                // attackable target
 /// if (MAGICFAILURES && !calcMagicSuccess(...)) damage /= 2;
 /// if (mcrit) damage *= 3;
 /// ```
@@ -160,12 +165,10 @@ pub fn calc_mana_dam(
     failed: bool,
     mcrit: bool,
     trait_bonus: f64,
-    pve_dmg: f64,
 ) -> f64 {
     let m_atk = m_atk * shots_mul;
     let mut damage = (m_atk.sqrt() * power * (target_max_mp / 97.0)) / m_def;
     damage *= trait_bonus;
-    damage *= pve_dmg;
     if failed {
         damage /= 2.0;
     }
@@ -263,7 +266,6 @@ mod tests {
             mcrit_dmg: 1.0,
             pvp_dmg: 1.0,
             attribute: 1.0,
-            pve_dmg: 1.0,
         }
     }
 
@@ -344,9 +346,9 @@ mod tests {
     #[test]
     fn mana_dam_matches_java() {
         // √(100·2)·50·(970/97)/50 = √200·10.
-        let d = calc_mana_dam(100.0, 50.0, 970.0, 50.0, 2.0, false, false, 1.0, 1.0);
+        let d = calc_mana_dam(100.0, 50.0, 970.0, 50.0, 2.0, false, false, 1.0);
         assert!((d - 200f64.sqrt() * 10.0).abs() < 1e-9);
-        let c = calc_mana_dam(100.0, 50.0, 970.0, 50.0, 2.0, true, true, 1.0, 1.0);
+        let c = calc_mana_dam(100.0, 50.0, 970.0, 50.0, 2.0, true, true, 1.0);
         assert!((c - d * 1.5).abs() < 1e-9);
     }
 

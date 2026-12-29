@@ -9,7 +9,7 @@ use crate::game_loop::grand_boss::find_spawned;
 use crate::model::components::combat::Casting;
 use crate::model::components::summons::SummonerRef;
 use crate::model::skill::Skill;
-use crate::model::skill::condition::{OpExistNpcCondition, SkillCondition};
+use crate::model::skill::condition::SkillCondition;
 use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::target::{AffectObject, AffectScope, OperateType, TargetType};
 use crate::model::stats::{Stat, StatModifierType};
@@ -327,44 +327,6 @@ fn walking_into_a_live_seal_gets_cursed() {
 // ---------------------------------------------------------------------------
 // The OpExistNpc gate
 // ---------------------------------------------------------------------------
-
-/// With a listed totem within 200 of the **caster**, the re-cast is refused;
-/// with the same totem 250 away it is allowed (Java sweeps around the caster,
-/// not the aimed point).
-#[test]
-fn op_exist_npc_gates_recasting_next_to_a_seal() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    register_totem_template(&mut world);
-    world.data.skill_data.insert_for_test(aura_skill());
-    let mut skill = symbol_skill();
-    skill.conditions = vec![SkillCondition::ExistNpc(OpExistNpcCondition {
-        npc_ids: vec![TOTEM_NPC],
-        range: 200,
-        is_around: false,
-    })];
-    learn_skill(&mut world, CASTER, &skill);
-
-    // A live listed totem 150 from the caster.
-    add_test_npc(&mut world, NPC_OID, TOTEM_NPC, "EffectPoint", 70, 150, 0, 0);
-    handle_request_magic_skill_use_ground(&mut world, CID, &ground_body(500, 0, 0, SYMBOL_SKILL));
-    assert!(
-        !world.objects.has_component::<Casting>(&CASTER),
-        "a listed seal within 200 of the caster refuses the cast"
-    );
-
-    // Move the existing totem out to 250: allowed.
-    world
-        .objects
-        .get_component_mut::<Position>(&NPC_OID)
-        .unwrap()
-        .x = 250;
-    handle_request_magic_skill_use_ground(&mut world, CID, &ground_body(500, 0, 0, SYMBOL_SKILL));
-    assert!(
-        world.objects.has_component::<Casting>(&CASTER),
-        "250 away is outside the 200 gate"
-    );
-}
 
 /// **A seal wears its caster's name.** Java's `SummonNpc` handler calls
 /// `effectPoint.setTitle(player.getName())`, which is the only way a bystander

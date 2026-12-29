@@ -75,29 +75,9 @@ pub(crate) fn is_pacified(world: &World, object_id: i32) -> bool {
     flags_of(world, object_id) & effect_flag::PASSIVE != 0
 }
 
-/// Java `Creature.isTargetable()`'s effect term — the bearer cannot be
-/// selected by anyone.
-pub(crate) fn is_untargetable(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::UNTARGETABLE != 0
-}
-
-/// Java `Creature.isTargetingDisabled()` — the caster-side twin: the *bearer*
-/// cannot select anything.
-pub(crate) fn is_targeting_disabled(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::TARGETING_DISABLED != 0
-}
-
-/// Java `Creature.isPhysicalAttackMuted()`, folded into `isAttackDisabled()`.
-/// **Not** the same as [`is_physical_muted`]: this refuses the auto-attack,
-/// that one refuses non-magic *skills*.
-pub(crate) fn is_physical_attack_muted(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::PSYCHICAL_ATTACK_MUTED != 0
-}
-
 /// `Creature.cannotEscape()`.
 pub(crate) fn cannot_escape(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & effect_flag::CANNOT_ESCAPE != 0
-        || crate::scripts::antharas::is_locked_in_nest(world, object_id)
+    crate::scripts::antharas::is_locked_in_nest(world, object_id)
 }
 
 /// Java `EffectList.getCurrentAbnormalVisualEffects()` — every visual effect
@@ -195,7 +175,7 @@ pub(crate) fn is_debuff_blocked(world: &World, object_id: i32) -> bool {
 /// Java `Creature.isControlBlocked()` — a feared creature is out of its
 /// player's control: it refuses clicks, skills, items and orders.
 pub(crate) fn is_control_blocked(world: &World, object_id: i32) -> bool {
-    flags_of(world, object_id) & (effect_flag::BLOCK_CONTROL | effect_flag::FEAR) != 0
+    flags_of(world, object_id) & effect_flag::FEAR != 0
 }
 
 /// Java `Creature.isHpBlocked()` — incoming HP damage is refused outright

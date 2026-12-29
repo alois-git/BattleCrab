@@ -33,15 +33,14 @@
 
 use crate::data::zone_data::ZoneKind;
 use crate::game_loop::abnormal::flags_of;
+use crate::game_loop::helpers;
 use crate::game_loop::space::position::maybe_position;
-use crate::game_loop::{clans, helpers};
 use crate::model::components;
 use crate::model::skill;
 
 use crate::model::Player;
 
 use crate::model::inventory::{Inventory, PaperdollSlot};
-use crate::model::skill::effect_flag::BLOCK_RESURRECTION;
 
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
@@ -180,10 +179,6 @@ pub(crate) fn passive_stat_gate(
                 && items.armor_type(inventory.paperdoll_item_id(PaperdollSlot::LHand))
                     == crate::data::item_data::kinds::ArmorType::Shield
         }
-        skill::condition::SkillCondition::EquipArmor { mask } => {
-            wears_armor_of(inventory, items, *mask)
-        }
-        skill::condition::SkillCondition::EquipSigil => holds_sigil(inventory, items),
         _ => true,
     })
 }
@@ -308,9 +303,6 @@ fn eval(
         skill::condition::SkillCondition::InsideSiegeZone => {
             ok(in_active_siege_zone(world, caster))
         }
-        skill::condition::SkillCondition::NotInUnderwater => ok(
-            !crate::game_loop::space::zones::has_zone_flag(world, caster, ZoneKind::Water),
-        ),
         skill::condition::SkillCondition::Mounted { kind } => {
             let want = match kind {
                 skill::MountKind::Strider => MOUNT_STRIDER,
@@ -320,16 +312,6 @@ fn eval(
         }
         skill::condition::SkillCondition::CheckSex { is_female } => {
             ok(helpers::player(world, caster).is_some_and(|p| p.is_female == *is_female))
-        }
-        skill::condition::SkillCondition::SocialClass { social_class } => {
-            ok(helpers::player(world, caster).is_some_and(|p| {
-                if p.clan_id == 0 {
-                    return false;
-                }
-                let leader = is_clan_leader(world, p);
-                // `-1` means leader-only; otherwise a leader passes anyway.
-                leader || (*social_class != -1 && p.pledge_type >= *social_class)
-            }))
         }
         skill::condition::SkillCondition::CheckLevel { min, max, affect } => {
             let subject = match affect {
@@ -343,66 +325,11 @@ fn eval(
                 .is_some_and(|lvl| lvl >= *min && lvl <= *max))
         }
         skill::condition::SkillCondition::CanSummon => ok(can_summon(world, caster)),
-        skill::condition::SkillCondition::CanSummonPet => can_summon_pet(world, caster),
-        // `caster.isPlayer() && !isSubClassActive()`.
-        skill::condition::SkillCondition::OpMainjob => {
-            ok(helpers::player(world, caster).is_some_and(|p| p.class_index == 0))
-        }
-        skill::condition::SkillCondition::OpPledge { level } => ok(helpers::player(world, caster)
-            .and_then(|p| world.clans.get(&p.clan_id))
-            .is_some_and(|c| c.level >= *level)),
-        skill::condition::SkillCondition::OpCheckResidence {
-            residence_ids,
-            is_within,
-        } => ok(check_residence(world, caster, residence_ids, *is_within)),
-        // Java adds `isAlikeDead` and checks `inObserverMode` twice; the
-        // duplicate is dropped, the rest is the summon gate minus teleporting.
-        skill::condition::SkillCondition::CanSummonCubic => {
-            ok(!helpers::is_dead(world, caster) && can_summon(world, caster))
-        }
         skill::condition::SkillCondition::CanSummonSiegeGolem => {
             can_summon_siege_golem(world, caster)
         }
         skill::condition::SkillCondition::BuildCamp => headquarters_may_be_built(world, caster),
         // ---- the narrow ones (PLAN_G34: the off-chronicle tail) -----------
-        skill::condition::SkillCondition::Constant { passes } => ok(*passes),
-        skill::condition::SkillCondition::CasterIsPlayer => ok(is_player(world, caster)),
-        skill::condition::SkillCondition::CheckAbnormal {
-            abnormal_type,
-            level,
-            has_abnormal,
-            affect,
-        } => {
-            // CASTER reads the caster; TARGET needs a creature target; BOTH
-            // falls out of Java's switch to `return false`.
-            let subject = match affect {
-                skill::AffectType::Caster => Some(caster),
-                skill::AffectType::Target => Some(target).filter(|t| *t != 0),
-                skill::AffectType::Both => None,
-            };
-            ok(subject.is_some_and(|oid| {
-                has_abnormal_at_least(world, oid, abnormal_type, *level) == *has_abnormal
-            }))
-        }
-        skill::condition::SkillCondition::CheckClass {
-            class_id,
-            affect,
-            is_within,
-        } => {
-            let is_class = |oid: i32| {
-                helpers::player(world, oid).map(|p| *is_within == (Some(p.class_id) == *class_id))
-            };
-            ok(match affect {
-                skill::AffectType::Caster => is_class(caster) == Some(true),
-                // `(target != null) && !target.isPlayer()` → the acting
-                // player's class: a summon's owner, in practice.
-                skill::AffectType::Target => {
-                    crate::game_loop::servitor::owner_of(world, target).and_then(is_class)
-                        == Some(true)
-                }
-                skill::AffectType::Both => false,
-            })
-        }
         skill::condition::SkillCondition::CheckClassList {
             class_ids,
             affect,
@@ -416,82 +343,6 @@ fn eval(
             ok(subject
                 .and_then(|oid| helpers::player(world, oid))
                 .is_some_and(|p| class_ids.contains(&p.class_id) == *is_within))
-        }
-        skill::condition::SkillCondition::CheckSkillList { skill_ids, affect } => {
-            let knows_any = |oid: i32| skill_ids.iter().any(|id| knows_skill(world, oid, *id));
-            ok(match affect {
-                skill::AffectType::Caster => knows_any(caster),
-                skill::AffectType::Target => {
-                    crate::game_loop::servitor::owner_of(world, target).is_some_and(knows_any)
-                }
-                skill::AffectType::Both => false,
-            })
-        }
-        skill::condition::SkillCondition::CheckCastRange { distance } => {
-            ok(far_enough_and_visible(world, caster, target, *distance))
-        }
-        skill::condition::SkillCondition::Blink { angle, range } => {
-            ok(can_blink(world, caster, *angle, *range))
-        }
-        skill::condition::SkillCondition::NotOlympiad => {
-            ok(is_player(world, caster) && !crate::game_loop::olympiad::in_match(world, caster))
-        }
-        skill::condition::SkillCondition::NotCursed => {
-            ok(helpers::player(world, caster).is_some_and(|p| p.cursed_weapon_equipped_id == 0))
-        }
-        skill::condition::SkillCondition::PkCount { affect } => {
-            let subject = match affect {
-                skill::AffectType::Caster => Some(caster),
-                skill::AffectType::Target => Some(target).filter(|t| *t != 0),
-                skill::AffectType::Both => None,
-            };
-            ok(subject
-                .and_then(|oid| helpers::player(world, oid))
-                .is_some_and(|p| p.pk_kills > 0))
-        }
-        skill::condition::SkillCondition::TargetMyPledge => {
-            let clan = clans::clan_of_or_zero(world, caster);
-            ok(is_player(world, target)
-                && clan != 0
-                && clan == clans::clan_of_or_zero(world, target))
-        }
-        skill::condition::SkillCondition::PeaceZone { inside } => {
-            ok(crate::game_loop::space::zones::in_zone(world, caster, ZoneKind::Peace) == *inside)
-        }
-        skill::condition::SkillCondition::EquipItem { item_ids, affect } => {
-            let wears = |oid: i32| wears_any(world, oid, item_ids);
-            let target_player = is_player(world, target);
-            ok(match affect {
-                skill::AffectType::Caster => wears(caster),
-                skill::AffectType::Target => target_player && wears(target),
-                skill::AffectType::Both => target_player && wears(target) && wears(caster),
-            })
-        }
-        // `(target == null) || !target.isPlayer() || storeType == NONE`.
-        skill::condition::SkillCondition::TargetNoPrivateStore => {
-            ok(helpers::player(world, target).is_none_or(|p| p.store_type == 0))
-        }
-        skill::condition::SkillCondition::HaveSummon => {
-            ok(crate::game_loop::servitor::servitor_of(world, caster).is_some())
-        }
-        skill::condition::SkillCondition::NeedSummonOrPet { npc_ids } => {
-            ok(crate::game_loop::servitor::pet_of(world, caster)
-                .into_iter()
-                .chain(crate::game_loop::servitor::servitor_of(world, caster))
-                .any(|oid| npc_ids.contains(&template_id_of(world, oid))))
-        }
-        // `caster.getSummonedNpcs()` — the NPCs a `SummonNpc` effect spawned
-        // for this caster, which carry a `SummonerRef` back to them.
-        skill::condition::SkillCondition::HaveSummonedNpc { npc_id } => {
-            ok(world.npcs_with_id(*npc_id).iter().any(|oid| {
-                world
-                    .objects
-                    .get_component::<components::summons::SummonerRef>(oid)
-                    .is_some_and(|s| s.0 == caster)
-            }))
-        }
-        skill::condition::SkillCondition::Subjob => {
-            ok(helpers::player(world, caster).is_some_and(|p| p.class_index != 0))
         }
         skill::condition::SkillCondition::AffectedBySkill {
             skill_id,
@@ -552,48 +403,11 @@ fn eval(
         // Enforced while the target resolves (`cast::target`, `NpcBody`), with
         // Java's per-corpse messages; nothing left to ask here.
         skill::condition::SkillCondition::Sweeper => Ok(()),
-        skill::condition::SkillCondition::CheckCrtEffect => {
-            ok(crate::game_loop::npc::npc_template(world, target).is_some_and(|t| t.ex_crt_effect))
-        }
-        // `castleSiege.isInProgress() && castle.getZone().isInsideZone(caster)`.
-        skill::condition::SkillCondition::InSiege { residence_ids } => ok(
-            crate::game_loop::combat::pvp::active_siege_castle(world, caster)
-                .is_some_and(|castle_id| residence_ids.contains(&castle_id)),
-        ),
-        skill::condition::SkillCondition::EquipArmor { mask } => ok(world
-            .objects
-            .get_component::<Inventory>(&caster)
-            .is_some_and(|inv| wears_armor_of(inv, &world.data.item_data, *mask))),
-        skill::condition::SkillCondition::EquipSigil => ok(world
-            .objects
-            .get_component::<Inventory>(&caster)
-            .is_some_and(|inv| holds_sigil(inv, &world.data.item_data))),
-        skill::condition::SkillCondition::EquippedCloakEnchant { amount } => ok(world
-            .objects
-            .get_component::<Inventory>(&caster)
-            .and_then(|inv| inv.paperdoll_item(PaperdollSlot::Cloak))
-            .is_some_and(|cloak| cloak.enchant_level >= *amount)),
-        skill::condition::SkillCondition::ChangeWeapon => ok(world
-            .objects
-            .get_component::<Inventory>(&caster)
-            .map(|inv| inv.paperdoll_item_id(PaperdollSlot::RHand))
-            .and_then(|id| world.data.item_data.get(id))
-            .is_some_and(|t| t.change_weapon_id != 0)),
-        // `getSummonPoints()` and `getMaxSummonPoints()` are both 0 here, so
-        // of Java's ladder what is left is: no servitor out (one servitor with
-        // zero points refuses), the usual summon gate, and a skill that costs
-        // no points.
-        skill::condition::SkillCondition::CanSummonMulti { summon_points } => {
-            ok(can_summon(world, caster)
-                && crate::game_loop::servitor::servitor_of(world, caster).is_none()
-                && *summon_points <= 0)
-        }
         skill::condition::SkillCondition::PossessHolything => {
             possess_holything(world, caster, skill, target)
         }
         skill::condition::SkillCondition::CallPc => call_pc(world, caster),
         // ---- target state --------------------------------------------------
-        skill::condition::SkillCondition::TargetPc => ok(is_player(world, target)),
         skill::condition::SkillCondition::TargetRace { race } => {
             ok(race_of(world, target) == Some(*race))
         }
@@ -607,37 +421,9 @@ fn eval(
                 Err(Refusal(Some(RefusalLine::Sm(sm_ids::INVALID_TARGET))))
             }
         }
-        skill::condition::SkillCondition::Unlock => {
-            ok(is_door(world, target) || is_chest(world, target))
-        }
         skill::condition::SkillCondition::Resurrection => resurrection(world, caster, target),
-        skill::condition::SkillCondition::SkillAcquire {
-            skill_id,
-            has_learned,
-        } => ok(knows_skill(world, target, *skill_id) == *has_learned),
-        // `OpSkill` — the *caster's* own book, and the level must match
-        // exactly. The negative form is "not at that level", not "absent", so
-        // an Ancient Book stays usable at every level below the one it grants.
-        skill::condition::SkillCondition::SkillKnown {
-            skill_id,
-            skill_level,
-            has_learned,
-        } => {
-            let at_level = world
-                .objects
-                .get_component::<components::skills::SkillBook>(&caster)
-                .and_then(|b| b.0.get(skill_id).copied())
-                == Some(*skill_level);
-            ok(at_level == *has_learned)
-        }
         // ---- residences ----------------------------------------------------
-        skill::condition::SkillCondition::Home { residence } => {
-            ok(owns_residence(world, caster, *residence))
-        }
         // ---- target identity -----------------------------------------------
-        skill::condition::SkillCondition::TargetDoor { door_ids } => {
-            ok(is_door(world, target) && door_ids.contains(&template_id_of(world, target)))
-        }
         // Java re-reads `caster.getTarget()` here for a player caster rather
         // than trusting the resolved target — for a `SELF` skill like Nectar
         // (2005) those are different objects, and it is the *selection* the
@@ -653,14 +439,6 @@ fn eval(
                     && npc_ids.contains(&template_id_of(world, t))
             }))
         }
-        skill::condition::SkillCondition::Companion { kind } => ok(match kind {
-            skill::condition::CompanionKind::Pet => is_pet(world, target),
-            // `caster.getServitor(target.getObjectId()) != null` — *my*
-            // servitor, not merely any summon.
-            skill::condition::CompanionKind::MySummon => {
-                super::super::servitor::servitor_of(world, caster) == Some(target)
-            }
-        }),
         // `OpAlignment` — `LAWFUL` is karma == 0, `CHAOTIC` above it. The
         // `TARGET` form requires an actual player; a monster fails it.
         skill::condition::SkillCondition::Alignment { affect, chaotic } => {
@@ -679,33 +457,7 @@ fn eval(
                 // conditions. Requiring both ends is the strict reading.
                 skill::AffectType::Both => test(caster) && is_player(world, target) && test(target),
             })
-        }
-        // ---- the pre-G34 hold-out -------------------------------------------
-        skill::condition::SkillCondition::ExistNpc(c) => {
-            let found = super::cast::op_exist_npc_around(world, caster, c);
-            ok(if found { c.is_around } else { !c.is_around })
-        }
-    }
-}
-
-/// `CastleManager.getCastleByOwner(clan)` / `ClanHallData.getClanHallByClan`
-/// / `FortManager.getFortByOwner` — [`SkillCondition::Home`]'s three arms.
-///
-/// Ownership only: Java's `OpHome` does **not** accept the siege-defender
-/// fallback that `getTeleToLocation` allows, so a defender who owns no castle
-/// is refused the blessed scroll even while standing on the ground it would
-/// have sent them to.
-fn owns_residence(world: &World, caster: i32, residence: skill::condition::ResidenceType) -> bool {
-    use crate::model::skill::condition::ResidenceType;
-    let Some(clan_id) = clans::clan_of(world, caster) else {
-        return false;
-    };
-    match residence {
-        ResidenceType::Castle => world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0),
-        ResidenceType::ClanHall => world.clan_halls.values().any(|h| h.owner_id == clan_id),
-        // No fortress system on this chronicle, so this can never pass — which
-        // is the same answer Java gives on a server with no forts registered.
-        ResidenceType::Fortress => false,
+        } // ---- the pre-G34 hold-out -------------------------------------------
     }
 }
 
@@ -729,13 +481,6 @@ fn is_npc(world: &World, object_id: i32) -> bool {
     world
         .objects
         .has_component::<crate::model::npc::Npc>(&object_id)
-}
-
-/// `WorldObject.isPet()` — a collar pet, as opposed to a summoner's servitor.
-fn is_pet(world: &World, object_id: i32) -> bool {
-    world
-        .objects
-        .has_component::<components::summons::PetOf>(&object_id)
 }
 
 // ---------------------------------------------------------------------------
@@ -891,19 +636,6 @@ fn is_door(world: &World, target: i32) -> bool {
             .has_component::<crate::model::door::Door>(&target)
 }
 
-fn is_chest(world: &World, target: i32) -> bool {
-    world
-        .objects
-        .get_component::<crate::model::npc::Npc>(&target)
-        .is_some_and(|npc| {
-            world
-                .data
-                .npc_data
-                .get(npc.npc_id)
-                .is_some_and(|t| t.type_name == "Chest")
-        })
-}
-
 /// Java `Creature.getKnownSkill(id)`'s level: the template's skill list for an
 /// NPC, the skill book (or a transient option grant) for a player.
 fn known_skill_level(world: &World, target: i32, skill_id: i32) -> Option<i32> {
@@ -915,25 +647,6 @@ fn known_skill_level(world: &World, target: i32, skill_id: i32) -> Option<i32> {
             .map(|&(_, level)| level);
     }
     crate::game_loop::skills::cast::known_skill_level(world, target, skill_id)
-}
-
-fn knows_skill(world: &World, target: i32, skill_id: i32) -> bool {
-    // `Creature.getSkillLevel(id) > 0` — an NPC's skills are its template's.
-    if let Some(t) = crate::game_loop::npc::npc_template(world, target) {
-        return t.skill_list.iter().any(|&(id, _)| id == skill_id);
-    }
-    world
-        .objects
-        .get_component::<components::skills::SkillBook>(&target)
-        .is_some_and(|b| b.0.contains_key(&skill_id))
-}
-
-fn is_clan_leader(world: &World, p: &Player) -> bool {
-    p.clan_id != 0
-        && world
-            .clans
-            .get(&p.clan_id)
-            .is_some_and(|c| c.leader_id == p.object_id)
 }
 
 /// `CanSummonSkillCondition` minus the airship leg (no airships on this dist).
@@ -1040,70 +753,6 @@ fn in_active_siege_zone(world: &World, caster: i32) -> bool {
         return crate::game_loop::space::zones::has_zone_flag(world, caster, ZoneKind::Siege);
     }
     crate::game_loop::combat::pvp::active_siege_field(world, caster).is_some()
-}
-
-/// `EffectList.hasAbnormalType(type, i -> i.getSkill().getAbnormalLevel() >= level)`.
-fn has_abnormal_at_least(world: &World, oid: i32, abnormal_type: &str, level: i32) -> bool {
-    world
-        .objects
-        .get_component::<components::skills::Buffs>(&oid)
-        .is_some_and(|b| {
-            b.0.iter()
-                .any(|e| e.abnormal_type == abnormal_type && e.abnormal_level >= level)
-        })
-}
-
-/// `OpCheckCastRange`: `(target != null) && (calculateDistance3D(target) >=
-/// distance) && GeoEngine.canSeeTarget(caster, target)`.
-fn far_enough_and_visible(world: &World, caster: i32, target: i32, distance: i32) -> bool {
-    let (Some(from), Some(to)) = (maybe_position(world, caster), maybe_position(world, target))
-    else {
-        return false;
-    };
-    crate::geo::distance::dist3d_xyz(from.x, from.y, from.z, to.x, to.y, to.z) >= distance as f64
-        && world
-            .geo
-            .can_see_target(from.x, from.y, from.z, to.x, to.y, to.z)
-}
-
-/// `OpBlink`: the landing spot — `range` units from the caster at
-/// `π + heading + angle` — is reachable in a straight line.
-fn can_blink(world: &World, caster: i32, angle: i32, range: i32) -> bool {
-    let Some(pos) = maybe_position(world, caster) else {
-        return false;
-    };
-    let heading = super::affect::heading_to_degree(pos.heading).to_radians();
-    let turn = std::f64::consts::PI + heading + (angle as f64).to_radians();
-    let x = pos.x + (turn.cos() * range as f64) as i32;
-    let y = pos.y + (turn.sin() * range as f64) as i32;
-    world
-        .geo
-        .can_move_to_target(pos.x, pos.y, pos.z, x, y, pos.z)
-}
-
-/// `Inventory.isItemEquipped(id)` for any of `item_ids`.
-fn wears_any(world: &World, oid: i32, item_ids: &[i32]) -> bool {
-    world
-        .objects
-        .get_component::<Inventory>(&oid)
-        .is_some_and(|inv| {
-            inv.equipped_items()
-                .iter()
-                .any(|i| item_ids.contains(&i.item_id))
-        })
-}
-
-/// `EquipArmor`: CT_0 has no such skill condition (no CT_0 skill declares
-/// one); the armour test is CT_0's `ConditionUsingItemType`, shared with the
-/// passive `<armorType>` gates.
-fn wears_armor_of(inv: &Inventory, items: &crate::data::item_data::ItemData, mask: u8) -> bool {
-    crate::model::equip_conditions::armor_condition_passes(mask, inv, items)
-}
-
-/// `caster.getSecondaryWeaponItem().getItemType() == ArmorType.SIGIL`.
-fn holds_sigil(inv: &Inventory, items: &crate::data::item_data::ItemData) -> bool {
-    let lhand = inv.paperdoll_item_id(PaperdollSlot::LHand);
-    lhand != 0 && items.armor_type(lhand) == crate::data::item_data::kinds::ArmorType::Sigil
 }
 
 /// Java's Z tolerance between the engraver and the artifact.
@@ -1260,82 +909,10 @@ fn resurrection(world: &World, caster: i32, target: i32) -> Result<(), Refusal> 
         // the player leg refuses silently — so both refuse silently.
         return Err(Refusal(None));
     }
-    if flags_of(world, target) & BLOCK_RESURRECTION != 0 {
-        return Err(Refusal(Some(RefusalLine::Sm(sm_ids::REJECT_RESURRECTION))));
-    }
     if helpers::player(world, request_holder).is_some_and(|p| p.revive_request.is_some()) {
         return Err(Refusal(Some(RefusalLine::Sm(
             sm_ids::RESURRECTION_HAS_ALREADY_BEEN_PROPOSED,
         ))));
     }
     Ok(())
-}
-
-/// `CanSummonPetSkillCondition` — the collar gate, which is **not**
-/// `CanSummon`'s servitor chain: the first three refusals each send their own
-/// line, the rest are silent.
-///
-/// Two legs of Java's chain cannot be reached here and are dropped rather than
-/// faked: `RESTORE_PET_ON_RECONNECT` (whose `CharSummonTable` re-summon this
-/// port does at login instead of holding a pending row) and `isInAirShip`.
-/// Spawn/teleport protection is Java's first guard and is kept.
-fn can_summon_pet(world: &World, caster: i32) -> Result<(), Refusal> {
-    let Some(p) = helpers::player(world, caster) else {
-        return Err(Refusal(None));
-    };
-    if p.teleporting {
-        return Err(Refusal(None));
-    }
-    if crate::game_loop::servitor::pet_of(world, caster).is_some() {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_MAY_NOT_USE_MULTIPLE_PETS_OR_SERVITORS_AT_THE_SAME_TIME,
-        ))));
-    }
-    if world
-        .objects
-        .has_component::<components::commerce::Trade>(&caster)
-        || world
-            .objects
-            .has_component::<components::commerce::PrivateStore>(&caster)
-    {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_SUMMON_DURING_A_TRADE_OR_WHILE_USING_THE_PRIVATE_SHOPS,
-        ))));
-    }
-    if crate::game_loop::combat::has_attack_stance(world, caster) {
-        return Err(Refusal(Some(RefusalLine::Sm(
-            sm_ids::YOU_CANNOT_SUMMON_DURING_COMBAT,
-        ))));
-    }
-    // The silent tail: mounted, observing, teleporting (already checked).
-    if p.is_mounted()
-        || world
-            .objects
-            .has_component::<components::player::OlympiadObserver>(&caster)
-    {
-        return Err(Refusal(None));
-    }
-    Ok(())
-}
-
-/// `OpCheckResidenceSkillCondition` — the caster's clan must (or must not) own
-/// one of these clan halls. A clanless caster, or one whose clan owns no hall,
-/// is refused either way: Java returns `false` before it ever looks at
-/// `isWithin`.
-fn check_residence(world: &World, caster: i32, residence_ids: &[i32], is_within: bool) -> bool {
-    let Some(clan_id) = helpers::player(world, caster)
-        .map(|p| p.clan_id)
-        .filter(|id| *id != 0)
-    else {
-        return false;
-    };
-    let Some(hall_id) = world
-        .clan_halls
-        .values()
-        .find(|h| h.owner_id == clan_id)
-        .map(|h| h.id)
-    else {
-        return false;
-    };
-    is_within == residence_ids.contains(&hall_id)
 }

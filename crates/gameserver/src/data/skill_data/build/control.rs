@@ -1,84 +1,21 @@
 //! The action-gating abnormals: block/mute/root/fear/confuse, fake death,
 //! silent move and transformation.
 
-use super::super::{FEAR_TICKS, value_at};
+use super::super::FEAR_TICKS;
 use super::effect::Cx;
 use crate::model::skill;
-use crate::model::stats::Stat;
 
 pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
-    let &Cx {
-        xml_name,
-        params,
-        mode,
-        groups,
-        armor_condition,
-        weapon_condition,
-        values,
-        level,
-        modifier_mode,
-        hp_percent,
-    } = cx;
-    let _ = (
-        mode,
-        groups,
-        armor_condition,
-        weapon_condition,
-        values,
-        modifier_mode,
-        hp_percent,
-    );
+    let &Cx { xml_name, .. } = cx;
     let param = |key: &str| cx.param(key);
-    let _stat_mod = |stat: Stat, amount: f64| cx.stat_mod(stat, amount);
 
     Some(match xml_name.as_str() {
-        // Stun / sleep / paralyze (540 uses) and Root (79): no stat
-        // modifier at all — the whole mechanic is the abnormal-state
-        // flag they contribute (`Skill::effect_flags`).
-        // The four bot-report punishment effects (skills
-        // 6038/6039/6040/6055/6056). Each is a pure state
-        // effect: the work happens on the buff's start and
-        // exit, not at parse time.
-        "BlockChat" => vec![skill::effects::SkillEffect::BlockChat],
-        "BlockParty" => vec![skill::effects::SkillEffect::BlockParty],
-        "BlockAction" => {
-            // `<blockedActions>-2</blockedActions>` — Java
-            // splits on ',' and parses each as an int.
-            let blocked_actions = value_at(params, "blockedActions", level)
-                .map(|v| {
-                    v.split(',')
-                        .filter_map(|a| a.trim().parse::<i32>().ok())
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            vec![skill::effects::SkillEffect::BlockAction { blocked_actions }]
-        }
-        "BlockActions" => {
-            // Java: a non-empty `allowedSkills` whitelist makes this
-            // CONDITIONAL_BLOCK_ACTIONS instead. Both gate the same
-            // way in `hasBlockActions()`.
-            let conditional =
-                value_at(params, "allowedSkills", level).is_some_and(|v| !v.trim().is_empty());
-            vec![skill::effects::SkillEffect::BlockActions { conditional }]
-        }
         "Root" => vec![skill::effects::SkillEffect::Root],
         // The rest of the state-flag CC family (Seal of Silence,
         // Shield Slam, Mystic Immunity, Horror): no parameters, the
         // mechanic is entirely the flag.
         "Mute" => vec![skill::effects::SkillEffect::Mute],
         "PhysicalMute" => vec![skill::effects::SkillEffect::PhysicalMute],
-        "PhysicalAttackMute" => {
-            vec![skill::effects::SkillEffect::PhysicalAttackMute]
-        }
-        "DebuffBlock" => vec![skill::effects::SkillEffect::DebuffBlock],
-        "BuffBlock" => vec![skill::effects::SkillEffect::BuffBlock],
-        "Untargetable" => vec![skill::effects::SkillEffect::Untargetable],
-        "DisableTargeting" => vec![skill::effects::SkillEffect::DisableTargeting],
-        "BlockResurrection" => vec![skill::effects::SkillEffect::BlockResurrection],
-        "BlockEscape" => vec![skill::effects::SkillEffect::BlockEscape],
-        "AbnormalShield" => vec![skill::effects::SkillEffect::AbnormalShield],
-        "BlockControl" => vec![skill::effects::SkillEffect::BlockControl],
-        "BlockMove" => vec![skill::effects::SkillEffect::BlockMove],
         // Fear (65/405/450/1092/1169/1272/1381/1400): forced flight.
         // The element has no parameters.
         "Fear" => vec![skill::effects::SkillEffect::Fear { ticks: FEAR_TICKS }],
@@ -101,50 +38,9 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             ticks: cx.int_param("ticks", 0),
         }],
         "SilentMove" => vec![skill::effects::SkillEffect::SilentMove],
-        // `KnockBack.java`. `type` defaults by `knockDown`; the packet's
-        // `speed`/`delay`/`animationSpeed` tail does not exist on Interlude
-        // (see `server_packets::fly_to_location`), so those are not read.
-        "KnockBack" => {
-            use crate::enums::FlyType;
-            let knock_down = value_at(params, "knockDown", level)
-                .is_some_and(|v| v.eq_ignore_ascii_case("true"));
-            vec![skill::effects::SkillEffect::KnockBack {
-                distance: cx.int_param("distance", 50),
-                knock_down,
-                fly_type: value_at(params, "type", level)
-                    .and_then(FlyType::from_name)
-                    .unwrap_or(if knock_down {
-                        FlyType::PushDownHorizontal
-                    } else {
-                        FlyType::PushHorizontal
-                    }),
-            }]
-        }
-        // `Blink.java` — `angle`/`range` are its `flyCourse`/`flyRadius`.
-        "Blink" => vec![skill::effects::SkillEffect::Blink {
-            angle: cx.int_param("angle", 0),
-            range: cx.int_param("range", 0),
-            fly_type: value_at(params, "flyType", level)
-                .and_then(crate::enums::FlyType::from_name)
-                .unwrap_or(crate::enums::FlyType::Dummy),
-        }],
         "Bluff" => vec![skill::effects::SkillEffect::Bluff {
             chance: param("chance").unwrap_or(100.0) as i32,
         }],
-        // Prophecy family / Heroic Miracle: block a set of abnormal
-        // types from landing while this buff is up.
-        "BlockAbnormalSlot" => {
-            let slots: Vec<String> = value_at(params, "slot", level)
-                .unwrap_or("")
-                .split(';')
-                .map(|t| t.trim().to_string())
-                .filter(|t| !t.is_empty())
-                .collect();
-            if slots.is_empty() {
-                return Some(Vec::new());
-            }
-            vec![skill::effects::SkillEffect::BlockAbnormalSlot { slots }]
-        }
         _ => return None,
     })
 }

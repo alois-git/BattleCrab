@@ -965,7 +965,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
             admin_event_menu(world, client_id)
         }
         "admin_bbs" => admin_bbs(world, client_id, object_id),
-        "admin_viewblockedeffects" => admin_viewblockedeffects(world, client_id, object_id),
 
         "admin_unban_menu" => admin_unban_menu(world, client_id, &args),
         "admin_force_peti" => {

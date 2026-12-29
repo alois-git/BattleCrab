@@ -28,11 +28,6 @@ pub const PHYSICAL_MUTED: u32 = 1 << 3;
 /// `DEBUFF_BLOCK` — incoming debuffs fail outright (Mystic Immunity 1411,
 /// Celestial Shield 1418).
 pub const DEBUFF_BLOCK: u32 = 1 << 4;
-/// `BLOCK_CONTROL` — Java's "out of control" state (Horror 65, Curse Fear
-/// 1169, Turn Undead 1400). The only ported consumer is the item-use gate
-/// (`UseItem`'s `isControlBlocked()`); Java's broader summon/mob-control
-/// meaning needs G29.
-pub const BLOCK_CONTROL: u32 = 1 << 5;
 /// `NOBLESS_BLESSING` (Java's spelling) — Noblesse Blessing (1323): on
 /// death the creature keeps every other buff and loses only the blessing
 /// itself (`Playable.doDie`). Java's sibling [`RESURRECTION_SPECIAL`] has
@@ -94,71 +89,21 @@ pub const CONFUSED: u32 = 1 << 12;
 /// This is the `_isImmobilized` term `game_loop::abnormal`'s module docs
 /// listed as having "no ported source".
 pub const IMMOBILIZED: u32 = 1 << 13;
-/// `BLOCK_RESURRECTION` — Java `Creature.isResurrectionBlocked()`, read by
-/// `Player.reviveRequest`.
-///
-/// Four skills carry `BlockResurrection`, and one of them **is** reachable:
-/// *No Clan Resurrection* (19114) sits in `pledgeSkillTree.xml` at clan
-/// level 3, and `clans::skills::apply_clan_skills_to_member` hands a clan's
-/// learned pledge skills to its members — so the flag has a live source and
-/// the gate in `death::resurrect` really does fire. (The other three —
-/// Gravity Exile 1997, Obey 5919, Torumba's Constraint 6407 — are NPC-only.)
-pub const BLOCK_RESURRECTION: u32 = 1 << 14;
-/// `CANNOT_ESCAPE` — Java `Creature.cannotEscape()`, read by the
-/// `OpCanEscape` skill condition (161 skills, 2 learnable: the two
-/// `/unstuck` escapes) and by the escape effects themselves.
-///
-/// Sourced by the `BlockEscape` effect — *No Clan Return* (19113), a
-/// `pledgeSkillTree.xml` skill at clan level 3 — which **is** ported
-/// ([`super::effects::SkillEffect::BlockEscape`] raises this flag), so both halves are live.
-pub const CANNOT_ESCAPE: u32 = 1 << 15;
 /// `BUFF_BLOCK` — incoming **buffs** are refused; debuffs still land. Java
 /// `EffectList.add`: `if (isBuffBlocked() && !skill.isBad()) return;`, the
 /// exact mirror of [`DEBUFF_BLOCK`]. Source: `BuffBlock` (Dance of Medusa
 /// 367, plus 7 NPC skills).
 pub const BUFF_BLOCK: u32 = 1 << 16;
-/// `PHYSICAL_SHIELD_ANGLE_ALL` — the shield covers all 360°, not the usual
-/// 120° frontal arc, so a back attack can be blocked too. Java
-/// `Formulas.calcShldUse`: `degreeside = isAffected(…) ? 360 : 120`.
-/// Source: `PhysicalShieldAngleAll` (Aegis 316, Aegis Stance 318).
-pub const PHYSICAL_SHIELD_ANGLE_ALL: u32 = 1 << 17;
 /// `PASSIVE` — an aggressive monster stops being aggressive. Java
 /// `Monster.isAggressive()`: `getTemplate().isAggressive() &&
 /// !isAffected(EffectFlag.PASSIVE)`. Source: the `Passive` effect (Veil
 /// 106, Requiem 1049) — the "pacify the mob" utility line.
 pub const PASSIVE: u32 = 1 << 18;
-/// `UNTARGETABLE` — the bearer cannot be selected at all
-/// (`Creature.isTargetable()`). Source: `Untargetable` (2 items).
-pub const UNTARGETABLE: u32 = 1 << 19;
-/// `TARGETING_DISABLED` — the *bearer* cannot select anything, the
-/// caster-side twin of [`UNTARGETABLE`] (`Creature.isTargetingDisabled()`,
-/// read by `Action`/`AttackRequest`). Source: `DisableTargeting` (1 NPC).
-pub const TARGETING_DISABLED: u32 = 1 << 20;
-/// `PSYCHICAL_ATTACK_MUTED` (Java's spelling) — no **auto-attacking**,
-/// distinct from [`PHYSICAL_MUTED`], which refuses non-magic *skills*.
-/// Java folds it into `Creature.isAttackDisabled()` alongside
-/// `hasBlockActions()`. Source: `PhysicalAttackMute` (1 pet skill).
-pub const PSYCHICAL_ATTACK_MUTED: u32 = 1 << 21;
-/// `ABNORMAL_SHIELD` — **dead in Java**. The `AbnormalShield` handler
-/// returns both this flag and `EffectType.ABNORMAL_SHIELD`, and *nothing in
-/// the entire tree reads either* (grepped `java/` and
-/// `dist/game/data/scripts/`). Its 2 item sources are therefore inert on
-/// Java too. Defined here for completeness with no consumer — the same
-/// shape as [`FEAR`] and [`CONFUSED`], and the reason to grep for readers
-/// before porting a gate rather than after.
-pub const ABNORMAL_SHIELD: u32 = 1 << 22;
 /// `RESURRECTION_SPECIAL` — Java `Playable.isResurrectSpecialAffected()`,
 /// read in exactly one place, `Playable.doDie`: the holder stops *only*
 /// this effect and keeps every other buff through death, the same deal
 /// `NOBLESS_BLESSING` gets. Losing it is what fires the revive proposal.
 pub const RESURRECTION_SPECIAL: u32 = 1 << 24;
-/// `CHAT_BLOCK` — Java `EffectFlag.CHAT_BLOCK`, set by the `BlockChat`
-/// effect (bot-report punishment skill 6038). Read in exactly one place,
-/// `Say2`: a chat-banned player under *this* flag is told they were
-/// reported as an illegal-program user, instead of getting the ordinary
-/// prohibition notice. The block itself comes from the CHAT_BAN punishment
-/// the effect starts, not from the flag.
-pub const CHAT_BLOCK: u32 = 1 << 25;
 /// The fake death worked: monsters take the player for a corpse. A failed one
 /// loses this flag when it lands.
 pub const FOOLS_MONSTERS: u32 = 1 << 26;

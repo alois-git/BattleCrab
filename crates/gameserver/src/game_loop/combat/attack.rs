@@ -48,22 +48,15 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     if attacker.dead || target.dead {
         return;
     }
-    // `doAutoAttack`: `if (isAttackDisabled() && !isSummon()) return;` —
-    // `isDisabled()` is a stun/sleep/paralyze (`hasBlockActions()`) or the
-    // physical-attack mute. `AttackRequest` already refuses a *new* attack;
-    // this stops a loop that was running when the stun landed from swinging
-    // straight through it. The intent stays, so the loop resumes when the
-    // stun ends, as Java's ATTACK intention does.
+    // A stunned, sleeping or paralyzed attacker misses this swing. The intent stays, so the
+    // attack goes on when the effect ends.
     let is_summon = world
         .objects
         .has_component::<crate::model::components::summons::ServitorOf>(&attacker_oid)
         || world
             .objects
             .has_component::<crate::model::components::summons::PetOf>(&attacker_oid);
-    if !is_summon
-        && (crate::game_loop::abnormal::is_blocked_from_actions(world, attacker_oid)
-            || crate::game_loop::abnormal::is_physical_attack_muted(world, attacker_oid))
-    {
+    if !is_summon && crate::game_loop::abnormal::is_blocked_from_actions(world, attacker_oid) {
         return;
     }
 
@@ -445,14 +438,8 @@ fn generate_hit(
         false,
         formulas::physical::ShieldAttack::AutoAttack { bow, crit },
     );
-    let mut damage = super::normal_hit_damage(
-        world,
-        attacker_oid,
-        target_oid,
-        shield,
-        crit,
-        has_soulshot,
-    );
+    let mut damage =
+        super::normal_hit_damage(world, attacker_oid, target_oid, shield, crit, has_soulshot);
     let breaks_gates = matches!(weapon_type, Some(WeaponType::Blunt | WeaponType::Pole));
     if breaks_gates && is_door(world, target_oid) {
         damage *= GATE_BREAKER_DAMAGE_FACTOR;
@@ -623,8 +610,8 @@ pub(crate) fn handle_attack_hit(
     }
 
     // An arrow misses a target that went behind something since the shot.
-    let is_ranged = super::ranged::equipped_weapon_type(world, attacker)
-        .is_some_and(super::ranged::is_ranged);
+    let is_ranged =
+        super::ranged::equipped_weapon_type(world, attacker).is_some_and(super::ranged::is_ranged);
     let is_hidden = is_ranged && !can_see(world, attacker, target);
     if miss || is_hidden {
         // CT_0 `Player.sendDamageMessage(miss)` — `YOU_HAVE_MISSED` to the
@@ -685,13 +672,7 @@ pub(crate) fn handle_attack_hit(
     // along (`skill_magic = None` — there is no skill).
     apply_attack_damage(world, attacker, target, damage as f64, false, None);
 
-    // Java `OnCreatureDamageDealt` — the event `TriggerSkillByAttack` listens
-    // on. Fired after the damage lands, and only for a *normal* attack (this
-    // is the autoattack path; `allowSkillAttack` defaults to false, so skill
-    // hits would be rejected anyway).
-    crate::game_loop::skills::effects::fire_attack_triggers(world, attacker, target, damage, crit);
-    // The augment-option procs ride the same event (Java runs both loops in
-    // `onHitTarget`): `ATTACK` on a normal hit, `CRITICAL` on a crit.
+    // The skills that an augmentation casts on a normal or a critical hit.
     crate::game_loop::skills::effects::fire_option_attack_triggers(world, attacker, target, crit);
     if crit {
         crate::game_loop::items::item_skills::cast_weapon_skill_on_critical(

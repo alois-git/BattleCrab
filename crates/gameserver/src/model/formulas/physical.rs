@@ -75,18 +75,9 @@ pub fn skill_crit_rate(base_crit_rate: f64, str_bonus: f64) -> f64 {
     base_crit_rate * 10.0 * str_bonus
 }
 
-/// `Formulas.calcCrit`'s roll:
-///
-/// ```java
-/// return (target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE, rate)
-///     + target.getStat().getValue(Stat.DEFENCE_CRITICAL_RATE_ADD, 0)) > Rnd.get(1000);
-/// ```
-///
-/// No clamp and no level term (both Classic):
-/// the defender's multiplier scales the attacker's rate and the `_ADD` stat
-/// shifts it.
-pub fn calc_crit(rate: f64, defence_mul: f64, defence_add: f64, roll_1000: i32) -> bool {
-    (defence_mul * rate) + defence_add > roll_1000 as f64
+/// Whether a hit is critical: `rate` is out of 1000.
+pub fn calc_crit(rate: f64, roll_1000: i32) -> bool {
+    rate > roll_1000 as f64
 }
 
 /// `Creature.getRandomDamageMultiplier`: `1 + Rnd.get(-r, r)/100` — the
@@ -177,27 +168,19 @@ pub fn outside_shield_arc(
     crate::model::movement::angle_between_degrees(bearing_degrees, facing_degrees) > half_width
 }
 
-/// The critical-damage stats one attacker/target pair carries:
-/// `getValue(CRITICAL_DAMAGE, 1)`, the attacker's positional
-/// `CRITICAL_DAMAGE` multiplier, the target's
-/// `getValue(DEFENCE_CRITICAL_DAMAGE, 1)`, and the two flat adds.
-/// [`Self::default`] is the stat-free identity.
+/// What changes the damage of the attacker's critical hits. The default changes nothing.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CritDamage {
     pub crit_dmg: f64,
     pub position_mul: f64,
-    pub defence_crit_dmg: f64,
     pub crit_dmg_add: f64,
-    pub defence_crit_dmg_add: f64,
 }
 impl Default for CritDamage {
     fn default() -> Self {
         Self {
             crit_dmg: 1.0,
             position_mul: 1.0,
-            defence_crit_dmg: 1.0,
             crit_dmg_add: 0.0,
-            defence_crit_dmg_add: 0.0,
         }
     }
 }
@@ -234,13 +217,11 @@ pub fn calc_normal_hit_damage(hit: &NormalHit) -> f64 {
         Position::Back => 0.2,
     };
     let mut attack = base;
-    let mut flat_damage = 0.0;
     if hit.crit {
         let cd = &hit.cd;
-        attack = base * 2.0 * cd.crit_dmg * cd.position_mul * cd.defence_crit_dmg + cd.crit_dmg_add;
-        flat_damage = cd.defence_crit_dmg_add;
+        attack = base * 2.0 * cd.crit_dmg * cd.position_mul + cd.crit_dmg_add;
     }
-    let damage = (attack + base * position_bonus) * 70.0 / hit.defence.max(1.0) + flat_damage;
+    let damage = (attack + base * position_bonus) * 70.0 / hit.defence.max(1.0);
     if damage < 0.0 { 0.0 } else { damage.max(1.0) }
 }
 
@@ -287,13 +268,10 @@ mod tests {
     #[test]
     fn crit_roll_is_per_mille_and_unclamped() {
         let rate = 44.0;
-        assert!(calc_crit(rate, 1.0, 0.0, 43));
-        assert!(!calc_crit(rate, 1.0, 0.0, 44));
-        // The defender's multiplier scales the rate, the add shifts it.
-        assert!(!calc_crit(rate, 0.5, 0.0, 22));
-        assert!(calc_crit(rate, 1.0, 10.0, 53));
+        assert!(calc_crit(rate, 43));
+        assert!(!calc_crit(rate, 44));
         // No 3 % floor: a zero rate never crits.
-        assert!(!calc_crit(0.0, 1.0, 0.0, 0));
+        assert!(!calc_crit(0.0, 0));
         // Skill rate: baseCritRate 15 × 10 × STR bonus 1.2 = 180‰.
         assert!((skill_crit_rate(15.0, 1.2) - 180.0).abs() < 1e-9);
     }

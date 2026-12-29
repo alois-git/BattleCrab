@@ -31,48 +31,6 @@ fn update_user_info(world: &World, object_id: i32) {
     super::player_info::send_user_info(world, object_id);
 }
 
-/// Port of `handlers/effecthandlers/GiveRecommendation.instant` — grant the
-/// effected player up to `amount` recommendations received (`rec_have`, capped
-/// at 255). When the target is already maxed, the effector is told "Nothing
-/// happened."
-pub(crate) fn apply_give_recommendation(
-    world: &mut World,
-    effector_oid: i32,
-    effected_oid: i32,
-    amount: i32,
-) {
-    // Java: only players receive recommendations.
-    let Some(rec_have) = world
-        .objects
-        .get_component::<Player>(&effected_oid)
-        .map(|p| p.rec_have)
-    else {
-        return;
-    };
-    let recommendations_given = if rec_have + amount >= 255 {
-        255 - rec_have
-    } else {
-        amount
-    };
-    if recommendations_given > 0 {
-        if let Some(p) = world.objects.get_component_mut::<Player>(&effected_oid) {
-            p.rec_have = clamp_reco(p.rec_have + recommendations_given);
-        }
-        crate::game_loop::helpers::send_message_to_player(
-            world,
-            effected_oid,
-            &format!("You obtained {recommendations_given} Recommendation(s)."),
-        );
-        update_user_info(world, effected_oid);
-    } else if world
-        .objects
-        .get_component::<Player>(&effector_oid)
-        .is_some()
-    {
-        send_sm(world, effector_oid, sm_ids::NOTHING_HAPPENED, &[]);
-    }
-}
-
 /// CT_0 `Recommendations.restart`: a new recommendation day. Clears the
 /// list (and its rows unless `AltRecommend`), gives the day's
 /// recommendations by level and takes some received ones away, then stamps

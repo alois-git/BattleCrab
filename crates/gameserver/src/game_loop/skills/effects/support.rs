@@ -388,22 +388,6 @@ pub(crate) fn change_appearance(
     crate::game_loop::character::player_info::broadcast_user_info(world, target_oid);
 }
 
-/// `SendSystemMessageToClan.instant` — `clan.broadcastToOnlineMembers(msg)`.
-/// A clanless caster is a no-op, as in Java.
-pub(crate) fn send_system_message_to_clan(world: &mut World, target_oid: i32, message_id: i16) {
-    let clan_id = world
-        .objects
-        .get_component::<crate::model::Player>(&target_oid)
-        .map(|p| p.clan_id)
-        .filter(|id| *id != 0);
-    let Some(clan_id) = clan_id else {
-        return;
-    };
-    for member in crate::game_loop::clans::online_members(world, clan_id) {
-        helpers::send_sm_bare_to_player(world, member, message_id);
-    }
-}
-
 /// `Creature.getRandomDamageMultiplier()` — `1 + Rnd.get(-random, random)/100`
 /// over the caster's own `RANDOM_DAMAGE`.
 ///

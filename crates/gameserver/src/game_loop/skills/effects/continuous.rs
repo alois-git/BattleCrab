@@ -3,29 +3,27 @@ use super::apply_buff_to_npc;
 use super::apply_mute_interrupt;
 use super::apply_root_interrupt;
 use super::attribute_mod;
-use super::buffs_snapshot;
 use super::calc_general_trait_bonus;
 use super::calc_skill_mastery;
 use super::creature_level;
 use super::creature_name;
-use super::expire_buffs_where;
 use super::fear_can_start;
 use super::hidden_buffs;
-use super::ticks::end_buff;
 use super::merge_attack_traits;
 use super::merge_defence_traits;
 use super::merge_skill_rates;
 use super::recompute_max_vitals;
 use super::schedule_dam_over_time;
+use super::ticks::end_buff;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::game_loop::{helpers, skills};
 
-use crate::model::components::skills::Buffs;
-use crate::model::components::stats::StatModifiers;
 use crate::model::Player;
 use crate::model::ShotType;
+use crate::model::components::skills::Buffs;
+use crate::model::components::stats::StatModifiers;
 use crate::model::formulas;
 use crate::model::skill::Skill;
 use crate::model::skill::abnormal::abnormal_type_client_id;
@@ -109,23 +107,11 @@ pub(crate) fn apply_continuous_effects(
                 | SkillEffect::ChameleonRest { .. }
                 | SkillEffect::Fear { .. }
                 | SkillEffect::FakeDeath { .. }
-                | SkillEffect::CallSkillOnActionTime { .. }
         )
     });
-    // Blessing of Protection, DefenceTrait (Mental Shield / Resist Shock) and
-    // VampiricAttack (Vampiric Rage) likewise carry no `StatModifier` and must
-    // still land as a timed buff (their abnormal + duration). That is a
-    // statement about the *shape* of their effects, not about coverage: two of
-    // the three are fully modelled — `DefenceTrait` merges into
-    // `DefenceTraits` further down this function, and `VampiricAttack` pumps
-    // `AbsorbDamagePercent`/`VampiricSum`, which `combat::damage`'s
-    // `absorb_damage_to_hp` reads. They just do it outside the buff's stat map.
-    // Stun/sleep/paralyze/root carry no stat modifier either — their whole
-    // mechanic is the abnormal flag — so they must survive this guard too.
-    // State-only effects carry no stat modifier: the CC flags, and
-    // `BlockAbnormalSlot`'s blocked-type set. Both must survive the
-    // empty-effects guard or the buff is dropped whole and never lands.
-    let has_state_flag = skill.effect_flags() != 0 || !skill.blocked_abnormals().is_empty();
+    // Some effects change no stat and work only through the flag or the state that their buff
+    // carries. Their buffs must land too.
+    let has_state_flag = skill.effect_flags() != 0;
     let has_iconless_buff = skill.effects.iter().any(|e| {
         matches!(
             e,
@@ -133,7 +119,6 @@ pub(crate) fn apply_continuous_effects(
                 | SkillEffect::ChangeFishingMastery
                 | SkillEffect::Debuff
                 | SkillEffect::DefenceTrait { .. }
-                | SkillEffect::VampiricAttack { .. }
                 | SkillEffect::MagicMpCost { .. }
                 | SkillEffect::Reuse { .. }
                 | SkillEffect::DamageShield { .. }
@@ -169,7 +154,6 @@ pub(crate) fn apply_continuous_effects(
             // buff list, so a dropped buff means the trigger never fires at
             // all. Seventh and eighth slices caught by this guard.
             | SkillEffect::TriggerSkillByDamage { .. }
-            | SkillEffect::TriggerSkillByMagicType { .. }
         )
     });
     if buff_effects.is_empty() && !has_periodic && !has_iconless_buff && !has_state_flag {
@@ -195,22 +179,6 @@ pub(crate) fn apply_continuous_effects(
     // `operateType=T`) persists until it's toggled/removed. Model that as a
     // sentinel expiry with no `BuffExpire` schedule, else it would vanish the
     // same tick it lands.
-    // `EffectList.addActive`'s blocked-slot gate: a buff whose abnormal type is
-    // in the target's blocked set (from a live `BlockAbnormalSlot`) can't land
-    // at all. This is what keeps two Prophecies off the same character.
-    // "NONE" is the no-abnormal sentinel and is never blockable.
-    if skill.abnormal_type != "NONE" {
-        let blocked = world
-            .objects
-            .get_component::<Buffs>(&target_oid)
-            .is_some_and(|b| {
-                b.0.iter()
-                    .any(|x| x.blocked_abnormals.contains(&skill.abnormal_type))
-            });
-        if blocked {
-            return false;
-        }
-    }
     // `EffectList.addActive` refuses a buff whose slot holder outranks it
     // before any of its `onStart` work runs, so check it before the side
     // effects below; the landing itself re-applies the same rule.
@@ -240,33 +208,6 @@ pub(crate) fn apply_continuous_effects(
         end_buff(world, target_oid, skill_id);
     }
     hidden_buffs::hide(world, target_oid, &skill.abnormal_type, hidden);
-
-    // `CallSkillOnActionTime.onStart`: strip whatever the bearer holds of the
-    // pulsed skill's abnormal type, then block that type for as long as the
-    // aura is up (`onExit` unblocks — here the block simply leaves with the
-    // buff that carries it). It is what keeps a second knight's aura off an
-    // aura holder, and the holder's own pulse off themselves.
-    let pulsed_abnormals: Vec<String> = skill
-        .effects
-        .iter()
-        .filter_map(|e| match e {
-            SkillEffect::CallSkillOnActionTime {
-                skill_id,
-                skill_level,
-                ..
-            } => world
-                .data
-                .skill_data
-                .get(*skill_id, *skill_level)
-                .map(|s| s.abnormal_type.clone()),
-            _ => None,
-        })
-        .collect();
-    if !pulsed_abnormals.is_empty() {
-        expire_buffs_where(world, target_oid, |_, b| {
-            pulsed_abnormals.contains(&b.abnormal_type)
-        });
-    }
 
     // `Formulas.calcEffectAbnormalTime`, which every `BuffInfo` runs through its
     // constructor:
@@ -320,7 +261,6 @@ pub(crate) fn apply_continuous_effects(
             || skill.self_effects.is_empty(),
         passive: false,
         effect_flags: landing_effect_flags(world, target_oid, skill),
-        blocked_abnormals: [skill.blocked_abnormals(), pulsed_abnormals].concat(),
         abnormal_visuals: skill.abnormal_visuals.clone(),
         effects: buff_effects,
         instance_id: world.next_buff_instance_id,
@@ -328,38 +268,6 @@ pub(crate) fn apply_continuous_effects(
     };
     world.next_buff_instance_id += 1;
     let buff_instance_id = buff.instance_id;
-
-    // Java's `ACTIVE_KNOCKBACKS`: a creature already held down by one
-    // knock-down is not thrown again by another. A buff this skill is about to
-    // replace does not count — Java exits it (clearing the entry) before the
-    // new one starts.
-    //
-    // The set is static and only `onExit` clears it, so in Java the *instant*
-    // push — which has no exit — marks its victim for the life of the server
-    // and can never move them twice. That half is a leak, not a rule, and is
-    // not reproduced: an instant push is never guarded here.
-    let knocked_down = buffs_snapshot(world, target_oid, |b| {
-        let replaced = if skill.abnormal_type == "NONE" {
-            b.skill_id == skill.id
-        } else {
-            b.abnormal_type == skill.abnormal_type
-        };
-        (!replaced).then_some((b.skill_id, b.skill_level))
-    })
-    .into_iter()
-    .any(|(id, level)| {
-        world.data.skill_data.get(id, level).is_some_and(|s| {
-            s.effects.iter().any(|e| {
-                matches!(
-                    e,
-                    SkillEffect::KnockBack {
-                        knock_down: true,
-                        ..
-                    }
-                )
-            })
-        })
-    });
 
     // `DefenceTrait.onStart` — merge the buff's per-trait resistances. Done
     // here, above the NPC/player split, because a resisted mob is as real as a
@@ -373,16 +281,6 @@ pub(crate) fn apply_continuous_effects(
             // `Grow.onStart` — `setCollisionHeight/Radius(getTemplate()
             // .getCollision*Grown())`, NPCs only.
             SkillEffect::Grow => set_collision_grown(world, target_oid, true),
-            // `KnockBack.continuousInstant` — the knock-down push. The
-            // `startParalyze()` beside it is the `BLOCK_ACTIONS` interrupt the
-            // landed buff triggers below.
-            SkillEffect::KnockBack {
-                distance,
-                knock_down: true,
-                fly_type,
-            } if !knocked_down => {
-                super::knock_back(world, caster_oid, target_oid, *distance, true, *fly_type);
-            }
             _ => {}
         }
     }

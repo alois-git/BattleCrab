@@ -29,7 +29,6 @@ use crate::network::server_packets;
 
 use crate::world::World;
 
-
 mod attack;
 mod damage;
 pub(crate) mod death;
@@ -41,12 +40,12 @@ pub(crate) mod spawn_protection;
 pub(in crate::game_loop) mod target;
 
 pub(crate) use attack::{abort_attack, attacker_display_name, do_auto_attack, handle_attack_hit};
-#[cfg(test)]
-pub(crate) use damage::{player_receive_damage, reflected_damage};
 pub(crate) use damage::{
     ATTACK_TIMEOUT_TICKS, apply_attack_damage, apply_attack_damage_ex, apply_physical_damage,
     npc_receive_damage, npc_wake_on_attacked, player_receive_damage_ex,
 };
+#[cfg(test)]
+pub(crate) use damage::{player_receive_damage, reflected_damage};
 
 use crate::game_loop::net::broadcast;
 pub(crate) use intent::{
@@ -157,19 +156,6 @@ pub(crate) fn combatant(world: &World, object_id: i32) -> Option<Combatant> {
     })
 }
 
-/// The defender's side of CT_0 `calcCrit`: `getValue(DEFENCE_CRITICAL_RATE,
-/// rate) + getValue(DEFENCE_CRITICAL_RATE_ADD, 0)` as `(mul, add)` — the
-/// add carries both `DEFENCE_CRITICAL_RATE`'s own flat term and `_ADD`'s.
-pub(crate) fn defence_crit_rate(world: &World, target_oid: i32) -> (f64, f64) {
-    use crate::game_loop::helpers::{stat_add, stat_mul};
-    use crate::model::stats::Stat;
-    (
-        stat_mul(world, target_oid, Stat::DefenceCriticalRate),
-        stat_add(world, target_oid, Stat::DefenceCriticalRate)
-            + stat_add(world, target_oid, Stat::DefenceCriticalRateAdd),
-    )
-}
-
 /// The attacker's positional `CRITICAL_RATE` multiplier
 /// (`getPositionTypeValue(Stat.CRITICAL_RATE, position)` — Focus Chance
 /// 356), identity 1.0 for anyone without it. CT_0 `calcCrit` multiplies the
@@ -190,16 +176,10 @@ pub(crate) fn crit_rate_position_mul(
         .unwrap_or(1.0)
 }
 
-/// The critical-damage stats CT_0's `calcPhysDam`, `calcBlowDamage` and
-/// `calcBackstabDamage` read for one attacker/target pair at a position:
-/// `getValue(CRITICAL_DAMAGE, 1)`, `getPositionTypeValue(CRITICAL_DAMAGE,
-/// position)` (`CriticalDamagePosition` — Focus Death 355, Focus Power 357),
-/// the target's `getValue(DEFENCE_CRITICAL_DAMAGE, 1)`, and the attacker's
-/// `CRITICAL_DAMAGE_ADD` / target's `DEFENCE_CRITICAL_DAMAGE_ADD` (`getValue(…, 0)`).
+/// The stats of the attacker that change the damage of a critical hit from this position.
 pub(crate) fn crit_damage(
     world: &World,
     attacker_oid: i32,
-    target_oid: i32,
     position: movement::Position,
 ) -> formulas::physical::CritDamage {
     use crate::game_loop::helpers::stat_value;
@@ -213,9 +193,7 @@ pub(crate) fn crit_damage(
     formulas::physical::CritDamage {
         crit_dmg: stat_value(world, attacker_oid, Stat::CriticalDamage, 1.0),
         position_mul,
-        defence_crit_dmg: stat_value(world, target_oid, Stat::DefenceCriticalDamage, 1.0),
         crit_dmg_add: stat_value(world, attacker_oid, Stat::CriticalDamageAdd, 0.0),
-        defence_crit_dmg_add: stat_value(world, target_oid, Stat::DefenceCriticalDamageAdd, 0.0),
     }
 }
 
@@ -259,10 +237,17 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
         let buffs = world.objects.get_component(&object_id).unwrap_or(&no_buffs);
         let mods = crate::model::npc_stats::npc_stat_modifiers(&world.data, template, buffs);
         let finalize = crate::model::stat_finalize::finalize;
-        let dex_bonus = world.data.stat_bonus.bonus(BaseStat::Dex, template.base_dex);
+        let dex_bonus = world
+            .data
+            .stat_bonus
+            .bonus(BaseStat::Dex, template.base_dex);
         return (
             finalize(&mods, Stat::ShieldDefence, template.base_shield_defence),
-            finalize(&mods, Stat::ShieldDefenceRate, template.base_shield_rate_percent) * dex_bonus,
+            finalize(
+                &mods,
+                Stat::ShieldDefenceRate,
+                template.base_shield_rate_percent,
+            ) * dex_bonus,
         );
     }
     let Some(base) = world.objects.get_component::<BaseStats>(&object_id) else {
@@ -297,7 +282,10 @@ pub(crate) fn shield_stats(world: &World, object_id: i32) -> (f64, f64) {
         ),
         None => (def, rate),
     };
-    (def, rate * world.data.stat_bonus.bonus(BaseStat::Dex, base.dex))
+    (
+        def,
+        rate * world.data.stat_bonus.bonus(BaseStat::Dex, base.dex),
+    )
 }
 
 /// The shield roll against world state, messages included, following
@@ -382,11 +370,7 @@ pub(crate) fn position_of(world: &World, attacker_oid: i32, target_oid: i32) -> 
 }
 
 /// Where a normal hit comes from. A gate has no side or back.
-fn normal_hit_position_of(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-) -> movement::Position {
+fn normal_hit_position_of(world: &World, attacker_oid: i32, target_oid: i32) -> movement::Position {
     let is_gate = world
         .objects
         .has_component::<crate::model::door::Door>(&target_oid);
@@ -394,16 +378,13 @@ fn normal_hit_position_of(
         world.objects.get_component::<Position>(&attacker_oid),
         world.objects.get_component::<Position>(&target_oid),
     ) {
-        (Some(a), Some(t)) if !is_gate => {
-            movement::get_position(a.x, a.y, t.x, t.y, t.heading)
-        }
+        (Some(a), Some(t)) if !is_gate => movement::get_position(a.x, a.y, t.x, t.y, t.heading),
         _ => movement::Position::Front,
     }
 }
 
 /// A skill rolls `baseCritRate × 10 × STR bonus` (CT_0 `Formulas.calcCrit`), a
-/// normal hit the rate of [`formulas::physical::auto_attack_crit_rate`]. The target's `DEFENCE_CRITICAL_RATE`
-/// (`getValue(…, rate)`) and `_ADD` decide against `Rnd.get(1000)`.
+/// normal hit the rate of [`formulas::physical::auto_attack_crit_rate`].
 pub(crate) fn roll_crit(
     world: &mut World,
     attacker_oid: i32,
@@ -437,9 +418,8 @@ pub(crate) fn roll_crit(
             )
         }
     };
-    let (def_mul, def_add) = defence_crit_rate(world, target_oid);
     let roll = world.roll(1000);
-    formulas::physical::calc_crit(rate, def_mul, def_add, roll)
+    formulas::physical::calc_crit(rate, roll)
 }
 
 /// The damage of a normal hit (aCis formula). Rolls the attacker's random spread.
@@ -460,8 +440,7 @@ pub(crate) fn normal_hit_damage(
         .objects
         .get_component::<crate::model::components::stats::CombatStats>(&attacker_oid)
         .map_or(0.0, |c| c.p_atk);
-    let mut defence = effects::target_p_def(world, target_oid)
-        * pvp_def(world, attacker_oid, target_oid, Stat::PvpPhysicalAttackDefence);
+    let mut defence = effects::target_p_def(world, target_oid);
     if shield == formulas::physical::SHIELD_SUCCEED {
         defence += shield_stats(world, target_oid).0;
     }
@@ -469,15 +448,19 @@ pub(crate) fn normal_hit_damage(
     let other_factors = effects::random_damage_multiplier_of(world, attacker_oid)
         * effects::calc_attack_trait_bonus(world, attacker_oid, target_oid)
         * effects::attribute_mod_no_skill(world, attacker_oid, target_oid)
-        * pvp_dmg(world, attacker_oid, target_oid, Stat::PvpPhysicalAttackDamage)
-        * pve_dmg(world, attacker_oid, target_oid, Stat::PvePhysicalAttackDamage);
+        * pvp_dmg(
+            world,
+            attacker_oid,
+            target_oid,
+            Stat::PvpPhysicalAttackDamage,
+        );
     formulas::physical::calc_normal_hit_damage(&formulas::physical::NormalHit {
         p_atk,
         defence,
         soulshot_factor: effects::soulshot_multiplier(world, attacker_oid, ss),
         crit,
         position,
-        cd: crit_damage(world, attacker_oid, target_oid, position),
+        cd: crit_damage(world, attacker_oid, position),
         other_factors,
     })
 }
@@ -497,40 +480,10 @@ pub(crate) fn pvp_dmg(
     }
 }
 
-/// CT_0's inline PvP defence bonus: `target.getValue(stat, 1)` when both
-/// sides are playable, 1 otherwise.
-pub(crate) fn pvp_def(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    stat: crate::model::stats::Stat,
-) -> f64 {
-    if is_pvp(world, attacker_oid, target_oid) {
-        crate::game_loop::helpers::stat_value(world, target_oid, stat, 1.0)
-    } else {
-        1.0
-    }
-}
-
 /// `attacker.isPlayable() && target.isPlayable()`.
 pub(crate) fn is_pvp(world: &World, attacker_oid: i32, target_oid: i32) -> bool {
     crate::game_loop::helpers::is_playable(world, attacker_oid)
         && crate::game_loop::helpers::is_playable(world, target_oid)
-}
-
-/// CT_0's inline PvE damage bonus: `attacker.getValue(stat, 1)` when the
-/// target is an `Attackable`, 1 otherwise.
-pub(crate) fn pve_dmg(
-    world: &World,
-    attacker_oid: i32,
-    target_oid: i32,
-    stat: crate::model::stats::Stat,
-) -> f64 {
-    if is_attackable(world, target_oid) {
-        crate::game_loop::helpers::stat_value(world, attacker_oid, stat, 1.0)
-    } else {
-        1.0
-    }
 }
 
 /// Java `isAttackable()` — a monster/guard-class NPC.

@@ -81,7 +81,7 @@ pub fn calc_blow_damage(i: &BlowDam) -> f64 {
         Position::Side => 0.05,
         Position::Back => 0.2,
     };
-    let crit_mul = i.cd.crit_dmg * ((i.cd.position_mul - 1.0) / 2.0 + 1.0) * i.cd.defence_crit_dmg;
+    let crit_mul = i.cd.crit_dmg * ((i.cd.position_mul - 1.0) / 2.0 + 1.0);
     let attack =
         (base + backstab_shot_bonus) * crit_mul + 6.0 * i.cd.crit_dmg_add + base * position_bonus;
     (attack * 70.0 / i.defence).max(1.0)

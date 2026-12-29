@@ -411,7 +411,6 @@ fn loads_real_dist_files() {
     // shared `MULTI_BUFF` abnormal type, not a `BlockAbnormalSlot` list.
     let prophecy = sd.get(1355, 1).expect("Prophecy of Water lvl 1");
     assert_eq!(prophecy.abnormal_type, "MULTI_BUFF");
-    assert!(prophecy.blocked_abnormals().is_empty());
 
     // Warrior Bane 1350 / Mass Warrior Bane 1344 — probabilistic dispel.
     match sd.get(1350, 1).expect("Warrior Bane").effects.as_slice() {
@@ -648,7 +647,7 @@ fn loads_real_dist_files() {
 }
 
 /// A trimmed Wind Strike (1177): per-level `targetType` and
-/// `MagicalAttack` power, scalar `isMagic`/`castRange`, per-level
+/// `power`, scalar `isMagic`/`castRange`, per-level
 /// `effectPoint` — the exact shapes in `01100-01199.xml`.
 #[test]
 fn parses_wind_strike_shaped_skill() {
@@ -672,18 +671,17 @@ fn parses_wind_strike_shaped_skill() {
                 <value level="2">2</value>
             </mpInitialConsume>
             <operateType>A1</operateType>
+            <power>
+                <value level="1">12</value>
+                <value level="2">13</value>
+            </power>
             <reuseDelay>1200</reuseDelay>
             <targetType>
                 <value level="1">ENEMY_ONLY</value>
                 <value level="2">ENEMY</value>
             </targetType>
             <effects>
-                <effect name="MagicalAttack">
-                    <power>
-                        <value level="1">12</value>
-                        <value level="2">13</value>
-                    </power>
-                </effect>
+                <effect name="MagicalDamage" />
             </effects>
         </skill>
     </list>"#;
@@ -726,7 +724,7 @@ fn parses_heal_stat_and_unknown_effects() {
                 <effect name="Heal">
                     <power>83</power>
                 </effect>
-                <effect name="PAtk">
+                <effect name="PhysicalAttackSpeed">
                     <amount>10</amount>
                     <mode>PER</mode>
                 </effect>
@@ -745,217 +743,8 @@ fn parses_heal_stat_and_unknown_effects() {
     assert!(matches!(s.effects[0], skill::effects::SkillEffect::Heal { power } if power == 83.0));
     assert!(matches!(
         s.effects[1],
-        skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::PhysicalAttack, mode: StatModifierType::Per, amount, .. }) if amount == 10.0
+        skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::PhysicalAttackSpeed, mode: StatModifierType::Per, amount, .. }) if amount == 10.0
     ));
-}
-
-/// Concentration-shaped skill: a lone `ReduceCancel` effect must parse to a
-/// `StatModifier(ATTACK_CANCEL)`. Before it was registered, the effect fell
-/// through, the effect list was empty, and `apply_skill_effects` dropped the
-/// whole buff — so Concentration never landed from the community board.
-#[test]
-fn reduce_cancel_parses_to_attack_cancel_stat() {
-    let xml = r#"
-    <list>
-        <skill id="1078" toLevel="1" name="Concentration">
-            <operateType>A2</operateType>
-            <abnormalType>CANCEL_PROB_DOWN</abnormalType>
-            <abnormalTime>1200</abnormalTime>
-            <targetType>TARGET</targetType>
-            <effects>
-                <effect name="ReduceCancel">
-                    <amount>-18</amount>
-                </effect>
-            </effects>
-        </skill>
-    </list>"#;
-    let mut out = ParsedSkills::default();
-    parse_str(xml, &mut out);
-
-    let s = out.skills.get(&(1078, 1)).expect("skill parsed");
-    assert_eq!(s.effects.len(), 1, "the ReduceCancel effect is not dropped");
-    assert!(matches!(
-        s.effects[0],
-        skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::AttackCancel, mode: StatModifierType::Diff, amount, .. }) if amount == -18.0
-    ));
-}
-
-/// Community-board dance/song buffs whose only effects are `AttackAttribute`
-/// (Dance of Light), `MagicMpCost`/`Reuse` (Song of Champion/Renewal),
-/// `Reuse` (Gift of Seraphim) or `DamageShield` (Song of Vengeance) must parse
-/// to their icon-only marker rather than being dropped. Before these arms
-/// existed, every effect fell through `EFFECT_REGISTRY`, the effect list was
-/// empty, and `apply_skill_effects` dropped the whole buff — so none of these
-/// landed from the community board.
-#[test]
-fn dance_song_buffs_parse_to_iconless_markers() {
-    let xml = r#"
-    <list>
-        <skill id="277" toLevel="1" name="Dance of Light">
-            <operateType>A2</operateType>
-            <abnormalTime>120</abnormalTime>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="AttackAttribute">
-                    <amount>20</amount>
-                    <attribute>HOLY</attribute>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="8547" toLevel="1" name="Song of Champion">
-            <operateType>A2</operateType>
-            <abnormalTime>120</abnormalTime>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="MagicMpCost">
-                    <amount>-20</amount>
-                    <mode>PER</mode>
-                    <magicType>0</magicType>
-                </effect>
-                <effect name="Reuse">
-                    <amount>-10</amount>
-                    <mode>PER</mode>
-                    <magicType>0</magicType>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="305" toLevel="1" name="Song of Vengeance">
-            <operateType>A2</operateType>
-            <abnormalTime>120</abnormalTime>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="DamageShield">
-                    <amount>20</amount>
-                </effect>
-            </effects>
-        </skill>
-    </list>"#;
-    let mut out = ParsedSkills::default();
-    parse_str(xml, &mut out);
-
-    let dol = out.skills.get(&(277, 1)).expect("Dance of Light parsed");
-    // `AttackAttribute` graduated from icon-only marker to a real element
-    // POWER modifier in the G19 attributes slice.
-    assert!(
-        matches!(
-            dol.effects.as_slice(),
-            [skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::HolyPower, amount, .. })] if *amount == 20.0
-        ),
-        "Dance of Light grants HolyPower +20: {:?}",
-        dol.effects
-    );
-    let soc = out.skills.get(&(8547, 1)).expect("Song of Champion parsed");
-    // Both carry their bucket and percentage; `<mode>PER</mode>` is
-    // decorative (Java's handlers read only `magicType` and `amount`).
-    assert!(
-        matches!(
-            soc.effects.as_slice(),
-            [
-                skill::effects::SkillEffect::MagicMpCost {
-                    magic_type: 0,
-                    amount: a
-                },
-                skill::effects::SkillEffect::Reuse {
-                    magic_type: 0,
-                    amount: b
-                }
-            ] if *a == -20.0 && *b == -10.0
-        ),
-        "MagicMpCost/Reuse carry their magicType and amount: {:?}",
-        soc.effects
-    );
-    let sov = out.skills.get(&(305, 1)).expect("Song of Vengeance parsed");
-    assert!(
-        matches!(sov.effects.as_slice(), [skill::effects::SkillEffect::DamageShield { amount }] if *amount == 20.0),
-        "DamageShield carries its reflect percentage"
-    );
-}
-
-/// G19 `EnlargeSlot`: the craftsman-guild storage passives (real dist
-/// shapes — Expand Inventory has no `<type>`, defaulting to
-/// `INVENTORY_NORMAL`; Expand Dwarven Craft picks `RECIPE_DWARVEN`; Expand
-/// Trade carries two effect blocks, one `TRADE_BUY` one `TRADE_SELL`).
-/// Before this arm the effect fell through to `EFFECT_REGISTRY` (a
-/// 1-name-1-stat table that can't express the type-selected stat) and
-/// these skills did nothing.
-#[test]
-fn enlarge_slot_picks_stat_by_type_param() {
-    let xml = r#"
-    <list>
-        <skill id="1372" toLevel="1" name="Expand Inventory">
-            <operateType>P</operateType>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="EnlargeSlot">
-                    <amount>6</amount>
-                    <mode>DIFF</mode>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="1368" toLevel="1" name="Expand Dwarven Craft">
-            <operateType>P</operateType>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="EnlargeSlot">
-                    <amount>6</amount>
-                    <mode>DIFF</mode>
-                    <type>RECIPE_DWARVEN</type>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="1370" toLevel="1" name="Expand Trade">
-            <operateType>P</operateType>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="EnlargeSlot">
-                    <amount>1</amount>
-                    <mode>DIFF</mode>
-                    <type>TRADE_BUY</type>
-                </effect>
-                <effect name="EnlargeSlot">
-                    <amount>1</amount>
-                    <mode>DIFF</mode>
-                    <type>TRADE_SELL</type>
-                </effect>
-            </effects>
-        </skill>
-    </list>"#;
-    let mut out = ParsedSkills::default();
-    parse_str(xml, &mut out);
-
-    let inv = out.skills.get(&(1372, 1)).expect("Expand Inventory parsed");
-    assert!(
-        matches!(inv.effects.as_slice(), [skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::InventoryNormal, amount, .. })] if *amount == 6.0),
-        "no <type> defaults to INVENTORY_NORMAL: {:?}",
-        inv.effects
-    );
-    let dwc = out
-        .skills
-        .get(&(1368, 1))
-        .expect("Expand Dwarven Craft parsed");
-    assert!(
-        matches!(dwc.effects.as_slice(), [skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::RecipeDwarven, amount, .. })] if *amount == 6.0),
-        "type=RECIPE_DWARVEN picked: {:?}",
-        dwc.effects
-    );
-    let trade = out.skills.get(&(1370, 1)).expect("Expand Trade parsed");
-    assert!(
-        matches!(
-            trade.effects.as_slice(),
-            [
-                skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect {
-                    stat: Stat::TradeBuy,
-                    ..
-                }),
-                skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect {
-                    stat: Stat::TradeSell,
-                    ..
-                }),
-            ]
-        ),
-        "both TRADE_BUY and TRADE_SELL land: {:?}",
-        trade.effects
-    );
 }
 
 /// G19 hate-manipulation effects — real dist shapes: `GetAgro` is a
@@ -1111,62 +900,6 @@ fn dispel_by_category_parses_slot_rate_max() {
         ),
         "DEBUFF/100/10: {:?}",
         cleanse.effects
-    );
-}
-
-/// G19 `PhysicalAttackRange`: real dist shapes — Archery (431, `DIFF
-/// +50`) and Rapid Fire (413, `PER -50`, a stance trading range for
-/// reload speed), both `<weaponType>BOW</weaponType>`-conditioned. Before
-/// this it was unregistered in `EFFECT_REGISTRY` and fell through.
-#[test]
-fn physical_attack_range_parses_diff_and_per_bow_conditioned() {
-    let xml = r#"
-    <list>
-        <skill id="431" toLevel="1" name="Archery">
-            <operateType>P</operateType>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="PhysicalAttackRange">
-                    <amount>50</amount>
-                    <mode>DIFF</mode>
-                    <weaponType><item>BOW</item></weaponType>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="413" toLevel="1" name="Rapid Fire">
-            <operateType>T</operateType>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="PhysicalAttackRange">
-                    <amount>-50</amount>
-                    <mode>PER</mode>
-                    <weaponType><item>BOW</item></weaponType>
-                </effect>
-            </effects>
-        </skill>
-    </list>"#;
-    let mut out = ParsedSkills::default();
-    parse_str(xml, &mut out);
-
-    let archery = out.skills.get(&(431, 1)).expect("Archery parsed");
-    assert!(
-        matches!(
-            archery.effects.as_slice(),
-            [skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::PhysicalAttackRange, mode: StatModifierType::Diff, amount, weapon_condition, .. })]
-                if *amount == 50.0 && *weapon_condition != 0
-        ),
-        "DIFF +50, bow-conditioned: {:?}",
-        archery.effects
-    );
-    let rapid_fire = out.skills.get(&(413, 1)).expect("Rapid Fire parsed");
-    assert!(
-        matches!(
-            rapid_fire.effects.as_slice(),
-            [skill::effects::SkillEffect::StatModifier(skill::effects::StatModifierEffect { stat: Stat::PhysicalAttackRange, mode: StatModifierType::Per, amount, weapon_condition, .. })]
-                if *amount == -50.0 && *weapon_condition != 0
-        ),
-        "PER -50, bow-conditioned: {:?}",
-        rapid_fire.effects
     );
 }
 
@@ -1437,134 +1170,6 @@ fn toggle_variants_parse_as_toggles() {
     assert!(out.gaps.into_inner().operate_types.is_empty());
 }
 
-/// `CallSkillOnActionTime` is read off an aura (`skillLevel` defaulting to 1),
-/// and `MY_PARTY` is a resolved target type rather than a gap.
-#[test]
-fn aura_pulse_effect_and_my_party_target_parse() {
-    let xml = r#"
-    <list>
-        <skill id="10030" toLevel="1" name="Challenge Aura">
-            <operateType>AU</operateType>
-            <effects>
-                <effect name="CallSkillOnActionTime">
-                    <skillId>10031</skillId>
-                    <ticks>7</ticks>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="10031" toLevel="1" name="Challenge Aura">
-            <operateType>A5</operateType>
-            <targetType>MY_PARTY</targetType>
-            <affectScope>PARTY</affectScope>
-        </skill>
-    </list>"#;
-    let mut out = ParsedSkills::default();
-    parse_str(xml, &mut out);
-
-    assert!(matches!(
-        out.skills[&(10030, 1)].effects[..],
-        [skill::effects::SkillEffect::CallSkillOnActionTime {
-            skill_id: 10031,
-            skill_level: 1,
-            ticks: 7,
-        }]
-    ));
-    assert_eq!(
-        out.skills[&(10031, 1)].target_type,
-        skill::target::TargetType::MyParty
-    );
-    let gaps = out.gaps.into_inner();
-    assert!(gaps.effects.is_empty() && gaps.target_types.is_empty());
-}
-
-/// `KnockBack` picks its fly type from `knockDown` unless `type` names one,
-/// and `Blink` reads `angle`/`range` with a `DUMMY` fly type.
-#[test]
-fn knock_back_and_blink_effects_parse() {
-    use crate::enums::FlyType;
-    use skill::effects::SkillEffect;
-    let xml = r#"
-    <list>
-        <skill id="14273" toLevel="1" name="Indiscriminate Rush">
-            <operateType>DA2</operateType>
-            <targetType>ENEMY</targetType>
-            <effects>
-                <effect name="KnockBack">
-                    <speed>400</speed>
-                    <distance>100</distance>
-                    <knockDown>true</knockDown>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="23639" toLevel="1" name="Rush Assault">
-            <operateType>A1</operateType>
-            <targetType>ENEMY</targetType>
-            <effects>
-                <effect name="KnockBack" />
-                <effect name="KnockBack">
-                    <distance>60</distance>
-                    <type>THROW_UP</type>
-                </effect>
-            </effects>
-        </skill>
-        <skill id="10517" toLevel="1" name="Shadow Hide">
-            <operateType>A1</operateType>
-            <targetType>SELF</targetType>
-            <effects>
-                <effect name="Blink">
-                    <angle>180</angle>
-                    <range>600</range>
-                </effect>
-            </effects>
-        </skill>
-    </list>"#;
-    let mut out = ParsedSkills::default();
-    parse_str(xml, &mut out);
-
-    let down = &out.skills[&(14273, 1)];
-    assert!(matches!(
-        down.effects[..],
-        [SkillEffect::KnockBack {
-            distance: 100,
-            knock_down: true,
-            fly_type: FlyType::PushDownHorizontal,
-        }]
-    ));
-    assert_ne!(
-        down.effect_flags() & skill::effect_flag::BLOCK_ACTIONS,
-        0,
-        "a knock-down holds its victim"
-    );
-
-    let push = &out.skills[&(23639, 1)];
-    assert!(matches!(
-        push.effects[..],
-        [
-            SkillEffect::KnockBack {
-                distance: 50,
-                knock_down: false,
-                fly_type: FlyType::PushHorizontal,
-            },
-            SkillEffect::KnockBack {
-                distance: 60,
-                knock_down: false,
-                fly_type: FlyType::ThrowUp,
-            },
-        ]
-    ));
-    assert_eq!(push.effect_flags(), 0);
-
-    assert!(matches!(
-        out.skills[&(10517, 1)].effects[..],
-        [SkillEffect::Blink {
-            angle: 180,
-            range: 600,
-            fly_type: FlyType::Dummy,
-        }]
-    ));
-    assert!(out.gaps.into_inner().effects.is_empty());
-}
-
 /// The areas, ranges and debuff numbers that follow aCis.
 #[test]
 fn the_skill_data_follows_acis() {
@@ -1578,9 +1183,16 @@ fn the_skill_data_follows_acis() {
     }
     assert_eq!(skills.get(405, 1).unwrap().effect_range, 300);
     assert_eq!(skills.get(412, 1).unwrap().affect_scope, AffectScope::Range);
-    assert_eq!(skills.get(4690, 1).unwrap().affect_scope, AffectScope::Balakas);
+    assert_eq!(
+        skills.get(4690, 1).unwrap().affect_scope,
+        AffectScope::Balakas
+    );
     let shackle = skills.get(403, 1).unwrap();
     assert_eq!((shackle.activate_rate, shackle.abnormal_time), (90, 10));
-    assert_eq!(skills.get(1366, 1).unwrap().abnormal_time, 30, "Seal of Despair");
+    assert_eq!(
+        skills.get(1366, 1).unwrap().abnormal_time,
+        30,
+        "Seal of Despair"
+    );
     assert_eq!(skills.get(402, 1).unwrap().abnormal_time, 10, "Arrest");
 }

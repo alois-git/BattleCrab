@@ -4,32 +4,15 @@
 use super::super::value_at;
 use super::effect::Cx;
 use crate::model::skill;
-use crate::model::stats::Stat;
 
 pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let &Cx {
         xml_name,
         params,
-        mode,
-        groups,
-        armor_condition,
-        weapon_condition,
-        values,
         level,
-        modifier_mode,
-        hp_percent,
+        ..
     } = cx;
-    let _ = (
-        mode,
-        groups,
-        armor_condition,
-        weapon_condition,
-        values,
-        modifier_mode,
-        hp_percent,
-    );
     let param = |key: &str| cx.param(key);
-    let _stat_mod = |stat: Stat, amount: f64| cx.stat_mod(stat, amount);
 
     Some(match xml_name.as_str() {
         // `FORTRESS` has no arm on purpose — with no fortress
@@ -70,22 +53,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
         "GiveSp" => vec![skill::effects::SkillEffect::GiveSp {
             sp: param("sp").unwrap_or(0.0) as i64,
         }],
-        // Java throws if amount is 0/missing; we drop the effect
-        // (silent no-op) to match how other bad effect bodies fall
-        // through, rather than panicking at data-load.
-        "GiveRecommendation" => match param("amount") {
-            Some(amount) if amount != 0.0 => {
-                vec![skill::effects::SkillEffect::GiveRecommendation {
-                    amount: amount as i32,
-                }]
-            }
-            _ => Vec::new(),
-        },
-        "SetSkill" => vec![skill::effects::SkillEffect::SetSkill {
-            skill_id: cx.int_param("skillId", 0),
-            // Java defaults this to 1, not 0.
-            skill_level: cx.int_param("skillLevel", 1),
-        }],
         // Java `params.getInt("sp", 0)` — an int on the XML, but
         // the award path takes the same i64 as every other SP
         // grant.
@@ -102,11 +69,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             part: skill::effects::AppearancePart::HairColor,
             value: param("value").unwrap_or(0.0) as i32,
         }],
-        "SendSystemMessageToClan" => {
-            vec![skill::effects::SkillEffect::SendSystemMessageToClan {
-                message_id: param("id").unwrap_or(0.0) as i16,
-            }]
-        }
         // Java's `chance` default is 0 — a door skill with no
         // `<chance>` never opens anything. Unlock declares one
         // at every level, so the default is only a guard.

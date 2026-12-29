@@ -10,11 +10,11 @@
 use super::*;
 use crate::game_loop;
 use crate::game_loop::space::position;
-use crate::model::components::skills::{Buffs, SkillBook};
+use crate::model::components::skills::Buffs;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::skill::Skill;
-use crate::model::skill::condition::{CompanionKind, ResidenceType, SkillCondition};
+use crate::model::skill::condition::SkillCondition;
 use crate::model::skill::effects::{EscapeDest, SkillEffect};
 use crate::model::skill::target::{AffectObject, AffectScope, OperateType, TargetType};
 
@@ -277,90 +277,12 @@ fn give_sp_pays_nothing_when_the_target_is_dead() {
 // SetSkill — the Ancient Book: Divine Inspiration family
 // ---------------------------------------------------------------------------
 
-#[test]
-fn set_skill_grants_the_skill_and_never_downgrades_it() {
-    let (mut world, ..) = cast_test_world();
-    let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
-
-    let book3 = instant(
-        9216,
-        SkillEffect::SetSkill {
-            skill_id: 1405,
-            skill_level: 3,
-        },
-    );
-    land(&mut world, &book3, CASTER, CASTER);
-    assert_eq!(
-        world
-            .objects
-            .get_component::<SkillBook>(&CASTER)
-            .and_then(|b| b.0.get(&1405).copied()),
-        Some(3),
-        "Divine Inspiration granted at the book's level"
-    );
-
-    // A lower-level book must not undo it (Java's `addSkill` replaces by id).
-    let book1 = instant(
-        9214,
-        SkillEffect::SetSkill {
-            skill_id: 1405,
-            skill_level: 1,
-        },
-    );
-    land(&mut world, &book1, CASTER, CASTER);
-    assert_eq!(
-        world
-            .objects
-            .get_component::<SkillBook>(&CASTER)
-            .and_then(|b| b.0.get(&1405).copied()),
-        Some(3),
-        "the higher level is kept"
-    );
-}
-
 // ---------------------------------------------------------------------------
 // Conditions
 // ---------------------------------------------------------------------------
 
 fn refuses(world: &World, caster: i32, skill: &Skill, target: i32) -> bool {
     conditions::check_cast(world, caster, skill, target).is_err()
-}
-
-/// `OpHome` is the blessed scrolls' gate: unlike the plain scroll they refuse
-/// outright rather than falling through to town.
-#[test]
-fn op_home_gates_on_actually_owning_the_residence() {
-    let (mut world, ..) = cast_test_world();
-    let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
-    let mut skill = instant(
-        2177,
-        SkillEffect::Escape {
-            dest: EscapeDest::ClanHall,
-        },
-    );
-    skill.conditions = vec![SkillCondition::Home {
-        residence: ResidenceType::ClanHall,
-    }];
-
-    assert!(refuses(&world, CASTER, &skill, CASTER), "no clan, no hall");
-
-    world
-        .objects
-        .get_component_mut::<Player>(&CASTER)
-        .unwrap()
-        .clan_id = 77;
-    assert!(
-        refuses(&world, CASTER, &skill, CASTER),
-        "a clan without a hall is still refused"
-    );
-
-    world
-        .clan_halls
-        .insert(21, hall(21, 77, (-100, -200, -300)));
-    assert!(
-        !refuses(&world, CASTER, &skill, CASTER),
-        "hall owner passes"
-    );
 }
 
 /// `OpAlignment` on the caster — the race-village Scrolls of Escape are
@@ -387,62 +309,6 @@ fn op_alignment_reads_the_casters_karma() {
         .unwrap()
         .karma = 1;
     assert!(refuses(&world, CASTER, &lawful, CASTER), "a PK is refused");
-}
-
-/// `OpSkill` asks the caster's own book for an **exact** level, and its
-/// negative form is "not at that level" rather than "absent" — which is what
-/// keeps an Ancient Book usable at every level below the one it grants.
-#[test]
-fn op_skill_matches_an_exact_level_on_the_casters_own_book() {
-    let (mut world, ..) = cast_test_world();
-    let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
-    let mut book = instant(
-        9217,
-        SkillEffect::SetSkill {
-            skill_id: 1405,
-            skill_level: 4,
-        },
-    );
-    book.conditions = vec![SkillCondition::SkillKnown {
-        skill_id: 1405,
-        skill_level: 4,
-        has_learned: false,
-    }];
-
-    // Not known at all → "not at level 4" → the book may be used.
-    assert!(!refuses(&world, CASTER, &book, CASTER));
-    // Known at 3 → still not level 4 → still usable.
-    world
-        .objects
-        .get_component_mut::<SkillBook>(&CASTER)
-        .unwrap()
-        .0
-        .insert(1405, 3);
-    assert!(!refuses(&world, CASTER, &book, CASTER));
-    // Known at exactly 4 → the book is spent, and refuses.
-    world
-        .objects
-        .get_component_mut::<SkillBook>(&CASTER)
-        .unwrap()
-        .0
-        .insert(1405, 4);
-    assert!(refuses(&world, CASTER, &book, CASTER));
-}
-
-/// `OpCompanion` with `PET` wants an actual collar pet, not merely any target.
-#[test]
-fn op_companion_pet_requires_a_pet_target() {
-    let (mut world, ..) = cast_test_world();
-    let _rx = ingame_player(&mut world, CID, CASTER, 0, 0, 0);
-    let mut scroll = instant(2179, SkillEffect::DispelAll);
-    scroll.target_type = TargetType::Target;
-    scroll.conditions = vec![SkillCondition::Companion {
-        kind: CompanionKind::Pet,
-    }];
-    assert!(
-        refuses(&world, CASTER, &scroll, CASTER),
-        "a player is not a pet"
-    );
 }
 
 // ---------------------------------------------------------------------------
@@ -569,38 +435,4 @@ fn the_appearance_potions_change_the_head_and_say_so() {
             .any(|p| p[0] == crate::network::user_info::OPCODE_USER_INFO),
         "the change is broadcast"
     );
-}
-
-/// `SendSystemMessageToClan` — Clan Gate (3632) tells the whole clan.
-#[test]
-fn a_clan_message_effect_reaches_every_online_member() {
-    let (mut world, ..) = cast_test_world();
-    let mut a_rx = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let mut b_rx = ingame_caster(&mut world, CID + 1, CASTER + 1, 20, 0);
-    let mut clan = clan_owning(90, 0);
-    // `broadcastToOnlineMembers` walks the **roster**, so the two have to be
-    // on it — being in-world with a matching `clan_id` is not enough.
-    clan.members = [CASTER, CASTER + 1]
-        .iter()
-        .map(|&oid| clan_member_p(oid))
-        .collect();
-    world.clans.insert(90, clan);
-    for oid in [CASTER, CASTER + 1] {
-        world
-            .objects
-            .get_component_mut::<Player>(&oid)
-            .expect("player")
-            .clan_id = 90;
-    }
-    drain(&mut a_rx);
-    drain(&mut b_rx);
-
-    let skill = instant(
-        3632,
-        SkillEffect::SendSystemMessageToClan { message_id: 1524 },
-    );
-    land(&mut world, &skill, CASTER, CASTER);
-
-    assert!(has_system_message(&drain(&mut a_rx), 1524), "the caster");
-    assert!(has_system_message(&drain(&mut b_rx), 1524), "and the clan");
 }

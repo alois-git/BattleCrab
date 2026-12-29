@@ -131,13 +131,13 @@ pub(crate) fn open_window(world: &mut World, client_id: u32, arg: i32) {
 
 /// Paralyzed, stunned, asleep or running in fear.
 fn is_out_of_control(world: &World, player: i32) -> bool {
-    use crate::model::skill::effect_flag::{BLOCK_ACTIONS, BLOCK_CONTROL};
+    use crate::model::skill::effect_flag::{BLOCK_ACTIONS, FEAR};
     let is_paralyzed_by_gm = world
         .objects
         .get_component::<crate::model::components::player::AdminFlags>(&player)
         .is_some_and(|flags| flags.paralyzed);
     let flags = crate::game_loop::skills::abnormal::flags_of(world, player);
-    is_paralyzed_by_gm || flags & (BLOCK_ACTIONS | BLOCK_CONTROL) != 0
+    is_paralyzed_by_gm || flags & (BLOCK_ACTIONS | FEAR) != 0
 }
 
 /// Whether the player still stands by the NPC they last spoke to, the smith.
@@ -184,8 +184,7 @@ pub(crate) fn player_can_augment(world: &World, client_id: u32, player: i32) -> 
     if is_out_of_control(world, player) {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED);
     }
-    if crate::game_loop::activities::fishing::is_fishing(world, player)
-    {
+    if crate::game_loop::activities::fishing::is_fishing(world, player) {
         return refuse(sp::sm_ids::YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING);
     }
     if crate::game_loop::character::sit_stand::is_sitting(world, player) {

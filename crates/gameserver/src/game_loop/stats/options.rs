@@ -177,7 +177,6 @@ fn apply_option(world: &mut World, player_oid: i32, option_id: i32) {
         passive: true,
         effect_flags: 0,
         abnormal_visuals: Vec::new(),
-        blocked_abnormals: Vec::new(),
         effects,
         instance_id: 0,
         landed_at_tick: 0,

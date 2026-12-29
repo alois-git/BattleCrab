@@ -94,9 +94,7 @@ pub(crate) fn apply_attack_damage_ex(
     );
 }
 
-/// CT_0 `Creature.onHitTimer`'s absorb block: `ABSORB_DAMAGE_PERCENT` (and
-/// `ABSORB_MANA_DAMAGE_PERCENT`) of the hit, truncated, capped by the
-/// attacker's missing recoverable HP (MP). No chance roll, no PvP gate.
+/// A normal hit gives the attacker a share of its damage as HP, up to their full HP.
 fn absorb_damage(world: &mut World, attacker: i32, damage: f64) {
     use crate::model::stats::Stat;
     let Some(v) = world.objects.get_component::<Vitals>(&attacker).copied() else {
@@ -104,29 +102,11 @@ fn absorb_damage(world: &mut World, attacker: i32, damage: f64) {
     };
     let hp_percent = helpers::stat_value(world, attacker, Stat::AbsorbDamagePercent, 0.0);
     if hp_percent > 0.0 {
-        let recoverable = crate::game_loop::skills::effects::max_recoverable(
-            world,
-            attacker,
-            Stat::MaxRecoverableHp,
-            v.max_hp as f64,
-        );
-        let max_can_absorb = (recoverable - v.cur_hp).trunc();
-        let absorbed = ((hp_percent / 100.0) * damage).trunc().min(max_can_absorb);
+        let missing_hp = (v.max_hp as f64 - v.cur_hp).trunc();
+        let absorbed = ((hp_percent / 100.0) * damage).trunc().min(missing_hp);
         if absorbed > 0.0 {
             helpers::absorb_into_hp(world, attacker, absorbed);
         }
-    }
-    let mp_percent = helpers::stat_value(world, attacker, Stat::AbsorbManaDamagePercent, 0.0);
-    if mp_percent > 0.0 {
-        let max_can_absorb = (v.max_mp as f64 - v.cur_mp).trunc();
-        let absorbed = ((mp_percent / 100.0) * damage).trunc().min(max_can_absorb);
-        if absorbed > 0.0
-            && let Some(vm) = world.objects.get_component_mut::<Vitals>(&attacker)
-        {
-            vm.cur_mp = (vm.cur_mp + absorbed).min(vm.max_mp as f64);
-        }
-    }
-    if hp_percent > 0.0 || mp_percent > 0.0 {
         crate::game_loop::skills::effects::broadcast_vitals(world, attacker);
     }
 }
@@ -369,11 +349,6 @@ fn npc_lose_hp(
         }
     };
 
-    let hate_attack_mul = if cause == DamageCause::AutoAttack {
-        helpers::stat_mul(world, attacker_oid, crate::model::stats::Stat::HateAttack)
-    } else {
-        1.0
-    };
     let mut became_running = false;
     let mut died = false;
     // `SummonAI.onEvtAttacked` — an **owned summon** is not an `Attackable` in
@@ -414,7 +389,7 @@ fn npc_lose_hp(
     // auto-attack. A skill's hate is deliberately not amplified, which is
     // why Sword/Blunt Weapon Mastery (217) helps a tank hold aggro through
     // ordinary swings and does nothing for their taunts.
-    let hate = hit_response::hate_of_hit(world, npc_oid, attacker_oid, damage) * hate_attack_mul;
+    let hate = hit_response::hate_of_hit(world, npc_oid, attacker_oid, damage);
     let previous_target = world
         .objects
         .get_component::<AggroList>(&npc_oid)

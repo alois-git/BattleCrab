@@ -4,7 +4,6 @@
 
 use crate::model::stats::{Stat, StatModifierType};
 
-use super::ReduceDropKind;
 use super::traits::TraitType;
 
 /// How often a summoned cubic acts, in percent.
@@ -191,31 +190,9 @@ pub enum SkillEffect {
     BlockActions {
         conditional: bool,
     },
-    /// `handlers/effecthandlers/BlockChat.java` — the bot-report chat
-    /// punishment (skill 6038). Starts a CHAT_BAN punishment on the bearer for
-    /// the buff's life and carries [`super::effect_flag::CHAT_BLOCK`], which is what
-    /// makes `Say2` use the "reported as an illegal program user" wording.
-    BlockChat,
-    /// `handlers/effecthandlers/BlockParty.java` — the party twin (skill
-    /// 6039): a PARTY_BAN punishment for the buff's life.
-    BlockParty,
-    /// `handlers/effecthandlers/BlockAction.java` — blocks the listed action
-    /// ids (`BotReportTable`'s negative constants; skills 6055/6056 block
-    /// `-2`, trade). Two of the ids additionally start a punishment while the
-    /// buff is up, and `checkCondition` is consulted by `TradeRequest`.
-    BlockAction {
-        blocked_actions: Vec<i32>,
-    },
     /// `handlers/effecthandlers/Flag.java` — force the PvP flag on for the
     /// buff's life (bot-report skill 6040: "you can be attacked").
     PvpFlag,
-    /// `handlers/effecthandlers/BlockAbnormalSlot.java` — while this buff is
-    /// up, the listed abnormal types cannot land on the target at all. Backs
-    /// the Prophecy family's mutual exclusion (Prophecy of Water 1355 blocks
-    /// every `BUFF_SPECIAL_*` slot) and Heroic Miracle 395 (`INVINCIBILITY`).
-    BlockAbnormalSlot {
-        slots: Vec<String>,
-    },
     /// `handlers/effecthandlers/Mute.java` — silence: magic skills refused.
     /// Landing it also aborts the victim's current cast; raid bosses are immune
     /// (`onStart`'s `isRaid()` bail).
@@ -256,12 +233,6 @@ pub enum SkillEffect {
     DeathLink {
         power: f64,
     },
-    /// `CpHealPercent` — restore a share of the target's **max CP**, clamped
-    /// by `MAX_RECOVERABLE_CP` (Victories of Pa'agrio 1414, Pa'agrio's Fist
-    /// 1416).
-    CpHealPercent {
-        power: f64,
-    },
     /// `HpByLevel` — a flat HP restore on the **effector**, i.e. the caster,
     /// not the target (Life Scavenge 46, Corpse Life Drain 1151: you drain a
     /// corpse to heal *yourself*). Reads `<power>`, not `<amount>`.
@@ -270,13 +241,6 @@ pub enum SkillEffect {
     },
     /// Lucky (194) does nothing itself. A beginner who has it loses no experience at death.
     Lucky,
-    /// `DispelBySlotMyself` — strip the bearer's own buffs of the listed
-    /// abnormal types (Flames of Invincibility 1427 clears `MAGICAL_STANCE`
-    /// before it lands). Two differences from `DispelBySlot`: the list carries
-    /// **no levels**, and an `irreplacableBuff` is **spared**.
-    DispelBySlotMyself {
-        dispel: Vec<String>,
-    },
     /// `SkillEvasion` — a flat % chance to dodge an incoming skill of a given
     /// `magicType` (Ultimate Evasion 111, Evasion 446; both `magicType 0`, the
     /// physical-skill bucket). Java keeps a **per-magicType map**, not a single
@@ -304,20 +268,10 @@ pub enum SkillEffect {
     /// nothing else; the constants say what reads them. They survive
     /// `apply_skill_effects`' empty-effects guard through `has_state_flag`.
     BuffBlock,
-    PhysicalShieldAngleAll,
     Passive,
-    Untargetable,
-    DisableTargeting,
-    PhysicalAttackMute,
-    BlockResurrection,
-    BlockEscape,
-    AbnormalShield,
     /// `handlers/effecthandlers/DebuffBlock.java` — incoming debuffs fail while
     /// this is up.
     DebuffBlock,
-    /// `handlers/effecthandlers/BlockControl.java` — the "out of control"
-    /// state; blocks item use in this port.
-    BlockControl,
     /// `handlers/effecthandlers/TargetCancel.java` — an instant, chance-rolled
     /// effect that drops the victim's target and aborts their attack and cast
     /// (Trick 11, Switch 12, Aura Flash 1417).
@@ -379,33 +333,6 @@ pub enum SkillEffect {
         critical: bool,
         critical_limit: f64,
     },
-    /// `handlers/effecthandlers/TriggerSkillByAttack.java` — a chance to fire
-    /// another skill when this creature lands a hit (Sword/Blunt Weapon Mastery
-    /// 205, Dagger Mastery 209, Dance of Shadows 366).
-    ///
-    /// Java's handler takes 15 params; the fields here are the subset the
-    /// reachable content actually uses. The rest keep Java's defaults and are
-    /// documented as deferred in the slice plan — notably `triggerSkills` (a
-    /// multi-skill ladder), `skillLevelScaleTo`, `min`/`maxAttackerLevel` and
-    /// `attackerType`, none of which any learnable skill sets.
-    TriggerSkillByAttack {
-        /// The hit must deal at least this much damage (Java default 1).
-        min_damage: i32,
-        /// Percent chance, rolled per landed hit.
-        chance: i32,
-        /// The skill to cast, and at what level.
-        skill_id: i32,
-        skill_level: i32,
-        /// `targetType`: `SELF` casts on the attacker, `MY_PARTY` on their
-        /// party. Those are the only two the reachable content uses.
-        on_party: bool,
-        /// Java compares this for **equality** with the hit's own criticality —
-        /// `isCritical=false` means the trigger fires only on *non*-crits, not
-        /// "crits don't matter". Dance of Shadows 366 carries one of each.
-        is_critical: bool,
-        /// `allowWeapons` as a `WeaponType` mask (0 = ALL).
-        allow_weapons: u32,
-    },
     /// `handlers/effecthandlers/TriggerSkillByDamage.java` — the mirror of
     /// [`SkillEffect::TriggerSkillByAttack`]: it fires when the bearer
     /// **receives** a hit rather than lands one. Mirage (445) is the learnable
@@ -435,25 +362,6 @@ pub enum SkillEffect {
         /// `targetType`: `ENEMY` casts back at the attacker (Mirage), `SELF`
         /// on the bearer. Those are the two the dist uses.
         on_attacker: bool,
-    },
-    /// `handlers/effecthandlers/TriggerSkillByMagicType.java` — fires when the
-    /// bearer **finishes casting** a skill whose `magicType` is in the list.
-    /// Dance of Shadows (366) is the learnable carrier: any ordinary cast
-    /// (types 0-4 and 22) fires Cancel Shadow Move (7097) on the party, which
-    /// is how the dance's stealth ends the moment you act.
-    ///
-    /// Note the default `targetType` here is `TARGET`, not `SELF` as on the
-    /// damage twin — and the resolution runs against the *triggering cast's*
-    /// target, not the bearer.
-    TriggerSkillByMagicType {
-        /// `magicTypes`, a `;`-separated list. An empty list disables it.
-        magic_types: Vec<i32>,
-        chance: i32,
-        skill_id: i32,
-        skill_level: i32,
-        /// `targetType`: `MY_PARTY` (Dance of Shadows) versus the default
-        /// `TARGET`.
-        on_party: bool,
     },
     /// `handlers/effecthandlers/Resurrection.java` — Resurrection 1016, Mass
     /// Resurrection 1254. Does not revive directly: it *proposes* a revive, and
@@ -494,14 +402,6 @@ pub enum SkillEffect {
     /// A pure state flag: the whole mechanic is `IMMOBILIZED` being read by the
     /// movement gate.
     BlockMove,
-    /// `handlers/effecthandlers/ReflectSkill.java` — a percent chance to bounce
-    /// an incoming **debuff** back at its caster (Riposte Stance 340, Physical
-    /// Mirror 350, Magical Mirror 351). `magic` selects which of the two Java
-    /// stats it pumps; the incoming skill's own `isMagic` decides which is read.
-    ReflectSkill {
-        magic: bool,
-        amount: f64,
-    },
     /// `handlers/effecthandlers/Confuse.java` — the victim turns on a random
     /// bystander (Madness 1105, Curse Discord 1163, Seal of Mirage 1213).
     /// Chance-gated by `calcProbability`. Madness and Curse Discord carry only
@@ -693,25 +593,6 @@ pub enum SkillEffect {
     /// `ConfirmDlg`**: Java calls `teleToLocation` directly, so the members
     /// have no say in it.
     CallParty,
-    /// `handlers/effecthandlers/ReduceDropPenalty.java` — Residence Death
-    /// Fortune (610) and Noblesse Fortune (1325). Grants **two** stats per
-    /// `type`: the exp-loss reduction and a death-penalty twin.
-    ///
-    /// Only the exp half has a consumer. `REDUCE_DEATH_PENALTY_BY_MOB`/`_PVP`/
-    /// `_RAID` are merged by this handler and then read by **nothing in Java at
-    /// all** — so Noblesse Fortune, whose only param is `deathPenalty -100`
-    /// with `type RAID`, does *nothing whatever* on this dist. Ported as
-    /// written: the exp stat is granted and consumed, the dead twin is not
-    /// modelled, and the census stops counting the name.
-    ///
-    /// `type` selects which trio: `MOB` (the default), `PK` → the PvP stats,
-    /// `RAID`.
-    ReduceDropPenalty {
-        /// The exp-loss multiplier as Java merges it: `amount/100 + 1`, so
-        /// `-12` becomes ×0.88.
-        exp_mul: f64,
-        kind: ReduceDropKind,
-    },
     /// `handlers/effecthandlers/ResurrectionSpecial.java` — Salvation (1410),
     /// Soul of the Phoenix (438). The auto-resurrect: a self-buff that does
     /// nothing while it is up and proposes a revive on **`onExit`**, which is
@@ -901,37 +782,6 @@ pub enum SkillEffect {
         power: f64,
         ticks: i32,
     },
-    /// `handlers/effecthandlers/KnockBack.java` — shove the effected creature
-    /// `distance` directly away from the effector.
-    ///
-    /// Two effects in one handler, split by `knock_down`: without it this is
-    /// an *instant* push gated on `Formulas.calcProbability(100, …)`; with it
-    /// the push rides a landed continuous skill, which also holds the victim
-    /// in `BLOCK_ACTIONS` for its duration and turns them to face the effector.
-    KnockBack {
-        distance: i32,
-        knock_down: bool,
-        fly_type: crate::enums::FlyType,
-    },
-    /// `handlers/effecthandlers/Blink.java` — warp the effected creature
-    /// `range` along `angle` from its own heading (0 = straight back, 180 =
-    /// straight ahead), stopping at the last walkable point. Refused under
-    /// `CANNOT_ESCAPE`.
-    Blink {
-        angle: i32,
-        range: i32,
-        fly_type: crate::enums::FlyType,
-    },
-    /// `handlers/effecthandlers/CallSkillOnActionTime.java` — the pulse of an
-    /// aura toggle (`operateType AU`). Every `ticks` it trigger-casts
-    /// `skill_id` at each creature within that skill's `affectRange` of the
-    /// effector; while it is up the bearer is immune to the pulsed skill's own
-    /// abnormal type (`game_loop::skills::effects::triggers`).
-    CallSkillOnActionTime {
-        skill_id: i32,
-        skill_level: i32,
-        ticks: i32,
-    },
     /// `handlers/effecthandlers/Relax.java` — the Relax toggle (skill **226**,
     /// learnable at level 5 by Human and Orc Fighters, so this is early-game
     /// content rather than a curiosity).
@@ -999,14 +849,6 @@ pub enum SkillEffect {
         power: f64,
         ticks: i32,
     },
-    /// `handlers/effecthandlers/MagicalAttackRange.java` — the ranged nuke
-    /// (Prominence 1230 family): `MagicalAttack`'s exact `calcMagicDam` core
-    /// plus a shield term — a successful block adds `shldDef ·
-    /// shieldDefPercent / 100` to mDef, a perfect block caps the hit at 1.
-    MagicalAttackRange {
-        power: f64,
-        shield_def_percent: f64,
-    },
     /// `handlers/effecthandlers/Restoration.java` — instant single-item
     /// grant. Backs item-use skills wrapping a fixed pack/box reward (e.g.
     /// spiritshot packs): the item's `<skills>` entry casts this, which is
@@ -1064,12 +906,6 @@ pub enum SkillEffect {
         part: AppearancePart,
         value: i32,
     },
-    /// `handlers/effecthandlers/SendSystemMessageToClan.java` — an instant
-    /// that broadcasts one `SystemMessageId` to the caster's clan. Clan Gate
-    /// (3632) is the only carrier on this dist.
-    SendSystemMessageToClan {
-        message_id: i16,
-    },
     /// `Recovery.java` — Scroll: Recovery (2286). Empty in Classic; CT_0's
     /// `instant()` lowers a player's Death Penalty one level
     /// (`getDeathPenalty().decrease()`).
@@ -1103,14 +939,6 @@ pub enum SkillEffect {
     Reeling {
         power: f64,
     },
-    /// `handlers/effecthandlers/SetSkill.java` — grant a skill outright
-    /// (`addSkill(skill, true)`, so it persists). The Ancient Book: Divine
-    /// Inspiration family (skills 9214-9217 → Divine Inspiration 1405 levels
-    /// 1-4) is the only reachable carrier.
-    SetSkill {
-        skill_id: i32,
-        skill_level: i32,
-    },
     /// `handlers/effecthandlers/CallPc.java` — drag the effected player to the
     /// effector.
     ///
@@ -1133,12 +961,6 @@ pub enum SkillEffect {
     CallPc {
         item_id: i32,
         item_count: i64,
-    },
-    /// `handlers/effecthandlers/GiveRecommendation.java` — grant the target
-    /// `amount` recommendations received (`rec_have`), capped at 255. Backs the
-    /// "recommendation certificate" self-target skills.
-    GiveRecommendation {
-        amount: i32,
     },
     /// `handlers/effecthandlers/HeadquarterCreate.java` — the "Build
     /// Headquarters" siege skill (247): the caster (an attacker clan leader)
@@ -1261,20 +1083,6 @@ pub enum SkillEffect {
         /// resistance but an *invulnerability* (Java branches to
         /// `mergeInvulnerableTrait`), which makes the debuff simply never land.
         traits: Vec<(TraitType, f64)>,
-    },
-    /// `handlers/effecthandlers/VampiricAttack.java` — Vampiric Rage: a chance to
-    /// recover a % of melee damage dealt as HP (`ABSORB_DAMAGE_PERCENT` +
-    /// `vampiricSum`). The melee HP-absorb path isn't modeled yet, so like
-    /// `ProtectionBlessing` this carries no stat modifier and lands as an
-    /// icon-only timed `ActiveBuff` (abnormal + duration honored).
-    ///
-    /// Java `pump`s two values: `ABSORB_DAMAGE_PERCENT += amount/100` and
-    /// `vampiricSum += amount · chance`. The pair is what
-    /// `VampiricChanceFinalizer` turns into a roll chance, so both ride the
-    /// ordinary stat pipeline here (see [`Stat::VampiricSum`]).
-    VampiricAttack {
-        amount: f64,
-        chance: f64,
     },
     /// `handlers/effecthandlers/AttackTrait.java` — the "Detect &lt;Category&gt;
     /// Weakness" family (Insect/Beast/Animal/Dragon/Plant 75/80/87/88/104, Eye

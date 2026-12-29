@@ -73,24 +73,6 @@ impl Cx<'_> {
             ..Default::default()
         })
     }
-
-    /// Java's two-stat `AbstractStatEffect(params, mulStat, addStat)`: the
-    /// `<amount>` pumps `per` in `PER` mode and `diff` otherwise.
-    pub(super) fn stat_mod_by_mode(
-        &self,
-        per: Stat,
-        diff: Stat,
-    ) -> Vec<skill::effects::SkillEffect> {
-        let stat = if self.modifier_mode == StatModifierType::Per {
-            per
-        } else {
-            diff
-        };
-        self.param("amount")
-            .map(|amount| self.stat_mod(stat, amount))
-            .into_iter()
-            .collect()
-    }
 }
 
 /// One `<effect>` → the effects it contributes at `level`.
@@ -177,9 +159,6 @@ pub(super) fn of(
         return v;
     }
     if let Some(v) = super::traits::build(&cx) {
-        return v;
-    }
-    if let Some(v) = super::triggers::build(&cx) {
         return v;
     }
     if let Some(v) = super::utility::build(&cx) {

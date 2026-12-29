@@ -13,7 +13,9 @@ use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 
 use crate::game_loop::items::cursed_weapon;
-use crate::game_loop::skills::effects::{EffectPart, apply_effect_part, apply_skill_effects, effect_success};
+use crate::game_loop::skills::effects::{
+    EffectPart, apply_effect_part, apply_skill_effects, effect_success,
+};
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::game_loop::space::sight::can_see;
@@ -293,7 +295,13 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
                     EffectPart::Lasting,
                 );
             }
-            apply_effect_part(world, player_object_id, target_oid, &skill, EffectPart::Instant);
+            apply_effect_part(
+                world,
+                player_object_id,
+                target_oid,
+                &skill,
+                EffectPart::Instant,
+            );
         } else {
             apply_skill_effects(world, player_object_id, target_oid, &skill);
         }
@@ -336,7 +344,11 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
     let caster_is_playable = helpers::is_playable(world, player_object_id);
     for witness in skill_see_witnesses {
         crate::game_loop::safe_spots::on_spell_seen(world, witness, player_object_id);
-        crate::game_loop::seven_signs::festival::monsters::on_skill_seen(world, witness, player_object_id);
+        crate::game_loop::seven_signs::festival::monsters::on_skill_seen(
+            world,
+            witness,
+            player_object_id,
+        );
         let npc_id = npc::npc_id_of(world, witness);
         if let Some(npc_id) = npc_id {
             crate::game_loop::quests::notify_skill_see(
@@ -399,19 +411,7 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         shots::spend_skill_shot(world, player_object_id, &skill);
     }
 
-    // Java `OnCreatureSkillFinishCast` — the event `TriggerSkillByMagicType`
-    // listens on. Fired once per cast, after the effects have landed, and
-    // resolved against the cast's own target (Dance of Shadows' Cancel Shadow
-    // Move is what ends the dance's stealth the moment you act).
-    crate::game_loop::skills::effects::fire_magic_type_triggers(
-        world,
-        player_object_id,
-        first_affected.unwrap_or(cast.target_object_id),
-        skill.magic_type,
-    );
-    // The augment-option procs Java fires from `SkillCaster` alongside it:
-    // `MAGIC` on a magic cast, `ATTACK` on a physical one, nothing on a static
-    // skill.
+    // The skills that an augmentation casts after a magic or a physical skill.
     crate::game_loop::skills::effects::fire_option_cast_triggers(
         world,
         player_object_id,

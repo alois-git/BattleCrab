@@ -2,7 +2,7 @@
 
 use super::effect::Cx;
 use crate::model::skill;
-use crate::model::stats::{Stat, StatModifierType};
+use crate::model::stats::StatModifierType;
 
 pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let &Cx {
@@ -31,17 +31,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let param = |key: &str| cx.param(key);
 
     Some(match xml_name.as_str() {
-        // Poison/bleed damage-over-time (e.g. Curse Poison 1168).
-        // Java always creates the effect and reads `power`/`ticks`
-        // (`ticks` is a scalar child → level-0 fallback); `canKill`
-        // defaults false. Without this arm the effect fell through
-        // to `EFFECT_REGISTRY`, wasn't found, and got dropped — the
-        // debuff landed but never dealt damage.
-        // Periodic HP / MP effects riding the same tick chain as DamOverTime.
-        // `HealEffect` scales the healing its bearer *receives* — a two-stat
-        // AbstractStatEffect like CriticalDamage: PER feeds the multiplier,
-        // DIFF the flat addend.
-        "HealEffect" => cx.stat_mod_by_mode(Stat::HealEffect, Stat::HealEffectAdd),
         "Heal" => vec![skill::effects::SkillEffect::Heal {
             power: param("power").unwrap_or(0.0),
         }],
@@ -60,12 +49,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
             })
             .into_iter()
             .collect(),
-        // `CpHealPercent` — a share of **max CP**, clamped by
-        // `getMaxRecoverableCp()`. `power == 100` is the full
-        // pool (Java special-cases it to the same number).
-        "CpHealPercent" => param("power")
-            .map(|power| vec![skill::effects::SkillEffect::CpHealPercent { power }])
-            .unwrap_or_default(),
         // `HpByLevel` heals the **effector**, not the effected
         // — Life Scavenge (46) and Corpse Life Drain (1151) top
         // the *caster* up off a corpse.

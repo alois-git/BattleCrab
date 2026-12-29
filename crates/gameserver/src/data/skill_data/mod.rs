@@ -30,7 +30,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use tracing::info;
 
 use crate::model::skill::Skill;
-use crate::model::skill::condition::{CompanionKind, ResidenceType, SkillCondition};
+use crate::model::skill::condition::SkillCondition;
 use crate::model::skill::effects::RestorationGroup;
 use crate::model::skill::target::OperateType;
 use crate::model::stats::Stat;
@@ -68,153 +68,20 @@ pub fn stat_for_effect_name(name: &str) -> Option<Stat> {
 }
 
 pub(crate) const EFFECT_REGISTRY: &[(&str, Stat)] = &[
-    ("PAtk", Stat::PhysicalAttack),
     ("PhysicalDefence", Stat::PhysicalDefence),
-    ("MAtk", Stat::MagicalAttack),
     ("MagicalDefence", Stat::MagicalDefence),
     ("PhysicalAttackSpeed", Stat::PhysicalAttackSpeed),
     ("MagicalAttackSpeed", Stat::MagicAttackSpeed),
     ("CriticalRate", Stat::CriticalRate),
-    ("MagicCriticalRate", Stat::MagicCriticalRate),
     ("PhysicalEvasion", Stat::EvasionRate),
-    ("MagicalEvasion", Stat::MagicEvasionRate),
     ("Accuracy", Stat::AccuracyCombat),
-    ("MagicAccuracy", Stat::AccuracyMagic),
     ("MaxHp", Stat::MaxHp),
     ("MaxMp", Stat::MaxMp),
     ("MaxCp", Stat::MaxCp),
     ("HpRegen", Stat::RegenerateHpRate),
     ("MpRegen", Stat::RegenerateMpRate),
     ("CpRegen", Stat::RegenerateCpRate),
-    // Concentration (1078) and the like: `ReduceCancel` → `Stat.ATTACK_CANCEL`.
-    // Without this the effect fell through, produced no stat modifier, and the
-    // buff was dropped whole at `apply_skill_effects`' empty-effects guard — so
-    // the buff never landed (the community-board "Concentration doesn't work").
-    ("ReduceCancel", Stat::AttackCancel),
-    // Blessed Shield (1243): `ShieldDefenceRate` → `Stat.SHIELD_DEFENCE_RATE`
-    // (single-stat `AbstractStatEffect`). Without this the effect fell through,
-    // produced no modifier, and the buff was dropped whole at the empty-effects
-    // guard (community-board "Blessed Shield doesn't apply"). `CriticalDamage`
-    // is NOT here — it is two-stat (mul/add by mode), handled in a match arm.
-    ("ShieldDefenceRate", Stat::ShieldDefenceRate),
-    // Shield Mastery (153, a widely-learned shield-user passive), Shield
-    // Fortress (322), Knighthood (429), …: `ShieldDefence` →
-    // `Stat.SHIELD_DEFENCE` (single-stat `AbstractStatEffect`), folded into
-    // `shield_stats` alongside `ShieldDefenceRate` above.
-    ("ShieldDefence", Stat::ShieldDefence),
-    // Archery 431/Long Shot 113/Rapid Fire 413/Snipe 972: `PhysicalAttackRange`
-    // → `Stat.PHYSICAL_ATTACK_RANGE` (single-stat `AbstractStatEffect`, all
-    // four `<weaponType>BOW</weaponType>`-conditioned — the condition mask is
-    // already generic, read off `armor_condition`/`weapon_condition` like
-    // every other registry entry). Folded into `recalculate_stats`'
-    // `combat.atk_range` line, which previously read the equipped weapon's
-    // raw range directly with no stat modifier applied at all.
-    ("PhysicalAttackRange", Stat::PhysicalAttackRange),
-    // Focus Death 355/Critical Blow 409/Mortal Strike 410/Assassination 432
-    // (all `PER`): `FatalBlowRate` → `Stat.BLOW_RATE` (single-stat
-    // `AbstractStatEffect`, multiplicative). Folded into
-    // `formulas::physical_skill::BlowChance`, which previously had no term for it at
-    // all — `BLOW_RATE` was identity 1.0 no matter what a caster had learned.
-    ("FatalBlowRate", Stat::BlowRate),
-    // Higher Mana Gain (285), a learnable passive: `ManaCharge` →
-    // `Stat.MANA_CHARGE`, a flat bonus the recharge skills read off their
-    // *recipient*. A plain single-stat `AbstractStatEffect`, so the generic
-    // registry wiring is all it needs.
-    ("ManaCharge", Stat::ManaCharge),
-    // Anti Magic (146), M. Def. (147): `ResistDDMagic` →
-    // `Stat.MAGIC_SUCCESS_RES`. An `AbstractStatPercentEffect`, so it is always
-    // `PER` and the generic registry wiring (which honours the effect's own
-    // `<mode>`, `PER` here) is all it needs.
-    ("ResistDDMagic", Stat::MagicSuccessRes),
-    // `PhysicalAbnormalResist` / `MagicalAbnormalResist` — both plain
-    // `AbstractStatAddEffect`s over `Stat.ABNORMAL_RESIST_{PHYSICAL,MAGICAL}`,
-    // which `Formulas.getAbnormalResist` subtracts from a mesmerizing debuff's
-    // base landing chance (G34 S2, `game_loop::stats::basic_property`). No learnable
-    // source on this dist — 3 items each — but the consumer exists now, so the
-    // registry entry is what makes those items real rather than inert.
-    // G34 S4 — `Breath` (Boost Breath 195, Eva's Kiss 1073 + 19 Doom-set item
-    // skills), consumed by `game_loop::space::water`'s breath gauge. Note the two
-    // modes read very differently against the 60 000 ms base: Eva's Kiss is
-    // `PER 400` (×5, five minutes), Boost Breath is `DIFF 180` (+0.18 s).
-    // The second looks like a datapack unit slip, but Java computes exactly
-    // that, so it is ported as written ([[l2r-port-behaviour-not-intent]]).
-    // G34 S4 sub-slice 2 — the skill-damage multipliers. Each is consumed
-    // where Java reads it: the two `*SkillPower`s multiply a skill's finished
-    // damage, the crit pair replaces the flat 2.0 in `crit_damage_skill`'s
-    // physical branch.
-    // G34 S4 sub-slice 4 — the mitigation/counter family.
-    ("SkillMasteryRate", Stat::SkillMasteryRate),
-    ("LimitHp", Stat::MaxRecoverableHp),
-    // The PvP/PvE balance family — every one an `AbstractStatPercentEffect`,
-    // all consumed by `formulas::progression::calculate_pvp_pve_bonus`.
-    (
-        "PvpPhysicalAttackDamageBonus",
-        Stat::PvpPhysicalAttackDamage,
-    ),
-    (
-        "PvpPhysicalAttackDefenceBonus",
-        Stat::PvpPhysicalAttackDefence,
-    ),
-    ("PvpPhysicalSkillDamageBonus", Stat::PvpPhysicalSkillDamage),
-    (
-        "PvpPhysicalSkillDefenceBonus",
-        Stat::PvpPhysicalSkillDefence,
-    ),
-    ("PvpMagicalSkillDamageBonus", Stat::PvpMagicalSkillDamage),
-    ("PvpMagicalSkillDefenceBonus", Stat::PvpMagicalSkillDefence),
-    (
-        "PvePhysicalAttackDamageBonus",
-        Stat::PvePhysicalAttackDamage,
-    ),
-    (
-        "PvePhysicalAttackDefenceBonus",
-        Stat::PvePhysicalAttackDefence,
-    ),
-    ("PvePhysicalSkillDamageBonus", Stat::PvePhysicalSkillDamage),
-    (
-        "PvePhysicalSkillDefenceBonus",
-        Stat::PvePhysicalSkillDefence,
-    ),
-    ("PveMagicalSkillDamageBonus", Stat::PveMagicalSkillDamage),
-    ("PveMagicalSkillDefenceBonus", Stat::PveMagicalSkillDefence),
-    (
-        "PveRaidPhysicalAttackDefenceBonus",
-        Stat::PveRaidPhysicalAttackDefence,
-    ),
-    (
-        "PveRaidPhysicalSkillDefenceBonus",
-        Stat::PveRaidPhysicalSkillDefence,
-    ),
-    (
-        "PveRaidMagicalSkillDefenceBonus",
-        Stat::PveRaidMagicalSkillDefence,
-    ),
-    ("LimitCp", Stat::MaxRecoverableCp),
-    ("AreaDamage", Stat::DamageZoneVuln),
-    ("TransferDamageToSummon", Stat::TransferDamageSummonPercent),
-    ("CounterPhysicalSkill", Stat::VengeanceSkillPhysicalDamage),
-    ("HateAttack", Stat::HateAttack),
-    ("PhysicalSkillPower", Stat::PhysicalSkillPower),
-    ("MagicalSkillPower", Stat::MagicalSkillPower),
-    (
-        "PhysicalSkillCriticalDamage",
-        Stat::PhysicalSkillCriticalDamage,
-    ),
-    (
-        "DefencePhysicalSkillCriticalDamage",
-        Stat::DefencePhysicalSkillCriticalDamage,
-    ),
     ("Breath", Stat::Breath),
-    // Acrobatics (173), the one learnable source: `SafeFallHeight` →
-    // `Stat.FALL`, a plain single-stat `AbstractStatEffect` consumed by
-    // `game_loop::space::falling`'s `fall_damage`.
-    ("SafeFallHeight", Stat::Fall),
-    // `WeightLimit` (Weight Limit 150, Quiver of Holding 418, Super Haste 7029)
-    // and `WeightPenalty` (Decrease Weight 1257, Master's Blessing 7049).
-    ("WeightLimit", Stat::WeightLimit),
-    ("WeightPenalty", Stat::WeightPenalty),
-    ("PhysicalAbnormalResist", Stat::AbnormalResistPhysical),
-    ("MagicalAbnormalResist", Stat::AbnormalResistMagical),
 ];
 
 /// One category of "the datapack said something this parser doesn't act on",
@@ -542,16 +409,6 @@ pub(crate) fn value_at<'a>(values: &'a LeveledValues, field: &str, level: i32) -
         .get(&level)
         .or_else(|| table.get(&0))
         .map(String::as_str)
-}
-
-/// The `<magicType>` **param of an effect** — Java's
-/// `params.getInt("magicType", 0)`, the bucket a `MagicMpCost`/`Reuse` rate
-/// applies to. Not to be confused with the *skill's* `<isMagic>`, which is
-/// what picks the bucket at cast time.
-pub(crate) fn effect_magic_type(values: &LeveledValues, level: i32) -> i32 {
-    value_at(values, "magicType", level)
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0)
 }
 
 fn parse_file(path: &std::path::Path, out: &mut ParsedSkills) {
@@ -1086,10 +943,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
             mask: weapon_mask(),
         }),
         "EquipShield" => Some(SkillCondition::EquipShield),
-        "Op1hWeapon" => Some(SkillCondition::HandedWeapon {
-            mask: weapon_mask(),
-            two_handed: false,
-        }),
         "Op2hWeapon" => Some(SkillCondition::HandedWeapon {
             mask: weapon_mask(),
             two_handed: true,
@@ -1100,7 +953,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
         }),
         "RemainHpPer" => remain(Vital::Hp),
         "RemainMpPer" => remain(Vital::Mp),
-        "RemainCpPer" => remain(Vital::Cp),
         "EnergySaved" => Some(SkillCondition::EnergySaved {
             amount: num("amount").unwrap_or(0),
         }),
@@ -1119,97 +971,34 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
         "ConsumeBody" => Some(SkillCondition::ConsumeBody),
         "OpCanEscape" => Some(SkillCondition::CanEscape),
         "OpResurrection" => Some(SkillCondition::Resurrection),
-        "OpUnlock" => Some(SkillCondition::Unlock),
-        "OpTargetPc" => Some(SkillCondition::TargetPc),
         "OpCallPc" => Some(SkillCondition::CallPc),
         "CanSummon" => Some(SkillCondition::CanSummon),
-        "CanSummonPet" => Some(SkillCondition::CanSummonPet),
-        "OpMainjob" => Some(SkillCondition::OpMainjob),
-        "OpPledge" => Some(SkillCondition::OpPledge {
-            level: num("level").unwrap_or(0),
-        }),
-        "OpCheckResidence" => Some(SkillCondition::OpCheckResidence {
-            residence_ids: c
-                .lists
-                .get("residenceIds")
-                .map(|ids| ids.iter().filter_map(|v| v.parse().ok()).collect())
-                .unwrap_or_default(),
-            is_within: flag("isWithin", false),
-        }),
-        "CanSummonCubic" => Some(SkillCondition::CanSummonCubic),
         "CanSummonSiegeGolem" => Some(SkillCondition::CanSummonSiegeGolem),
         // Three Java classes, one body.
-        "CanUseInBattlefield" | "OpSiegeHammer" | "CanUseSwoopCannon" => {
-            Some(SkillCondition::InsideSiegeZone)
-        }
-        "OpSocialClass" => Some(SkillCondition::SocialClass {
-            social_class: num("socialClass").unwrap_or(-1),
-        }),
+        "OpSiegeHammer" => Some(SkillCondition::InsideSiegeZone),
         "BuildCamp" => Some(SkillCondition::BuildCamp),
         "PossessHolything" => Some(SkillCondition::PossessHolything),
-        "OpSkillAcquire" => num("skillId").map(|skill_id| SkillCondition::SkillAcquire {
-            skill_id,
-            has_learned: flag("hasLearned", false),
-        }),
         "OpStrider" => Some(SkillCondition::Mounted {
             kind: MountKind::Strider,
         }),
         "OpWyvern" => Some(SkillCondition::Mounted {
             kind: MountKind::Wyvern,
         }),
-        "NotInUnderwater" => Some(SkillCondition::NotInUnderwater),
         "CheckLevel" => Some(SkillCondition::CheckLevel {
             min: num("minLevel").unwrap_or(i32::MIN),
             max: num("maxLevel").unwrap_or(i32::MAX),
             affect: affect(),
         }),
-        // The symbol/totem gate. Before G34 S1 this had its **own** field on
-        // `Skill` and its own inline check in `cast.rs`; it now goes through the
-        // generic parse like every other condition, so there is one
-        // representation instead of two that could drift.
-        "OpExistNpc" => Some(SkillCondition::ExistNpc(
-            crate::model::skill::condition::OpExistNpcCondition {
-                npc_ids: c
-                    .lists
-                    .get("npcIds")
-                    .map(|ids| ids.iter().filter_map(|v| v.parse().ok()).collect())
-                    .unwrap_or_default(),
-                range: num("range").unwrap_or(0),
-                is_around: flag("isAround", false),
-            },
-        )),
         "CheckSex" => Some(SkillCondition::CheckSex {
             // Java `params.getBoolean("isFemale")`.
             is_female: flag("isFemale", false),
         }),
-        // An unrecognised `type`/`alignment` drops the whole condition rather
-        // than guessing a default: a residence gate that silently passes is
-        // worse than one the census still reports as missing.
-        "OpHome" => value_at(&params, "type", level)
-            .and_then(|v| match v {
-                "CASTLE" => Some(ResidenceType::Castle),
-                "CLANHALL" => Some(ResidenceType::ClanHall),
-                "FORTRESS" => Some(ResidenceType::Fortress),
-                _ => None,
-            })
-            .map(|residence| SkillCondition::Home { residence }),
-        "OpTargetDoor" => Some(SkillCondition::TargetDoor {
-            door_ids: id_list(c, "doorIds"),
-        }),
         "OpTargetNpc" => Some(SkillCondition::TargetNpc {
             npc_ids: id_list(c, "npcIds"),
         }),
-        "OpCompanion" => value_at(&params, "type", level)
-            .and_then(|v| match v {
-                "PET" => Some(CompanionKind::Pet),
-                "MY_SUMMON" => Some(CompanionKind::MySummon),
-                _ => None,
-            })
-            .map(|kind| SkillCondition::Companion { kind }),
         "OpAlignment" => value_at(&params, "alignment", level)
             .and_then(|v| match v {
                 "LAWFUL" => Some(false),
-                "CHAOTIC" => Some(true),
                 _ => None,
             })
             .map(|chaotic| SkillCondition::Alignment {
@@ -1217,53 +1006,7 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
                 chaotic,
             }),
         // ---- answers that do not depend on the cast ----------------------
-        // Java bodies that are `return true; // TODO`.
-        "OpAgathionEnergy"
-        | "CanEnchantAttribute"
-        | "TargetItemCrystalType"
-        | "OpEnchantRange"
-        | "CanUseInDragonLair"
-        | "OpUsePraseed"
-        | "CanChangeVitalItemCount"
-        | "BuildAdvanceBase" => Some(SkillCondition::Constant { passes: true }),
-        // `OpCheckAccountType` is `return false`. The rest read state that is
-        // pinned here: `getAgathionId() != 0` with no agathions; a
-        // `ControllableAirShip` to refuel; a mentee; a fortress under siege
-        // (`OpCheckFlag`, whose own "unsuitable terms" line is the generic one
-        // every refusal already sends); an instance of a given template; and
-        // `getChargedSouls() < MAX_SOULS` with both at zero.
-        "OpCheckAccountType" | "OpNeedAgathion" | "CanRefuelAirship" | "TargetMyMentee"
-        | "OpCheckFlag" | "OpInstantzone" | "OpSoulMax" => {
-            Some(SkillCondition::Constant { passes: false })
-        }
-        // `caster.getInstanceId() == 0` — nobody is ever in an instance.
-        "OpNotInstantzone" => Some(SkillCondition::Constant { passes: true }),
-        // `getChargedSouls() >= amount` with no souls to charge.
-        "SoulSaved" => Some(SkillCondition::Constant {
-            passes: num("amount").unwrap_or(0) <= 0,
-        }),
-        // `getBookMarkSlot() + slots > 18` refuses; the slot count is always 0.
-        "CanBookmarkAddSlot" => Some(SkillCondition::Constant {
-            passes: num("teleportBookmarkSlots").unwrap_or(0) <= 18,
-        }),
-        "OpCanNotUseAirship" => Some(SkillCondition::CasterIsPlayer),
         // ---- world state --------------------------------------------------
-        "OpCheckAbnormal" => {
-            value_at(&params, "type", level).map(|t| SkillCondition::CheckAbnormal {
-                abnormal_type: t.to_string(),
-                level: num("level").unwrap_or(0),
-                has_abnormal: flag("hasAbnormal", false),
-                // Java: `getEnum("affectType", …, SkillConditionAffectType.TARGET)`.
-                affect: value_at(&params, "affectType", level)
-                    .map_or(AffectType::Target, AffectType::from_xml),
-            })
-        }
-        "OpCheckClass" => Some(SkillCondition::CheckClass {
-            class_id: value_at(&params, "classId", level)
-                .and_then(crate::model::class_names::class_id_by_name),
-            affect: affect(),
-            is_within: flag("isWithin", false),
-        }),
         "OpCheckClassList" => Some(SkillCondition::CheckClassList {
             class_ids: c
                 .lists
@@ -1278,49 +1021,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
             affect: affect(),
             is_within: flag("isWithin", false),
         }),
-        "OpCheckSkillList" => Some(SkillCondition::CheckSkillList {
-            skill_ids: id_list(c, "skillIds"),
-            affect: affect(),
-        }),
-        "OpCheckSkill" => num("skillId").map(|id| SkillCondition::CheckSkillList {
-            skill_ids: vec![id],
-            affect: affect(),
-        }),
-        "OpCheckCastRange" => {
-            num("distance").map(|distance| SkillCondition::CheckCastRange { distance })
-        }
-        // `direction`: FRONT → 0°, BACK → 180°, anything else → -1°.
-        "OpBlink" => num("range").map(|range| SkillCondition::Blink {
-            angle: match value_at(&params, "direction", level) {
-                Some("FRONT") => 0,
-                Some("BACK") => 180,
-                _ => -1,
-            },
-            range,
-        }),
-        "OpNotOlympiad" => Some(SkillCondition::NotOlympiad),
-        "OpNotCursed" => Some(SkillCondition::NotCursed),
-        "OpPkcount" => Some(SkillCondition::PkCount { affect: affect() }),
-        "TargetMyPledge" => Some(SkillCondition::TargetMyPledge),
-        "OpPeacezone" => Some(SkillCondition::PeaceZone { inside: true }),
-        "OpNotInPeacezone" => Some(SkillCondition::PeaceZone { inside: false }),
-        // Java reads the `itemIds` list and, failing that, a lone `itemId`.
-        "OpEquipItem" => Some(SkillCondition::EquipItem {
-            item_ids: match id_list(c, "itemIds") {
-                ids if ids.is_empty() => num("itemId").into_iter().collect(),
-                ids => ids,
-            },
-            affect: affect(),
-        }),
-        "OpCannotUseTargetWithPrivateStore" => Some(SkillCondition::TargetNoPrivateStore),
-        "OpHaveSummon" => Some(SkillCondition::HaveSummon),
-        "OpNeedSummonOrPet" => Some(SkillCondition::NeedSummonOrPet {
-            npc_ids: id_list(c, "npcIds"),
-        }),
-        "OpHaveSummonedNpc" => {
-            num("npcId").map(|npc_id| SkillCondition::HaveSummonedNpc { npc_id })
-        }
-        "OpSubjob" => Some(SkillCondition::Subjob),
         "OpAffectedBySkill" => Some(SkillCondition::AffectedBySkill {
             skill_id: num("skillId").unwrap_or(-1),
             skill_level: num("skillLevel").unwrap_or(-1),
@@ -1342,30 +1042,6 @@ pub(crate) fn build_condition(c: &ParsedCondition, level: i32, sub: i32) -> Opti
             is_within: flag("isWithin", true),
         }),
         "OpSweeper" => Some(SkillCondition::Sweeper),
-        "OpCheckCrtEffect" => Some(SkillCondition::CheckCrtEffect),
-        "OpInSiege" => Some(SkillCondition::InSiege {
-            residence_ids: id_list(c, "residenceIds"),
-        }),
-        "EquipArmor" => Some(SkillCondition::EquipArmor {
-            mask: c.lists.get("armorType").map_or(0, |types| {
-                types.iter().fold(0u8, |acc, t| {
-                    acc | crate::data::item_data::kinds::ArmorType::from_name(t).mask_bit()
-                })
-            }),
-        }),
-        "EquipSigil" => Some(SkillCondition::EquipSigil),
-        "EquippedCloakEnchant" => Some(SkillCondition::EquippedCloakEnchant {
-            amount: num("amount").unwrap_or(0),
-        }),
-        "OpChangeWeapon" => Some(SkillCondition::ChangeWeapon),
-        "CanSummonMulti" => Some(SkillCondition::CanSummonMulti {
-            summon_points: num("summonPoints").unwrap_or(0),
-        }),
-        "OpSkill" => num("skillId").map(|skill_id| SkillCondition::SkillKnown {
-            skill_id,
-            skill_level: num("skillLevel").unwrap_or(1),
-            has_learned: flag("hasLearned", false),
-        }),
         _ => None,
     }
 }

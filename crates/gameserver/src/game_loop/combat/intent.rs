@@ -54,18 +54,7 @@ pub(crate) fn handle_attack_request(world: &mut World, client_id: u32, body: &[u
     }
 
     let _ = player;
-    // `Creature.isAttackDisabled()` → `isDisabled()` → `hasBlockActions()`: a
-    // stunned/asleep/paralyzed attacker is refused outright. Java's same
-    // predicate also ORs `isPhysicalAttackMuted()` — the auto-attack lock,
-    // distinct from `PHYSICAL_MUTED`'s skill lock (G34 S3).
-    // Java `AttackRequest`: `if ((!target.isTargetable() ||
-    // player.isTargetingDisabled()) && !canOverrideCond(TARGET_ALL))` — the
-    // force-attack path has the same targeting gate as `Action`.
-    if crate::game_loop::abnormal::is_blocked_from_actions(world, object_id)
-        || crate::game_loop::abnormal::is_physical_attack_muted(world, object_id)
-        || crate::game_loop::abnormal::is_targeting_disabled(world, object_id)
-        || crate::game_loop::abnormal::is_untargetable(world, pkt.object_id)
-    {
+    if crate::game_loop::abnormal::is_blocked_from_actions(world, object_id) {
         helpers::send_action_failed(world, client_id);
         return;
     }
@@ -244,12 +233,7 @@ pub(crate) fn resume_attack_intent(world: &mut World, object_id: i32, target_obj
 /// clients (`StatusUpdate`); a breach opens the gate (`siege::damage_door`).
 /// Shared by normal hits (`handle_attack_hit`) and offensive skills
 /// (`skills::effects::apply_skill_damage`).
-pub(crate) fn apply_door_damage(
-    world: &mut World,
-    attacker_oid: i32,
-    door_oid: i32,
-    damage: i32,
-) {
+pub(crate) fn apply_door_damage(world: &mut World, attacker_oid: i32, door_oid: i32, damage: i32) {
     crate::game_loop::siege::damage_door(world, attacker_oid, door_oid, damage);
     let (cur_hp, max_hp) = {
         let d = world

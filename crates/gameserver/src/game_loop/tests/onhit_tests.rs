@@ -74,33 +74,10 @@ fn onhit_world() -> (World, i32) {
 // VampiricAttack
 // ---------------------------------------------------------------------------
 
-/// Classic's `VampiricAttack` pumped two halves: `ABSORB_DAMAGE_PERCENT +=
-/// amount/100` and `vampiricSum += amount · chance`. CT_0 Vampiric Rage 1268
-/// is a plain `StatModify absorbDam +6 DIFF` (`stats/skills/01200-01299.xml`):
-/// the stat holds the whole percent, and there is no chance accumulator —
-/// CT_0 `Creature.onHitTarget` absorbs `(absorbPercent / 100) · damage` on
-/// every non-bow hit.
+/// The stat of Vampiric Rage holds the whole percent.
 #[test]
-fn vampiric_attack_grants_both_of_its_stats() {
-    let sd = dist::skills();
-    let rage = sd.get(1268, 1).expect("Vampiric Rage");
-    let mods = rage.stat_modifier_effects();
-    let of = |stat| {
-        mods.iter()
-            .find(|m| m.stat == stat)
-            .map(|m| m.amount)
-            .unwrap_or(0.0)
-    };
-    assert_eq!(
-        of(Stat::AbsorbDamagePercent),
-        6.0,
-        "CT_0 stores the percent itself"
-    );
-    assert_eq!(
-        of(Stat::VampiricSum),
-        0.0,
-        "and has no vampiric-chance accumulator"
-    );
+fn vampiric_rage_absorbs_six_percent() {
+    assert_eq!(stat_value_of(1268, 1, Stat::AbsorbDamagePercent), Some(6.0));
 }
 
 /// A melee swing under Vampiric Rage heals the attacker for `percent · damage`.
@@ -112,44 +89,6 @@ fn a_melee_hit_absorbs_hp_for_the_attacker() {
 
     combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
     assert_eq!(hp(&world, ATTACKER), 30.0, "50% of 40 damage came back");
-}
-
-/// CT_0 `Creature.onHitTimer` caps the absorb at
-/// `getMaxRecoverableHp() − currentHp` — so a Noblesse Harmony aura caps what a
-/// vampire can drain back, exactly as it caps a heal.
-#[test]
-fn the_vampiric_cap_is_recoverable_hp() {
-    let (mut world, mob) = onhit_world();
-    add_stat(&mut world, ATTACKER, Stat::AbsorbDamagePercent, 50.0);
-
-    // Baseline: 50 % of 40 damage, uncapped.
-    set_hp(&mut world, ATTACKER, 10.0);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
-    assert_eq!(hp(&world, ATTACKER), 30.0, "20 absorbed");
-
-    // `LimitHp`-style cap at 70 %: with max 100 the ceiling is 70, so from 60
-    // only 10 of the 20 can come back.
-    if let Some(m) = world
-        .objects
-        .get_component_mut::<crate::model::components::stats::StatModifiers>(&ATTACKER)
-    {
-        m.mul.insert(Stat::MaxRecoverableHp, 0.7);
-    }
-    // Derived from the fixture's own pool rather than hard-coded, so the
-    // assertion stays about the *ceiling* and not about a magic number.
-    let max_hp = world
-        .objects
-        .get_component::<crate::model::components::stats::Vitals>(&ATTACKER)
-        .map(|v| v.max_hp as f64)
-        .expect("attacker");
-    let ceiling = (max_hp * 0.7).floor();
-    set_hp(&mut world, ATTACKER, ceiling - 9.0);
-    combat::apply_attack_damage(&mut world, ATTACKER, mob, 40.0, false, None);
-    assert_eq!(
-        hp(&world, ATTACKER),
-        ceiling,
-        "the drain stops at the recoverable ceiling ({ceiling} of {max_hp}), not at max HP"
-    );
 }
 
 /// **A bow drains nothing** — CT_0's `if (!isBow)` wraps the absorb block.

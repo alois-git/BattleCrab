@@ -21,7 +21,6 @@ use crate::game_loop::helpers;
 use crate::model::Player;
 use crate::model::components::space::{Position, RegionCell};
 use crate::model::inventory::Inventory;
-use crate::model::skill::effect_flag;
 use crate::network::client_packets as cp;
 use crate::network::server_packets::{self, sm_ids};
 use crate::session::ClientSession;
@@ -126,23 +125,12 @@ pub(crate) fn handle_say2(world: &mut World, client_id: u32, body: &[u8]) {
         return;
     }
 
-    // Java `Say2`: a chat-banned player can still use `.`-prefixed commands but
-    // no ordinary chat gets through (G31). The ban covers **every** channel —
-    // Java's `return` is unconditional — and only the *message* varies:
-    //   * under a `BlockChat` debuff (the bot-report punishment) the player is
-    //     told they were reported as an illegal-program user;
-    //   * otherwise the prohibition notice, but only on a `BanChatChannels`
-    //     channel. On any other channel the line vanishes silently.
+    // A chat-banned player can only use `.` commands. They are told so on the channels of
+    // `BanChatChannels`; on any other channel the line is dropped silently.
     if !pkt.text.starts_with('.')
         && super::super::moderation::punishment::is_chat_banned(world, sender_oid)
     {
-        if super::super::abnormal::flags_of(world, sender_oid) & effect_flag::CHAT_BLOCK != 0 {
-            helpers::send_message(
-                world,
-                client_id,
-                "You have been reported as an illegal program user, so chatting is not allowed.",
-            );
-        } else if world.cfg.chat_filter.ban_chat_channels.contains(&chat_type) {
+        if world.cfg.chat_filter.ban_chat_channels.contains(&chat_type) {
             helpers::send_sm_bare_to_client(
                 world,
                 client_id,

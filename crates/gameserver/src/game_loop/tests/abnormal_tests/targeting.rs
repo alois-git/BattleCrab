@@ -97,7 +97,7 @@ fn an_invincible_target_ignores_target_cancel() {
         world
             .data
             .skill_data
-            .insert_for_test(cc_skill(9320, SkillEffect::BlockControl, abnormal));
+            .insert_for_test(cc_skill(9320, SkillEffect::Lucky, abnormal));
         land(&mut world, 9320, VICTIM);
 
         land(&mut world, TCANCEL_ID, VICTIM);
@@ -225,42 +225,6 @@ fn an_element_resistance_lowers_the_target_cancel_chance() {
         cancel(true),
         Some(NPC_OID),
         "the fire resistance scaled the threshold under the same roll"
-    );
-}
-
-/// `UNTARGETABLE` and `TARGETING_DISABLED` are the two halves of Java's one
-/// gate in `Action`/`AttackRequest`: `(!obj.isTargetable() ||
-/// player.isTargetingDisabled())`. The first sits on the *clicked* object, the
-/// second on the *clicker* — swapping them would look identical in a
-/// single-actor test, so both are asserted from both sides.
-#[test]
-fn untargetable_sits_on_the_target_and_targeting_disabled_on_the_clicker() {
-    let (mut world, _db, _l) = cc2_world();
-    world.data.skill_data.insert_for_test(cc_skill(
-        9325,
-        SkillEffect::Untargetable,
-        "UNTARGETABLE",
-    ));
-    world.data.skill_data.insert_for_test(cc_skill(
-        9326,
-        SkillEffect::DisableTargeting,
-        "TARGETING_DISABLED",
-    ));
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    add_test_npc(&mut world, NPC_OID, 20001, "Monster", 5, 100, 0, 0);
-
-    land(&mut world, 9325, NPC_OID);
-    assert!(abnormal::is_untargetable(&world, NPC_OID));
-    assert!(
-        !abnormal::is_targeting_disabled(&world, NPC_OID),
-        "being unclickable does not stop you clicking"
-    );
-
-    land(&mut world, 9326, CASTER);
-    assert!(abnormal::is_targeting_disabled(&world, CASTER));
-    assert!(
-        !abnormal::is_untargetable(&world, CASTER),
-        "being unable to click does not make you unclickable"
     );
 }
 

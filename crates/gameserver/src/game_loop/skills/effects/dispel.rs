@@ -11,31 +11,6 @@ use crate::model::skill::Skill;
 use crate::model::skill::effects::DispelSlot;
 use crate::model::stats::Stat;
 use crate::world::World;
-/// `DispelBySlotMyself.instant` — same shape as `DispelBySlot` with two
-/// differences that both matter: the list carries **no levels** (every level
-/// of a listed abnormal goes), and an **`irreplacableBuff` is spared**, which
-/// is what stops Flames of Invincibility from stripping the clan/transform
-/// buffs that `isStayAfterDeath()` also protects.
-pub(crate) fn dispel_by_slot_myself(world: &mut World, target_oid: i32, dispel: &[String]) {
-    let candidates: Vec<(i32, i32)> =
-        buffs_snapshot(world, target_oid, |b| Some((b.skill_id, b.skill_level)));
-    let to_dispel: Vec<i32> = candidates
-        .into_iter()
-        .filter(|&(sid, slvl)| {
-            world.data.skill_data.get(sid, slvl).is_some_and(|bs| {
-                // `!info.getSkill().isIrreplacableBuff()` — the port folds
-                // that tag into `stay_after_death` (G34 S3), which is the
-                // same predicate Java's getter uses.
-                !bs.stay_after_death && dispel.contains(&bs.abnormal_type)
-            })
-        })
-        .map(|(sid, _)| sid)
-        .collect();
-    for skill_id in to_dispel {
-        handle_buff_expire(world, target_oid, skill_id);
-    }
-}
-
 /// `effected.stopAllEffects()`, i.e.
 /// `stopEffects(b -> !b.getSkill().isIrreplacableBuff())`: no abnormal-type
 /// list and no level ranking, just "everything that is not irreplacable".
@@ -73,12 +48,13 @@ fn removable_effects(world: &World, target_oid: i32) -> Vec<(i32, i32)> {
 /// ends it.
 pub(crate) fn dispel_all(world: &mut World, target_oid: i32, dispel_magic_level: i32) {
     loop {
-        let removed = removable_effects(world, target_oid).into_iter().find(
-            |&(_, buff_magic_level)| {
-                world.roll(100)
-                    < land_rate::dispel_all_chance_percent(dispel_magic_level, buff_magic_level)
-            },
-        );
+        let removed =
+            removable_effects(world, target_oid)
+                .into_iter()
+                .find(|&(_, buff_magic_level)| {
+                    world.roll(100)
+                        < land_rate::dispel_all_chance_percent(dispel_magic_level, buff_magic_level)
+                });
         let Some((skill_id, _)) = removed else {
             return;
         };
@@ -120,7 +96,9 @@ pub(crate) fn dispel_by_category(
                 // `canBeStolen()`: static skills and non-dispellable ones are
                 // spared.
                 if !matches!(buff_slot, BuffSlot::Buff | BuffSlot::Dance)
-                    || !bs.can_be_dispelled || bs.is_static() {
+                    || !bs.can_be_dispelled
+                    || bs.is_static()
+                {
                     continue;
                 }
                 if dispel_succeeds(

@@ -276,7 +276,6 @@ fn nuke_on_a_same_level_monster_deals_full_damage() {
         mcrit_dmg: 1.0,
         pvp_dmg: 1.0,
         attribute: 1.0,
-        pve_dmg: 1.0,
     });
     assert!(
         unresisted > 100.0,
@@ -790,79 +789,6 @@ fn lethal_spares_a_raid_boss() {
         "a landed Lethal half-kill would have halved *whatever HP FatalBlow left* on top \
          of the blow's own damage — well below 50% of the pre-cast HP; immunity keeps it \
          from ever compounding like that: {hp_before} -> {hp_after}"
-    );
-}
-
-/// G34 S4 sub-slice 2 — `PHYSICAL_SKILL_POWER`, the last multiplier a
-/// physical skill's damage passes through (Focus Skill Mastery 334 is the
-/// learnable source). CT_0 `calcMagicDam` has no `MAGICAL_SKILL_POWER` term,
-/// so a magical skill is left as it is: the nuke half asserts that.
-///
-/// The mob's HP is reset between measurements, and its pool is far deeper
-/// than any hit under test — otherwise the clamp, not the multiplier, is what
-/// the assertion measures.
-#[test]
-fn the_skill_power_stats_scale_finished_skill_damage() {
-    use crate::game_loop;
-    use model::components::stats::StatModifiers;
-    use model::stats::Stat;
-
-    const POWER_STRIKE: i32 = 3;
-    const WIND_STRIKE: i32 = 1177;
-    const CASTER: i32 = 6401;
-    let npc = game_loop::npc::FIRST_NPC_OBJECT_ID + 7801;
-
-    let (mut world, ..) = test_world();
-    world.data = dist::game_data_owned();
-    let _rx = ingame_player_access(&mut world, 1, CASTER, 0);
-    add_test_npc(&mut world, npc, 20001, "Monster", 20, 0, 0, 0);
-
-    let measure = |world: &mut World, skill_id: i32, stat: Option<(Stat, f64)>| -> f64 {
-        let mut mods = world
-            .objects
-            .get_component::<StatModifiers>(&CASTER)
-            .cloned()
-            .expect("modifiers");
-        mods.mul.remove(&Stat::PhysicalSkillPower);
-        mods.mul.remove(&Stat::MagicalSkillPower);
-        if let Some((s, v)) = stat {
-            mods.mul.insert(s, v);
-        }
-        world.objects.add_components(&CASTER, mods);
-        if let Some(v) = world.objects.get_component_mut::<Vitals>(&npc) {
-            v.max_hp = 1_000_000;
-            v.cur_hp = 1_000_000.0;
-        }
-        let skill = skill_by_id(world, skill_id, 1).expect("skill");
-        world.clear_forced_rolls();
-        world.force_rolls([50; 12]);
-        effects::apply_skill_effects(world, CASTER, npc, &skill);
-        1_000_000.0 - hp_of(world, npc)
-    };
-
-    let plain = measure(&mut world, POWER_STRIKE, None);
-    let boosted = measure(
-        &mut world,
-        POWER_STRIKE,
-        Some((Stat::PhysicalSkillPower, 2.0)),
-    );
-    assert!(plain > 0.0, "the skill deals damage at all: {plain}");
-    // Both hits are truncated.
-    assert!(
-        (0.0..2.0).contains(&(boosted - plain * 2.0)),
-        "PHYSICAL_SKILL_POWER ×2 doubles it ({plain} → {boosted})"
-    );
-
-    let plain_m = measure(&mut world, WIND_STRIKE, None);
-    let boosted_m = measure(
-        &mut world,
-        WIND_STRIKE,
-        Some((Stat::MagicalSkillPower, 2.0)),
-    );
-    assert!(plain_m > 0.0, "the nuke deals damage at all: {plain_m}");
-    assert!(
-        (boosted_m - plain_m).abs() < 1.0,
-        "CT_0 has no MAGICAL_SKILL_POWER term ({plain_m} → {boosted_m})"
     );
 }
 

@@ -92,15 +92,6 @@ pub(crate) fn revive_request(
         send_to_reviver(world, refusal);
         return;
     }
-    // `isResurrectionBlocked()` — Java also ORs `isInvul()`, which is the half
-    // this port does not model; the flag itself has a live source (No Clan
-    // Resurrection 19114, a clan-level-3 pledge skill), so this gate fires.
-    if crate::game_loop::abnormal::flags_of(world, target_oid)
-        & crate::model::skill::effect_flag::BLOCK_RESURRECTION
-        != 0
-    {
-        return;
-    }
     // Java `Resurrection` calls `effected.getActingPlayer().reviveRequest(…,
     // effected.isPet(), …)`: casting on a dead **pet** puts the dialog in front
     // of its **owner**, who is the one who answers. So resolve the corpse to

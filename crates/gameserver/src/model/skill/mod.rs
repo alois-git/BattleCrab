@@ -27,15 +27,6 @@ pub enum NextAction {
     Cast,
 }
 
-/// `ReduceDropType` — which of `ReduceDropPenalty`'s three stat pairs to grant.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub enum ReduceDropKind {
-    #[default]
-    Mob,
-    Pk,
-    Raid,
-}
-
 /// `dist/game/data/stats/skills/*.xml` → `Skill.java`, scoped to G6.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Skill {
@@ -544,7 +535,6 @@ impl Skill {
                     e,
                     SkillEffect::MagicalAttack { .. }
                         | SkillEffect::MagicalAttackMp { .. }
-                        | SkillEffect::MagicalAttackRange { .. }
                         | SkillEffect::HpDrain { .. }
                         | SkillEffect::PhysicalAttack { .. }
                         | SkillEffect::PhysicalAttackHpLink { .. }
@@ -693,20 +683,14 @@ impl Skill {
                 // CONDITIONAL_BLOCK_ACTIONS, but `hasBlockActions()` ORs them,
                 // so a single bit is behaviourally identical here.
                 SkillEffect::BlockActions { .. } => effect_flag::BLOCK_ACTIONS,
-                // `KnockBack.getEffectFlags()`: `_knockDown ? BLOCK_ACTIONS : 0`.
-                SkillEffect::KnockBack {
-                    knock_down: true, ..
-                } => effect_flag::BLOCK_ACTIONS,
                 SkillEffect::Root => effect_flag::ROOTED,
                 SkillEffect::Mute => effect_flag::MUTED,
                 SkillEffect::PhysicalMute => effect_flag::PHYSICAL_MUTED,
                 SkillEffect::DebuffBlock => effect_flag::DEBUFF_BLOCK,
-                SkillEffect::BlockControl => effect_flag::BLOCK_CONTROL,
                 SkillEffect::Fear { .. } => effect_flag::FEAR,
                 SkillEffect::Confuse { .. } => effect_flag::CONFUSED,
                 SkillEffect::BlockMove | SkillEffect::ImmobilePetBuff => effect_flag::IMMOBILIZED,
                 SkillEffect::Betray => effect_flag::BETRAYED,
-                SkillEffect::BlockChat => effect_flag::CHAT_BLOCK,
                 SkillEffect::ResurrectionSpecial { .. } => effect_flag::RESURRECTION_SPECIAL,
                 SkillEffect::SilentMove => effect_flag::SILENT_MOVE,
                 // `ChameleonRest.getEffectFlags()` returns SILENT_MOVE **and**
@@ -724,14 +708,7 @@ impl Skill {
                 // so `apply_skill_effects`' empty-effects guard keeps them
                 // alive via `has_state_flag` and nothing else is needed.
                 SkillEffect::BuffBlock => effect_flag::BUFF_BLOCK,
-                SkillEffect::PhysicalShieldAngleAll => effect_flag::PHYSICAL_SHIELD_ANGLE_ALL,
                 SkillEffect::Passive => effect_flag::PASSIVE,
-                SkillEffect::Untargetable => effect_flag::UNTARGETABLE,
-                SkillEffect::DisableTargeting => effect_flag::TARGETING_DISABLED,
-                SkillEffect::PhysicalAttackMute => effect_flag::PSYCHICAL_ATTACK_MUTED,
-                SkillEffect::BlockResurrection => effect_flag::BLOCK_RESURRECTION,
-                SkillEffect::BlockEscape => effect_flag::CANNOT_ESCAPE,
-                SkillEffect::AbnormalShield => effect_flag::ABNORMAL_SHIELD,
                 SkillEffect::DamageBlock { block_hp, block_mp } => {
                     (if *block_hp { effect_flag::HP_BLOCK } else { 0 })
                         | (if *block_mp { effect_flag::MP_BLOCK } else { 0 })
@@ -739,19 +716,6 @@ impl Skill {
                 _ => 0,
             }
         })
-    }
-
-    /// The abnormal types this skill blocks while active — Java
-    /// `EffectList.addBlockedAbnormalTypes` on effect start.
-    pub fn blocked_abnormals(&self) -> Vec<String> {
-        self.effects
-            .iter()
-            .filter_map(|e| match e {
-                SkillEffect::BlockAbnormalSlot { slots } => Some(slots.clone()),
-                _ => None,
-            })
-            .flatten()
-            .collect()
     }
 
     pub fn stat_modifier_effects(&self) -> Vec<StatModifierEffect> {
@@ -782,22 +746,6 @@ impl Skill {
                 SkillEffect::PolearmSingleTarget => {
                     vec![one(Stat::PhysicalPolearmTargetSingle, 1.0)]
                 }
-                // `ReduceDropPenalty.pump` merges a **mul**, not a diff — the
-                // parser has already turned `amount` into `amount/100 + 1`.
-                SkillEffect::ReduceDropPenalty { exp_mul, kind } => vec![StatModifierEffect {
-                    stat: match kind {
-                        ReduceDropKind::Mob => Stat::ReduceExpLostByMob,
-                        ReduceDropKind::Pk => Stat::ReduceExpLostByPvp,
-                        ReduceDropKind::Raid => Stat::ReduceExpLostByRaid,
-                    },
-                    mode: StatModifierType::Per,
-                    amount: (exp_mul - 1.0) * 100.0,
-                    ..Default::default()
-                }],
-                SkillEffect::VampiricAttack { amount, chance } => vec![
-                    one(Stat::AbsorbDamagePercent, amount / 100.0),
-                    one(Stat::VampiricSum, amount * chance),
-                ],
                 // `ReflectSkill.pump` is `mergeAdd(stat, amount)` — an ordinary
                 // additive stat contribution that happens to have its own
                 // handler class in Java rather than being an
@@ -809,14 +757,6 @@ impl Skill {
                 SkillEffect::DamageShield { amount } => {
                     vec![one(Stat::ReflectDamagePercent, *amount)]
                 }
-                SkillEffect::ReflectSkill { magic, amount } => vec![one(
-                    if *magic {
-                        Stat::ReflectSkillMagic
-                    } else {
-                        Stat::ReflectSkillPhysic
-                    },
-                    *amount,
-                )],
                 _ => Vec::new(),
             })
             .collect()

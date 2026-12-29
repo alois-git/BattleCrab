@@ -18,7 +18,7 @@ use crate::model::skill::effects::SkillEffect;
 #[test]
 fn mana_dam_follows_the_java_formula() {
     // sqrt(100)=10, ×power 20 = 200, ×(970/97 = 10) = 2000, ÷mDef 50 = 40.
-    let d = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
+    let d = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
     assert!((d - 40.0).abs() < 1e-9, "expected 40, got {d}");
 }
 
@@ -27,10 +27,8 @@ fn mana_dam_follows_the_java_formula() {
 /// the effect feel different from an HP nuke.
 #[test]
 fn a_bigger_mp_pool_is_drained_harder() {
-    let small =
-        formulas::magic::calc_mana_dam(100.0, 50.0, 500.0, 20.0, 1.0, false, false, 1.0, 1.0);
-    let big =
-        formulas::magic::calc_mana_dam(100.0, 50.0, 1000.0, 20.0, 1.0, false, false, 1.0, 1.0);
+    let small = formulas::magic::calc_mana_dam(100.0, 50.0, 500.0, 20.0, 1.0, false, false, 1.0);
+    let big = formulas::magic::calc_mana_dam(100.0, 50.0, 1000.0, 20.0, 1.0, false, false, 1.0);
     assert!(
         (big - small * 2.0).abs() < 1e-9,
         "double the pool, double the drain: {small} -> {big}"
@@ -40,9 +38,8 @@ fn a_bigger_mp_pool_is_drained_harder() {
 /// A crit triples the drain (CT_0 has no per-skill `criticalLimit`).
 #[test]
 fn a_crit_triples_the_drain() {
-    let base =
-        formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
-    let crit = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, true, 1.0, 1.0);
+    let base = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
+    let crit = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, true, 1.0);
     assert!((crit - base * 3.0).abs() < 1e-9, "×3");
 }
 
@@ -51,9 +48,8 @@ fn a_crit_triples_the_drain() {
 /// `calc_magic_dam` applies them.
 #[test]
 fn spiritshots_scale_matk_before_the_square_root() {
-    let plain =
-        formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
-    let sps = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 2.0, false, false, 1.0, 1.0);
+    let plain = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
+    let sps = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 2.0, false, false, 1.0);
     assert!(
         (sps - plain * 2.0_f64.sqrt()).abs() < 1e-9,
         "×sqrt(2), not ×2: {plain} -> {sps}"
@@ -64,9 +60,8 @@ fn spiritshots_scale_matk_before_the_square_root() {
 /// floor on a full resist.
 #[test]
 fn a_resisted_drain_is_halved_not_floored() {
-    let full =
-        formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0, 1.0);
-    let d = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, true, false, 1.0, 1.0);
+    let full = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, false, false, 1.0);
+    let d = formulas::magic::calc_mana_dam(100.0, 50.0, 970.0, 20.0, 1.0, true, false, 1.0);
     assert!((d - full / 2.0).abs() < 1e-9, "a failure halves, got {d}");
 }
 

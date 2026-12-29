@@ -31,20 +31,6 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<skill::effects::SkillEffect>> {
     let _stat_mod = |stat: Stat, amount: f64| cx.stat_mod(stat, amount);
 
     Some(match xml_name.as_str() {
-        // `DispelBySlotMyself` — `<dispel>` is a `;`-separated
-        // list of abnormal *types* with no levels, unlike
-        // `DispelBySlot`'s `TYPE=level` pairs.
-        "DispelBySlotMyself" => value_at(params, "dispel", level)
-            .map(|d| {
-                vec![skill::effects::SkillEffect::DispelBySlotMyself {
-                    dispel: d
-                        .split(';')
-                        .map(|t| t.trim().to_string())
-                        .filter(|t| !t.is_empty())
-                        .collect(),
-                }]
-            })
-            .unwrap_or_default(),
         // Cure Poison/Bleeding etc.: the `<dispel>` string is a
         // per-level `"TYPE,level"` list (Java splits on ';' then ',').
         // Falls through to an empty effect (silent no-op, like other

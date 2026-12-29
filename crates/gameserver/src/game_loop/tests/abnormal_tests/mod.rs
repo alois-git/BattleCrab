@@ -118,8 +118,6 @@ const PMUTE_ID: i32 = 9311;
 
 const DBLOCK_ID: i32 = 9312;
 
-const CBLOCK_ID: i32 = 9313;
-
 const TCANCEL_ID: i32 = 9314;
 
 fn cc2_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
@@ -139,11 +137,6 @@ fn cc2_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
         DBLOCK_ID,
         SkillEffect::DebuffBlock,
         "DEBUFF_BLOCK",
-    ));
-    world.data.skill_data.insert_for_test(cc_skill(
-        CBLOCK_ID,
-        SkillEffect::BlockControl,
-        "BLOCK_CONTROL",
     ));
     world.data.skill_data.insert_for_test(cc_skill(
         TCANCEL_ID,

@@ -32,14 +32,16 @@ fn debuff_block_refuses_incoming_debuffs() {
     );
 }
 
-/// `BLOCK_CONTROL` refuses item use (Java's `UseItem` gate).
+/// A feared player cannot use items.
 #[test]
-fn control_block_refuses_item_use() {
+fn fear_refuses_item_use() {
     let (mut world, _db, _l) = cc2_world();
     let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
     drain(&mut out);
 
-    land(&mut world, CBLOCK_ID, CASTER);
+    let mut buff = test_buff();
+    buff.effect_flags = model::skill::effect_flag::FEAR;
+    world.objects.add_components(&CASTER, Buffs(vec![buff]));
     // A bogus item object id is fine: the gate must reject before any lookup,
     // so the only reply is ActionFailed.
     items::handle_use_item(&mut world, CID, &use_item_body(1234));
@@ -47,7 +49,7 @@ fn control_block_refuses_item_use() {
     assert!(
         pkts.iter()
             .any(|p| p[0] == server_packets::opcodes::ACTION_FAIL),
-        "item use is refused while control-blocked"
+        "item use is refused"
     );
 }
 
@@ -240,49 +242,5 @@ fn enlarge_abnormal_slot_raises_the_buff_cap_and_gives_it_back() {
         buff_count(&world),
         4,
         "Divine Inspiration's slots are real, not cosmetic"
-    );
-}
-
-/// `DispelBySlotMyself` (Flames of Invincibility 1427) strips the bearer's own
-/// buffs of the listed abnormal types — but **spares an `irreplacableBuff`**,
-/// which `DispelBySlot` does not. Both halves asserted, since a version that
-/// dispelled everything would look correct against ordinary buffs.
-#[test]
-fn dispel_by_slot_myself_spares_irreplacable_buffs() {
-    let (mut world, _db, _l) = cc2_world();
-    let mut stance = cc_skill(9381, SkillEffect::Root, "MAGICAL_STANCE");
-    stance.effect_point = 100;
-    stance.is_debuff = false;
-    world.data.skill_data.insert_for_test(stance);
-
-    // Same abnormal type, but flagged to survive death — Java's
-    // `isIrreplacableBuff()`, which the port folds into `stay_after_death`.
-    let mut protected = cc_skill(9382, SkillEffect::Root, "MAGICAL_STANCE");
-    protected.effect_point = 100;
-    protected.is_debuff = false;
-    protected.stay_after_death = true;
-    world.data.skill_data.insert_for_test(protected);
-
-    let mut dispeller = cc_skill(
-        9383,
-        SkillEffect::DispelBySlotMyself {
-            dispel: vec!["MAGICAL_STANCE".into()],
-        },
-        "NONE",
-    );
-    dispeller.effect_point = 100;
-    dispeller.is_debuff = false;
-    world.data.skill_data.insert_for_test(dispeller);
-
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    land(&mut world, 9381, CASTER);
-    land(&mut world, 9382, CASTER);
-    land(&mut world, 9383, CASTER);
-
-    let has = |world: &World, id: i32| has_buff(world, CASTER, id);
-    assert!(!has(&world, 9381), "the ordinary MAGICAL_STANCE buff goes");
-    assert!(
-        has(&world, 9382),
-        "…but an irreplacable one of the same type stays"
     );
 }
