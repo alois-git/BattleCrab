@@ -181,9 +181,8 @@ fn any_character_of_level_6_to_25_before_the_second_class_change_is_a_beginner()
 }
 
 #[test]
-fn second_characters_get_beginner_shots_and_other_quests_do_not_use_them_up() {
+fn beginner_shots_of_another_quest_do_not_use_them_up() {
     let shots = q101_beginner_soulshots(|w| {
-        w.objects.get_component_mut::<Player>(&PLAYER).unwrap().newbie = false;
         crate::game_loop::helpers::set_player_var_int(w, PLAYER, "BEGINNER_SHOTS_GIVEN_103", 1);
     });
     assert_eq!(shots, 7000);

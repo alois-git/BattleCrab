@@ -333,7 +333,6 @@ impl Player {
             charges_seq: 0,
             vitality_points: c.vitality_points,
             pccafe_points: c.pccafe_points,
-            newbie: c.newbie,
             in_seven_signs_dungeon: c.in_seven_signs_dungeon,
             wants_peace: c.wants_peace,
             prime_points: c.prime_points,

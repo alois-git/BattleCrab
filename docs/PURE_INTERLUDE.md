@@ -1615,17 +1615,20 @@ the CT_0 source.
 | `game_loop::tests::trigger_skill_tests::real_dist_carriers_parse` | CT_0 has no TriggerSkillByAttack carrier (205/209 carry none) and no skills 5603/5604 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 | `game_loop::tests::trigger_skill_tests::the_triggered_skills_carry_real_effects` | skill 5603 (Dagger Mastery trigger buff) does not exist in CT_0 | none — the content does not exist in CT_0; the mechanism stays covered by synthetic tests where they exist |
 
-## Newbie flag
+## Help for beginners
 
-CT_0 `Player._newbie` is ported: `characters.newbie` (migration
-`m20261219_000002_ct0_newbie`, which marks each account's oldest character), set
-at creation when the account has no character yet, loaded into `Player.newbie`.
-`game_loop::character::is_newbie` = `AltNewCharAlwaysIsNewbie` (Character.ini,
-retail False) or the flag; it only gates the newbie buffer (`SupportMagicNovice.htm`).
-The beginner shots of the starting quests (Q101, Q103 to Q108, Q257, Q260, Q265, Q273,
-Q293) follow aCis instead: every character of level 6 to 25 before the second class
-change gets them, once per quest (`QuestCtx::reward_beginner_shots`). The rest of CT_0 `SupportMagic` (per-level
-buff ranges) is not re-ported yet.
+Follows aCis instead of CT_0, where only the first character of an account got help.
+
+- **Newbie buffer** (`npc/support_magic.rs`, aCis `NewbieHelper` and `newbieBuffs.xml`):
+  every character of level 8 to 25 before the second class change. Each buff has its own
+  levels: Wind Walk from 8 to 24, Haste only from 15 to 19. Orc Mystics and Orc Shamans
+  get the fighter buffs.
+- **Beginner shots** of the starting quests (Q101, Q103 to Q108, Q257, Q260, Q265, Q273,
+  Q293): every character of level 6 to 25 before the second class change, once per quest
+  (`QuestCtx::reward_beginner_shots`).
+
+The column `characters.newbie` is still written when a character is created, but nothing
+reads it any more. The setting `AltNewCharAlwaysIsNewbie` is gone.
 
 ## Combat review 6: monsters
 

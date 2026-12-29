@@ -163,6 +163,7 @@ mod monster_rules_tests;
 mod move_type_tests;
 mod movement_tests;
 mod multisell_tests;
+mod newbie_buffer_tests;
 mod noble_tests;
 mod npc_arrival_tests;
 mod npc_buffers_tests;

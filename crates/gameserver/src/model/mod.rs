@@ -311,10 +311,6 @@ pub struct Player {
     pub vitality_points: i32,
     /// `characters.pccafe_points` — PC-cafe loyalty points (`//pccafepoints`).
     pub pccafe_points: i32,
-    /// CT_0 `Player._newbie` (`characters.newbie`): the first character
-    /// created on its account. Read through `is_newbie` (which also honours
-    /// `AltNewCharAlwaysIsNewbie`); never changes after creation.
-    pub newbie: bool,
     /// CT_0 `Player._isIn7sDungeon` (`characters.isin7sdungeon`): sent into a
     /// necropolis or catacomb by a gatekeeper or the Oracle, and not out yet.
     pub in_seven_signs_dungeon: bool,

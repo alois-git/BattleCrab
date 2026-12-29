@@ -88,7 +88,13 @@ fn offered_action_origin(world: &World, client_id: u32, player: i32, action: &st
 
 /// `page_origin` is the object that showed the page offering `command`, 0 for
 /// none (CT_0 passes it to the bypass handlers as their target).
-fn route_bypass(world: &mut World, client_id: u32, object_id: i32, page_origin: i32, command: &str) {
+fn route_bypass(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    page_origin: i32,
+    command: &str,
+) {
     if let Some(rest) = command.strip_prefix("npc_") {
         // `npc_<objectId>_<command>`: Java parses the id between the two
         // underscores and requires a command tail to act at all (the
@@ -354,21 +360,45 @@ fn npc_bypass(
     command: &str,
 ) {
     // `DungeonGatekeeper.onBypassFeedback` matches its verbs by prefix.
-    if crate::game_loop::seven_signs::dungeons::npc_bypass(world, client_id, object_id, npc_object_id, command) {
+    if crate::game_loop::seven_signs::dungeons::npc_bypass(
+        world,
+        client_id,
+        object_id,
+        npc_object_id,
+        command,
+    ) {
         return;
     }
     // `Fisherman.onBypassFeedback`: the fishing skill list and championship.
-    if crate::game_loop::activities::fishing::fisherman::npc_bypass(world, client_id, object_id, npc_object_id, command) {
+    if crate::game_loop::activities::fishing::fisherman::npc_bypass(
+        world,
+        client_id,
+        object_id,
+        npc_object_id,
+        command,
+    ) {
         return;
     }
     // CT_0's `Rift` bypass handler, for any NPC.
-    if crate::game_loop::seven_signs::rift::npc_bypass(world, client_id, object_id, npc_object_id, command) {
+    if crate::game_loop::seven_signs::rift::npc_bypass(
+        world,
+        client_id,
+        object_id,
+        npc_object_id,
+        command,
+    ) {
         return;
     }
     let raw_verb = command.split(' ').next().unwrap_or("");
     // CT_0's `Festival` bypass handler, for the festival guides and witches.
     if crate::game_loop::seven_signs::festival::guide::is_festival_link(raw_verb)
-        && crate::game_loop::seven_signs::festival::guide::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        && crate::game_loop::seven_signs::festival::guide::npc_bypass(
+            world,
+            client_id,
+            object_id,
+            npc_object_id,
+            command,
+        )
     {
         return;
     }
@@ -445,11 +475,24 @@ fn npc_bypass(
         // quest event instead of the static page.
         // `DawnPriest.onBypassFeedback`: every `Chat` link reopens the landing page.
         "Chat" if crate::game_loop::seven_signs::priests::handles_chat(world, npc_object_id) => {
-            crate::game_loop::seven_signs::priests::show_chat_window(world, client_id, object_id, npc_object_id);
+            crate::game_loop::seven_signs::priests::show_chat_window(
+                world,
+                client_id,
+                object_id,
+                npc_object_id,
+            );
         }
         // `SignsPriest.onBypassFeedback`.
-        "SevenSignsDesc" | "SevenSigns" if crate::game_loop::seven_signs::priests::handles(world, npc_object_id) => {
-            crate::game_loop::seven_signs::priests::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        "SevenSignsDesc" | "SevenSigns"
+            if crate::game_loop::seven_signs::priests::handles(world, npc_object_id) =>
+        {
+            crate::game_loop::seven_signs::priests::npc_bypass(
+                world,
+                client_id,
+                object_id,
+                npc_object_id,
+                command,
+            )
         }
         "Chat" => {
             let value = command
@@ -595,21 +638,11 @@ fn npc_bypass(
             object_id,
             npc_object_id,
         ),
-        // `bypasshandlers/SupportMagic.java`: the newbie support buffs (the
-        // `default/SupportMagic.htm` / `SupportMagicServitor.htm` buttons).
         "SupportMagic" => crate::game_loop::npc::support_magic::support_magic(
             world,
             client_id,
             object_id,
             npc_object_id,
-            false,
-        ),
-        "SupportMagicServitor" => crate::game_loop::npc::support_magic::support_magic(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            true,
         ),
         // `bypasshandlers/Multisell.java`: the exchange windows every merchant,
         // pet manager, fisherman and Mammon html opens (`multisell <id>` full /
@@ -748,7 +781,6 @@ fn canonical_handler_verb(verb: &str) -> Option<&'static str> {
         "package_deposit",
         "GiveBlessing",
         "SupportMagic",
-        "SupportMagicServitor",
         "SkillList",
         "EnchantSkillList",
         "questlist",
@@ -795,4 +827,3 @@ pub(crate) fn handle_request_link_html(world: &mut World, client_id: u32, body: 
     let html = html.replace("%objectId%", &npc_object_id.to_string());
     send_npc_html(world, client_id, npc_object_id, &html);
 }
-

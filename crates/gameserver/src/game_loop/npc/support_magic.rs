@@ -1,79 +1,54 @@
-//! Port of `handlers/bypasshandlers/SupportMagic.java` and
-//! `handlers/bypasshandlers/SupportBlessing.java`: the Newbie Helper / Newbie
-//! Guide / Gatekeeper buffs. The htm windows (`default/SupportMagic.htm`,
-//! `default/BlessingOfProtection.htm`) are served through the `Link` whitelist;
-//! their buttons post the `SupportMagic` / `SupportMagicServitor` / `GiveBlessing`
-//! bypass verbs handled here.
-//!
-//! Narrowing vs. Java:
-//! - No servitors exist yet, so `SupportMagicServitor` always answers the
-//!   "no summon" page (Java's `!player.hasServitors()` branch).
-//! - `player.isCursedWeaponEquipped()` is modeled (`cursed_weapon_equipped_id`),
-//!   so the Java guard is kept.
-//! - A few buff effects aren't modeled yet and silently drop when cast (they
-//!   fall through the skill-effect parser): Vampiric Rage (`VampiricAttack`),
-//!   Concentration (`ReduceCancel`), and Life Cubic (`SummonCubic`, cubics
-//!   unported). The remaining buffs and the animation land normally.
+//! The buffs of the Newbie Helpers and Newbie Guides, and the Blessing of
+//! Protection of the gatekeepers (aCis `NewbieHelper` and `newbieBuffs.xml`).
 
-use crate::game_loop::helpers::{send_npc_html, send_to_client};
+use crate::game_loop::helpers::{class_level, send_npc_html};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::skills::effects::apply_skill_effects;
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
-use crate::model::Player;
+use crate::model::{Player, player_class};
 use crate::network::server_packets;
 use crate::world::World;
+use std::ops::RangeInclusive;
 use tracing::warn;
 
-// --- SupportMagic buff sets (Java `SkillHolder` tables). ---
-const HASTE_1: (i32, i32) = (4327, 1); // Haste
-/// Java `HASTE_2` = skill 5632, cast only at `level >= MAX_NEWBIE_BUFF_LEVEL+1`,
-/// i.e. above the cap — effectively disabled. Kept for reference.
-const _HASTE_2: (i32, i32) = (5632, 1);
-const CUBIC: (i32, i32) = (4338, 1); // Life Cubic
+struct NewbieBuff {
+    skill_id: i32,
+    levels: RangeInclusive<i32>,
+}
 
-const FIGHTER_BUFFS: &[(i32, i32)] = &[
-    (4322, 1), // Wind Walk
-    (4323, 1), // Shield
-    (5637, 1), // Magic Barrier
-    (4324, 1), // Bless the Body
-    (4325, 1), // Vampiric Rage
-    (4326, 1), // Regeneration
-];
-const MAGE_BUFFS: &[(i32, i32)] = &[
-    (4322, 1), // Wind Walk
-    (4323, 1), // Shield
-    (5637, 1), // Magic Barrier
-    (4328, 1), // Bless the Soul
-    (4329, 1), // Acumen
-    (4330, 1), // Concentration
-    (4331, 1), // Empower
-];
-/// Java `SUMMON_BUFFS` — applied to a servitor by the `SupportMagicServitor`
-/// verb. No servitors exist yet (that verb always answers "no summon"), so this
-/// table is unused until summons land.
-const _SUMMON_BUFFS: &[(i32, i32)] = &[
-    (4322, 1),
-    (4323, 1),
-    (5637, 1),
-    (4324, 1),
-    (4325, 1),
-    (4326, 1),
-    (4328, 1),
-    (4329, 1),
-    (4330, 1),
-    (4331, 1),
-];
+const fn buff(skill_id: i32, first_level: i32, last_level: i32) -> NewbieBuff {
+    NewbieBuff {
+        skill_id,
+        levels: first_level..=last_level,
+    }
+}
 
-// --- Levels (Java constants). ---
-const LOWEST_LEVEL: i32 = 6;
-const CUBIC_LOWEST: i32 = 16;
-const CUBIC_HIGHEST: i32 = 34;
-/// Java `Config.MAX_NEWBIE_BUFF_LEVEL` — `dist/game/config/Player.ini`'s
-/// `MaxNewbieBuffLevel = 40` (the authoritative datapack value).
-const MAX_NEWBIE_BUFF_LEVEL: i32 = 40;
+const FIGHTER_BUFFS: &[NewbieBuff] = &[
+    buff(4322, 8, 24),  // Wind Walk
+    buff(4323, 11, 23), // Shield
+    buff(4324, 12, 22), // Bless the Body
+    buff(4325, 13, 21), // Vampiric Rage
+    buff(4326, 14, 20), // Regeneration
+    buff(4327, 15, 19), // Haste
+    buff(4338, 16, 19), // Life Cubic
+];
+const MAGE_BUFFS: &[NewbieBuff] = &[
+    buff(4322, 8, 24),  // Wind Walk
+    buff(4323, 11, 23), // Shield
+    buff(4328, 12, 22), // Bless the Soul
+    buff(4329, 13, 21), // Acumen
+    buff(4330, 14, 20), // Concentration
+    buff(4331, 15, 19), // Empower
+    buff(4338, 16, 19), // Life Cubic
+];
+const LOWEST_BUFF_LEVEL: i32 = 8;
+const HIGHEST_NEWBIE_LEVEL: i32 = 25;
 
-const BLESSING_OF_PROTECTION: (i32, i32) = (5182, 1); // CommonSkill.BLESSING_OF_PROTECTION
+const ORC_MYSTIC: i32 = 49;
+const ORC_SHAMAN: i32 = 50;
+
+const BLESSING_OF_PROTECTION: (i32, i32) = (5182, 1);
 
 /// `bypasshandlers/SupportBlessing.useBypass`: Blessing of Protection, gated on
 /// level ≤ 39 and not-yet-2nd-class.
@@ -83,17 +58,7 @@ pub(crate) fn give_blessing(world: &mut World, client_id: u32, object_id: i32, n
     };
     let level = player.level;
     let class_id = player.class_id;
-    // Java `player.getClassId().level() >= 2` — completed the 2nd (or 3rd)
-    // class transfer. THIRD/FOURTH_CLASS_GROUP == classId.level() 2/3.
-    let second_class_done = world
-        .data
-        .categories
-        .contains("THIRD_CLASS_GROUP", class_id)
-        || world
-            .data
-            .categories
-            .contains("FOURTH_CLASS_GROUP", class_id);
-    if level > 39 || second_class_done {
+    if level > 39 || class_level(world, class_id) >= 2 {
         send_default_html(
             world,
             client_id,
@@ -105,72 +70,35 @@ pub(crate) fn give_blessing(world: &mut World, client_id: u32, object_id: i32, n
     cast_from_npc(world, npc_object_id, object_id, BLESSING_OF_PROTECTION);
 }
 
-/// `bypasshandlers/SupportMagic.makeSupportMagic`. `is_summon` = the
-/// `SupportMagicServitor` verb.
-pub(crate) fn support_magic(
-    world: &mut World,
-    client_id: u32,
-    object_id: i32,
-    npc_object_id: i32,
-    is_summon: bool,
-) {
+/// Casts the buffs of the player's level on a character of level 8 to 25 that
+/// has not done the second class change.
+pub(crate) fn support_magic(world: &mut World, client_id: u32, object_id: i32, npc_object_id: i32) {
     let Some(player) = world.objects.get_component::<Player>(&object_id) else {
         return;
     };
-    // Java: `player.isCursedWeaponEquipped()` blocks the whole bypass.
     if player.cursed_weapon_equipped_id != 0 {
         return;
     }
-    // CT_0 `SupportMagic`: only a newbie (first character of its account, or
-    // everyone with `AltNewCharAlwaysIsNewbie`) is buffed.
-    if !crate::game_loop::character::is_newbie(world, object_id) {
-        send_default_html(world, client_id, npc_object_id, "SupportMagicNovice.htm");
-        return;
-    }
-    let Some(player) = world.objects.get_component::<Player>(&object_id) else {
-        return;
-    };
     let level = player.level;
     let class_id = player.class_id;
-
-    // No servitors exist yet — Java's `!player.hasServitors()` branch is always
-    // taken for the servitor verb.
-    if is_summon {
-        send_default_html(world, client_id, npc_object_id, "SupportMagicNoSummon.htm");
-        return;
-    }
-    if level < LOWEST_LEVEL {
+    if level < LOWEST_BUFF_LEVEL {
         send_default_html(world, client_id, npc_object_id, "SupportMagicLowLevel.htm");
         return;
     }
-    if level > MAX_NEWBIE_BUFF_LEVEL {
-        send_default_html(world, client_id, npc_object_id, "SupportMagicHighLevel.htm");
+    if level > HIGHEST_NEWBIE_LEVEL || class_level(world, class_id) > 1 {
+        send_default_html(world, client_id, npc_object_id, "SupportMagicNovice.htm");
         return;
     }
-    // Java `player.getClassId().level() == 3` (custom message). FOURTH_CLASS_GROUP
-    // == classId.level() 3; unreachable in Interlude but ported faithfully.
-    if world
-        .data
-        .categories
-        .contains("FOURTH_CLASS_GROUP", class_id)
-    {
-        send_to_client(world, client_id, server_packets::system_message_with( server_packets::sm_ids::S1_2, &[server_packets::SmParam::Text( "Only adventurers who have not completed their 3rd class transfer may receive these buffs.".to_string(), )], ));
-        return;
-    }
-
-    // `player.isInCategory(CategoryType.BEGINNER_MAGE)`.
-    let is_mage = world.data.categories.contains("BEGINNER_MAGE", class_id);
-    let buffs: &[(i32, i32)] = if is_mage { MAGE_BUFFS } else { FIGHTER_BUFFS };
-    for &skill in buffs {
-        cast_from_npc(world, npc_object_id, object_id, skill);
-    }
-    // Fighters also get Haste (Java's HASTE_2 tier is above the cap → never).
-    if !is_mage {
-        cast_from_npc(world, npc_object_id, object_id, HASTE_1);
-    }
-    // Life Cubic for levels 16-34.
-    if (CUBIC_LOWEST..=CUBIC_HIGHEST).contains(&level) {
-        cast_from_npc(world, npc_object_id, object_id, CUBIC);
+    // Orc mystics fight hand to hand at these levels, so they get the fighter buffs.
+    let gets_mage_buffs =
+        player_class::is_mage(class_id) && !matches!(class_id, ORC_MYSTIC | ORC_SHAMAN);
+    let buffs = if gets_mage_buffs {
+        MAGE_BUFFS
+    } else {
+        FIGHTER_BUFFS
+    };
+    for buff in buffs.iter().filter(|buff| buff.levels.contains(&level)) {
+        cast_from_npc(world, npc_object_id, object_id, (buff.skill_id, 1));
     }
 }
 
