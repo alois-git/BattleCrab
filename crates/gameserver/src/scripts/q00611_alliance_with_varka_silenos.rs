@@ -50,6 +50,7 @@ pub const QUEST: AllianceQuest = AllianceQuest {
     npc: 31378,
     drops: &DROPS,
     kill_npcs: &KILL_NPCS,
+    war: &super::q00612_battle_against_ketra_orcs::QUEST,
     badges: [7226, 7227, 7228],
     valor: 7229,
     wisdom: 7230,

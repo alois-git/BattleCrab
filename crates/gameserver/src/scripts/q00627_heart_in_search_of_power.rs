@@ -22,7 +22,7 @@ const REWARDS: [(&str, i32, i64, i64); 5] = [
     ("asofe", 4043, 13, 6400),
     ("thon", 4044, 13, 6400),
     ("enria", 4042, 6, 13600),
-    ("mold", 4041, 6, 17200),
+    ("mold", 4041, 3, 17200),
 ];
 /// Monster and its drop chance of 1,000,000.
 const CHANCES: [(i32, i32); 14] = [
@@ -99,6 +99,9 @@ impl QuestScript for Q00627HeartInSearchOfPower {
         if event == "31518-01.htm" && ctx.is_created() && ctx.player_level() >= MIN_LEVEL {
             ctx.start_quest();
         } else if event == "31518-03.htm" {
+            if !ctx.is_cond(2) {
+                return None;
+            }
             if ctx.quest_items_count(BEAD_OF_OBEDIENCE) >= 300 {
                 ctx.set_cond(3, true);
                 ctx.take_items(BEAD_OF_OBEDIENCE, -1);
@@ -155,9 +158,10 @@ impl QuestScript for Q00627HeartInSearchOfPower {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_cond(1) {
+        let Some(member) = ctx.random_party_member_where(|ctx| ctx.is_cond(1)) else {
             return;
-        }
+        };
+        ctx.retarget(member);
         if ctx.roll(1_000_000) < chance_of(ctx.npc_id) {
             ctx.give_items(BEAD_OF_OBEDIENCE, 1);
             if ctx.quest_items_count(BEAD_OF_OBEDIENCE) < 300 {

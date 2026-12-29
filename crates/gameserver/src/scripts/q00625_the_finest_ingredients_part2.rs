@@ -16,18 +16,26 @@ const SPECIAL_YETI_MEAT: i32 = 7210;
 const DYES: [(i32, i32); 6] = [(167, 4589), (334, 4590), (501, 4591), (668, 4592), (835, 4593), (1000, 4594)];
 const BUMBALUMP_LOC: (i32, i32, i32) = (158240, -121536, -2222);
 const BUMBALUMP_RESPAWN_TIME: &str = "ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME";
-const NPC_TALK_DELAY_MS: u64 = 1000 * 1200;
+const BUMBALUMP_STAY_MS: u64 = 1000 * 1200;
+/// Yeti's Table leaves with every summon and is back after this time (its spawn line).
+const TABLE_RETURN_MS: i64 = 36 * 60 * 60 * 1000;
+const BUMBALUMP_LEAVES: &str = "BUMBALUMP_LEAVES";
 const MIN_LEVEL: i32 = 73;
 
 fn bumbalump_present(ctx: &QuestCtx) -> bool {
     ctx.quest_raid_present(ICICLE_EMPEROR_BUMBALUMP, BUMBALUMP_RESPAWN_TIME)
 }
 
-/// Lay the food on the table: the Icicle Emperor comes for it.
+/// The Icicle Emperor comes for 20 minutes and the table goes. Needs no food: a player at cond 2 has
+/// laid it on the table already and may call him again.
 fn summon_bumbalump(ctx: &mut QuestCtx) {
-    ctx.take_items(FOOD_FOR_BUMBALUMP, 1);
     let (x, y, z) = BUMBALUMP_LOC;
-    ctx.add_spawn(ICICLE_EMPEROR_BUMBALUMP, x, y, z, 0, false, 0);
+    if let Some(boss) = ctx.add_spawn(ICICLE_EMPEROR_BUMBALUMP, x, y, z, 0, false, 0) {
+        ctx.start_script_timer(BUMBALUMP_LEAVES, BUMBALUMP_STAY_MS, boss, 0, false);
+        ctx.broadcast_npc_text(boss, "I smell something delicious...");
+        ctx.set_global(BUMBALUMP_RESPAWN_TIME, ctx.wall_clock_ms() + TABLE_RETURN_MS);
+        ctx.remove_npc_until_respawn();
+    }
 }
 
 pub struct Q00625TheFinestIngredientsPart2;
@@ -96,16 +104,11 @@ impl QuestScript for Q00625TheFinestIngredientsPart2 {
                     if !ctx.has_quest_items(&[FOOD_FOR_BUMBALUMP]) {
                         return Some("31542-04.html".into());
                     }
+                    if bumbalump_present(ctx) {
+                        return Some("31542-03.html".into());
+                    }
                     ctx.set_cond(2, true);
-                    if bumbalump_present(ctx) {
-                        return Some("31542-03.html".into());
-                    }
-                    summon_bumbalump(ctx);
-                    return Some(event.into());
-                } else if ctx.is_cond(2) && ctx.has_quest_items(&[FOOD_FOR_BUMBALUMP]) {
-                    if bumbalump_present(ctx) {
-                        return Some("31542-03.html".into());
-                    }
+                    ctx.take_items(FOOD_FOR_BUMBALUMP, 1);
                     summon_bumbalump(ctx);
                     return Some(event.into());
                 }
@@ -116,8 +119,9 @@ impl QuestScript for Q00625TheFinestIngredientsPart2 {
     }
 
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        if name == "NPC_TALK" && bumbalump_present(ctx) {
+        if name == BUMBALUMP_LEAVES && !ctx.is_oid_dead(ctx.npc) {
             ctx.npc_say_text("Oooh!");
+            ctx.delete_npc();
         }
     }
 
@@ -150,11 +154,9 @@ impl QuestScript for Q00625TheFinestIngredientsPart2 {
                 2 => {
                     htmltext = if bumbalump_present(ctx) {
                         "31542-03.html".into()
-                    } else if ctx.has_quest_items(&[FOOD_FOR_BUMBALUMP]) {
+                    } else {
                         summon_bumbalump(ctx);
                         "31542-02.html".into()
-                    } else {
-                        "31542-04.html".into()
                     };
                 }
                 3 => htmltext = "31542-05.html".into(),
@@ -165,22 +167,19 @@ impl QuestScript for Q00625TheFinestIngredientsPart2 {
         Some(htmltext)
     }
 
-    fn on_spawn(&self, ctx: &mut QuestCtx) {
-        let npc = ctx.npc;
-        ctx.start_script_timer("NPC_TALK", NPC_TALK_DELAY_MS, npc, 0, false);
-        ctx.npc_say_text("I smell something delicious...");
-    }
-
     fn on_kill(&self, ctx: &mut QuestCtx) {
         let killer = ctx.player;
         for player in ctx.for_each_player_targets(true, false) {
             ctx.retarget(player);
-            if ctx.has_qs() && ctx.is_cond(2) && ctx.in_party_range(player, true) {
+            // A member who did not call him pays with his own food.
+            let has_paid = ctx.has_qs()
+                && ctx.in_party_range(player, true)
+                && (ctx.is_cond(2) || (ctx.is_cond(1) && ctx.take_items(FOOD_FOR_BUMBALUMP, 1)));
+            if has_paid {
                 ctx.set_cond(3, true);
                 ctx.give_items(SPECIAL_YETI_MEAT, 1);
             }
         }
         ctx.retarget(killer);
-        ctx.set_quest_raid_respawn(BUMBALUMP_RESPAWN_TIME, 43_200_000, 129_600_000);
     }
 }

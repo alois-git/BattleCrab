@@ -24,15 +24,6 @@ const DROPS: [(i32, i32); 15] = [
     (21371, 713), // Varka's Head Magus
     (21373, 738), // Varka's Prophet
 ];
-const KILL_NPCS: [i32; 15] = {
-    let mut ids = [0; 15];
-    let mut i = 0;
-    while i < DROPS.len() {
-        ids[i] = DROPS[i].0;
-        i += 1;
-    }
-    ids
-};
 
 pub const QUEST: BattleQuest = BattleQuest {
     info: QuestInfo {
@@ -43,7 +34,6 @@ pub const QUEST: BattleQuest = BattleQuest {
     },
     npc: 31370,
     drops: &DROPS,
-    kill_npcs: &KILL_NPCS,
     trophy: 7233,
     reward: 7186,
 };

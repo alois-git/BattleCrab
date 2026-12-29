@@ -80,11 +80,10 @@ impl QuestScript for Q00636TruthBeyondTheGate {
             if npc_id == ELIYAH {
                 htmltext = "31329-05.htm".into();
             } else if npc_id == FLAURON {
+                // The quest ends with the mark, so whoever still has it can ask for one.
+                htmltext = "32010-01.htm".into();
                 if cond == 1 {
-                    htmltext = "32010-01.htm".into();
                     ctx.set_cond(2, false);
-                } else {
-                    htmltext = "32010-03.htm".into();
                 }
             }
         }

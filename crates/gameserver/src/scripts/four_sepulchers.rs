@@ -394,6 +394,7 @@ pub(crate) fn enter(ctx: &mut QuestCtx, now_ms: i64) -> Option<String> {
         };
         member.take_items(ENTRANCE_PASS, 1);
         member.take_items(CHAPEL_KEY, -1);
+        super::q00620_four_goblets::set_halisha_defeated(&mut member, false);
         if !member.has_quest_items(&[ANTIQUE_BROOCH]) {
             member.give_items(USED_PASS, 1);
         }
@@ -638,6 +639,7 @@ fn boss_killed(ctx: &mut QuestCtx) {
         let Some(mut member) = QuestCtx::for_player(ctx.world, member, SCRIPT_NAME) else {
             continue;
         };
+        super::q00620_four_goblets::set_halisha_defeated(&mut member, true);
         if !member.has_at_least_one_quest_item(&[ANTIQUE_BROOCH, goblet]) {
             member.give_items(goblet, 1);
             member.play_sound("ItemSound.quest_middle");

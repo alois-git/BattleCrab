@@ -120,6 +120,9 @@ impl QuestScript for Q00621EggDelivery {
                 }
             }
             "31521-06.htm" => {
+                if !ctx.is_cond(6) {
+                    return None;
+                }
                 if ctx.quest_items_count(FEE_OF_BOILED_EGG) < 5 {
                     htmltext = "31521-08.htm".into();
                     ctx.play_sound(QuestSound::ITEMSOUND_QUEST_GIVEUP);

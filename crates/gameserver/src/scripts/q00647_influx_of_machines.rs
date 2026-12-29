@@ -13,48 +13,16 @@ const MIN_LEVEL: i32 = 46;
 /// A 60% weapon recipe: the first row whose bound a roll of 90 is at or
 /// under.
 const REWARDS: [(i32, i32); 9] = [(10, 4967), (20, 4968), (30, 4970), (40, 4971), (50, 4963), (60, 4966), (70, 8310), (80, 8322), (89, 4965)];
-/// Monster and its drop chance per mille.
-const MOBS: [(i32, i32); 26] = [
-    (22052, 338),
-    (22053, 331),
-    (22054, 342),
-    (22055, 369),
-    (22056, 331),
-    (22058, 400),
-    (22059, 1000),
-    (22060, 929),
-    (22061, 592),
-    (22062, 860),
-    (22063, 1000),
-    (22064, 1000),
-    (22065, 1000),
-    (22066, 619),
-    (22067, 619),
-    (22068, 619),
-    (22069, 619),
-    (22070, 619),
-    (22071, 619),
-    (22072, 619),
-    (22073, 619),
-    (22074, 967),
-    (22075, 617),
-    (22076, 1000),
-    (22077, 1000),
-    (22078, 1000),
+/// Shards come in twos (C4). In a party every member has a roll, with half the chance.
+const SHARDS_PER_DROP: i64 = 2;
+const SOLO_CHANCE: i32 = 40;
+const PARTY_CHANCE: i32 = 20;
+#[rustfmt::skip]
+const KILL_NPCS: [i32; 27] = [
+    22050, 22052, 22053, 22054, 22055, 22056, 22058, 22059, 22060, 22061,
+    22062, 22063, 22064, 22065, 22066, 22067, 22068, 22069, 22070, 22071,
+    22072, 22073, 22074, 22075, 22076, 22077, 22078,
 ];
-const KILL_NPCS: [i32; 26] = {
-    let mut ids = [0; 26];
-    let mut i = 0;
-    while i < 26 {
-        ids[i] = MOBS[i].0;
-        i += 1;
-    }
-    ids
-};
-
-fn chance_of(npc_id: i32) -> i32 {
-    MOBS.iter().find(|m| m.0 == npc_id).map_or(0, |m| m.1)
-}
 
 pub struct Q00647InfluxOfMachines;
 
@@ -124,17 +92,21 @@ impl QuestScript for Q00647InfluxOfMachines {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
-            return;
-        };
-        ctx.retarget(member);
-        if ctx.roll(1000) < chance_of(ctx.npc_id) {
-            ctx.give_items(ITEM, 1);
+        let killer = ctx.player;
+        let is_in_party = ctx.party_members_of(killer).is_some();
+        let chance = if is_in_party { PARTY_CHANCE } else { SOLO_CHANCE };
+        for member in ctx.party_near_npc_where(|ctx| ctx.is_cond(1)) {
+            ctx.retarget(member);
+            if ctx.roll(100) >= chance {
+                continue;
+            }
+            ctx.give_items(ITEM, SHARDS_PER_DROP);
             if ctx.quest_items_count(ITEM) < GOAL {
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);
             } else {
                 ctx.set_cond(2, true);
             }
         }
+        ctx.retarget(killer);
     }
 }

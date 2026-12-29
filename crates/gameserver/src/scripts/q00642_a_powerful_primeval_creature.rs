@@ -103,11 +103,11 @@ impl QuestScript for Q00642APowerfulPrimevalCreature {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        if !ctx.has_qs() || !ctx.is_started() {
+        if !ctx.has_qs() || !ctx.is_started() || !ctx.in_party_range(ctx.player, true) {
             return;
         }
         if ctx.npc_id == ANCIENT_EGG {
-            if ctx.roll(100) < 40 {
+            if ctx.roll(100) < 1 {
                 ctx.give_items(DINOSAUR_EGG, 1);
                 ctx.play_sound(if ctx.quest_items_count(DINOSAUR_TISSUE) >= 150 {
                     QuestSound::ITEMSOUND_QUEST_MIDDLE
@@ -115,7 +115,7 @@ impl QuestScript for Q00642APowerfulPrimevalCreature {
                     QuestSound::ITEMSOUND_QUEST_ITEMGET
                 });
             }
-        } else if ctx.roll(100) < 40 {
+        } else if ctx.roll(100) < 33 {
             ctx.reward_items(DINOSAUR_TISSUE, 1);
             ctx.play_sound(if has_egg_and_tissues(ctx) {
                 QuestSound::ITEMSOUND_QUEST_MIDDLE

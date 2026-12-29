@@ -203,6 +203,30 @@ fn ketra_spares_its_allies_and_punishes_a_traitor() {
     assert_eq!(item_count(&w, PLAYER, MARK_2), 0);
     assert_eq!(item_count(&w, PLAYER, MARK_1), 1, "one level down");
     assert!(quest_of(&w, PLAYER, Q605).is_none(), "the alliance quest is dropped");
+    assert!(quests::npc_hate_allows(&mut w, footman, 21324, PLAYER), "the traitor is an enemy now");
+    kill_with(&mut w, 21324, &[]);
+    assert_eq!(item_count(&w, PLAYER, MARK_1), 1, "who is no ally loses nothing more");
+}
+
+#[test]
+fn only_allied_party_members_pay_for_killing_an_ally_and_bosses_cost_nothing() {
+    const MARK_1: i32 = 7211;
+    const Q605: &str = "Q00605_AllianceWithKetraOrcs";
+    const Q606: &str = "Q00606_BattleAgainstVarkaSilenos";
+    const STRANGER: i32 = 3002;
+    const HEKATON: i32 = 25299;
+    let (mut w, _rx, _) = setup(74, &quest_rows([MARK_1]), &[]);
+    let _rx2 = ingame_player(&mut w, 2, STRANGER, 10, 0, 0);
+    make_party(&mut w, &[PLAYER, STRANGER], LootRule::FindersKeepers);
+    give(&mut w, MARK_1, 1);
+    seed_started(&mut w, PLAYER, Q605, 2);
+    seed_started(&mut w, STRANGER, Q606, 1);
+    kill_with(&mut w, HEKATON, &[]);
+    assert_eq!(item_count(&w, PLAYER, MARK_1), 1);
+    kill_with(&mut w, 21324, &[]);
+    assert_eq!(item_count(&w, PLAYER, MARK_1), 0);
+    assert!(quest_of(&w, PLAYER, Q605).is_none());
+    assert!(quest_of(&w, STRANGER, Q606).is_some());
 }
 
 fn add_chest(w: &mut World, oid: i32, id: i32) {

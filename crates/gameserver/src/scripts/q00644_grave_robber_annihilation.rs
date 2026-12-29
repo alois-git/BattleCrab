@@ -9,8 +9,7 @@ const KARUDA: i32 = 32017;
 // Item
 const ORC_GRAVE_GOODS: i32 = 8088;
 const MIN_LEVEL: i32 = 20;
-/// Grave robbers and their drop chance per mille.
-const MOBS: [(i32, i32); 5] = [(22003, 714), (22004, 841), (22005, 746), (22006, 778), (22008, 810)];
+/// The grave robbers.
 const KILL_NPCS: [i32; 5] = [22003, 22004, 22005, 22006, 22008];
 /// Reward bypass "0".."5": item and count.
 const REWARDS: [(i32, i64); 6] = [(1865, 30), (1867, 40), (1872, 40), (1871, 30), (1870, 30), (1869, 30)];
@@ -85,12 +84,11 @@ impl QuestScript for Q00644GraveRobberAnnihilation {
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let Some(member) = ctx.random_party_member_state(1, 3) else {
+        let Some(member) = ctx.random_party_member_where(|ctx| ctx.is_cond(1)) else {
             return;
         };
         ctx.retarget(member);
-        let chance = MOBS.iter().find(|m| m.0 == ctx.npc_id).map_or(0, |m| m.1);
-        if ctx.roll(1000) < chance {
+        if ctx.roll(100) < 50 {
             ctx.give_items(ORC_GRAVE_GOODS, 1);
             if ctx.quest_items_count(ORC_GRAVE_GOODS) < 120 {
                 ctx.play_sound(QuestSound::ITEMSOUND_QUEST_ITEMGET);

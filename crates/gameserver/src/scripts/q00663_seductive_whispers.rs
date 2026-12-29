@@ -146,6 +146,7 @@ impl QuestScript for Q00663SeductiveWhispers {
                     if wins {
                         if state % 100 / 10 >= 7 {
                             set_int(ctx, "state", 4);
+                            set_int(ctx, "stateEx", 0);
                             grand_prize(ctx);
                             htmltext = card_page(ctx, "30846-14.htm", held, card);
                         } else {
@@ -178,6 +179,7 @@ impl QuestScript for Q00663SeductiveWhispers {
                         }
                     } else if number == 5 || held_number == 5 {
                         set_int(ctx, "state", 1);
+                        set_int(ctx, "stateEx", 0);
                         htmltext = card_page(ctx, "30846-19.htm", held, card);
                     } else {
                         set_int(ctx, "state", state / 10 * 10 + 5);

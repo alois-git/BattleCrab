@@ -28,6 +28,11 @@ fn proof_count(ctx: &QuestCtx) -> i64 {
     ctx.quest_items_count(WATCHING_EYES) + ctx.quest_items_count(LIZARDMEN_SCALE) + ctx.quest_items_count(GOLEM_SHARD)
 }
 
+/// 100 adena each, and 9,000 more for a sale of 45 proofs or more.
+fn price_of(proofs: i64) -> i64 {
+    proofs * 100 + if proofs >= 45 { 9000 } else { 0 }
+}
+
 fn take_all_proofs(ctx: &mut QuestCtx) {
     ctx.take_items(GOLEM_SHARD, -1);
     ctx.take_items(LIZARDMEN_SCALE, -1);
@@ -121,7 +126,7 @@ impl QuestScript for Q00660AidingTheFloranVillage {
                     htmltext = "30291-05a.htm".into();
                 } else {
                     take_all_proofs(ctx);
-                    ctx.reward_items(ADENA, count * 100);
+                    ctx.reward_items(ADENA, price_of(count));
                 }
             }
             "30291-06.htm" => {
@@ -172,7 +177,7 @@ impl QuestScript for Q00660AidingTheFloranVillage {
                 if count != 0 {
                     htmltext = "30291-17a.htm".into();
                     take_all_proofs(ctx);
-                    ctx.reward_items(ADENA, count * 100);
+                    ctx.reward_items(ADENA, price_of(count));
                 }
                 ctx.exit_quest(true, true);
             }

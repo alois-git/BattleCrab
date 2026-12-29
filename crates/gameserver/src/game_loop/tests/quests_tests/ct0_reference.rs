@@ -414,15 +414,10 @@ fn q00652_load_spawn_and_timer_relocation() {
     add_quest_items(&mut world, &[(1464, "Soulshot: C-grade", false)]);
 
     quests::notify_load(&mut world);
-    let spawned = npcs_of(&mut world, TANTAN);
-    assert_eq!(spawned.len(), 1, "the constructor's addSpawn");
-    assert_eq!(
-        crate::game_loop::space::position::pos_of(&world, spawned[0]),
-        Some((78355, -1325, -3659))
-    );
+    assert_eq!(npcs_of(&mut world, TANTAN).len(), 1);
 
     // Talk to a Tantan next to the player (the boot copy is far away).
-    let tantan = NPC_OID;
+    let tantan = NPC_OID + 100;
     add_test_npc(&mut world, tantan, TANTAN, "Folk", 70, 50, 0, 0);
     assert_eq!(talk(&mut world, &mut rx, tantan, Q), Some(page(Q, "32012-01.htm", tantan)));
 
@@ -439,22 +434,14 @@ fn q00652_load_spawn_and_timer_relocation() {
     event(&mut world, &mut rx, Q, "32012-02.htm");
     assert!(quest_started(&world, PLAYER, Q));
     assert_eq!(item_count(&world, PLAYER, 1464), 0);
-    assert!(world.script_timers.contains_key(&(Q, "apparition_npc".to_string(), tantan, PLAYER)));
 
-    world.clear_forced_rolls();
     advance_ticks(&mut world, 61);
-    assert!(
-        !world.objects.has_component::<model::npc::Npc>(&tantan),
-        "the talked-to Tantan was deleted"
-    );
-    let all = npcs_of(&mut world, TANTAN);
-    let relocated: Vec<_> = all
-        .iter()
-        .filter_map(|&o| crate::game_loop::space::position::pos_of(&world, o))
-        .filter(|&p| p != (78355, -1325, -3659))
-        .collect();
-    assert_eq!(relocated.len(), 1, "respawned at a spot other than index 0: {all:?}");
-    assert!(!world.script_timers.keys().any(|(quest, ..)| *quest == Q), "one-shot released");
+    assert!(!npcs_of(&mut world, TANTAN).contains(&tantan), "he walks off");
+    let ticks_per_minute = 60 * 10;
+    advance_ticks(&mut world, 44 * ticks_per_minute);
+    assert_eq!(npcs_of(&mut world, TANTAN).len(), 1);
+    advance_ticks(&mut world, 32 * ticks_per_minute);
+    assert_eq!(npcs_of(&mut world, TANTAN).len(), 2, "back after 45 to 75 minutes");
 }
 
 #[test]

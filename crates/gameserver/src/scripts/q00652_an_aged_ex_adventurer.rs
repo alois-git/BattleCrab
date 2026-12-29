@@ -1,20 +1,9 @@
 //! An Aged Ex-Adventurer (652) — CT_0 port of
 //! `dist/game/data/scripts/quests/Q00652_AnAgedExAdventurer/Q00652_AnAgedExAdventurer.java`.
 //!
-//! Reference port for script timers, script-owned spawns and script-level
-//! state (see `docs/pure-interlude/quest_port_brief.md`):
-//!
-//! - the constructor's `addSpawn(TANTAN, …)` is [`QuestScript::on_load`]
-//!   (Tantan has no entry in the spawn data);
-//! - accepting walks Tantan off (`setIntentionMoveTo`) and arms
-//!   `startScriptTimer("apparition_npc", 6000, npc, player)`, whose
-//!   `onTimerEvent` deletes him and respawns him at another of five spots;
-//! - Java's `private int _currentPosition` field (shared by all players) is
-//!   an `AtomicUsize` on the script struct — scripts are `Send + Sync`
-//!   singletons, so any mutable script field becomes an atomic / `Mutex`.
+//! Whoever helps Tantan sees him walk off (see [`runaway`](super::runaway)).
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-
+use super::runaway::Runaway;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 use crate::model::quest::state;
 
@@ -28,33 +17,20 @@ const SOULSHOT_C: i32 = 1464;
 // Reward
 const ENCHANT_ARMOR_D: i32 = 956;
 
-/// Table of possible spawns `(x, y, z, heading)`.
-const SPAWNS: [(i32, i32, i32, i32); 5] = [
-    (78355, -1325, -3659, 0),
-    (79890, -6132, -2922, 0),
-    (90012, -7217, -3085, 0),
-    (94500, -10129, -3290, 0),
-    (96534, -1237, -3677, 0),
-];
+const RUNAWAY: Runaway = Runaway {
+    npc_id: TANTAN,
+    escape_ms: 6000,
+    away_spread_minutes: 15,
+    places: &[
+        (89856, -7248, -3034),
+        (79232, -5904, -2864),
+        (77584, -1120, -3626),
+        (96640, -1296, -3648),
+        (94416, -10256, -3245),
+    ],
+};
 
-pub struct Q00652AnAgedExAdventurer {
-    /// Java `_currentPosition`.
-    current_position: AtomicUsize,
-}
-
-impl Q00652AnAgedExAdventurer {
-    pub fn new() -> Self {
-        Self {
-            current_position: AtomicUsize::new(0),
-        }
-    }
-}
-
-impl Default for Q00652AnAgedExAdventurer {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+pub struct Q00652AnAgedExAdventurer;
 
 impl QuestScript for Q00652AnAgedExAdventurer {
     fn id(&self) -> i32 {
@@ -82,7 +58,7 @@ impl QuestScript for Q00652AnAgedExAdventurer {
     }
 
     fn on_load(&self, ctx: &mut QuestCtx) {
-        ctx.add_spawn(TANTAN, 78355, -1325, -3659, 0, false, 0);
+        RUNAWAY.appear(ctx);
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
@@ -92,12 +68,15 @@ impl QuestScript for Q00652AnAgedExAdventurer {
         }
 
         if event == "32012-02.htm" {
-            if ctx.quest_items_count(SOULSHOT_C) >= 100 {
+            if RUNAWAY.is_leaving(ctx) {
+                htmltext = "32012-06.htm".into();
+                ctx.exit_quest(true, false);
+            } else if ctx.quest_items_count(SOULSHOT_C) >= 100 {
                 ctx.start_quest();
                 ctx.take_items(SOULSHOT_C, 100);
-                let (npc, player) = (ctx.npc, ctx.player);
+                let npc = ctx.npc;
                 ctx.npc_move_to(npc, 85326, 7869, -3620);
-                ctx.start_script_timer("apparition_npc", 6000, npc, player, false);
+                RUNAWAY.leave(ctx);
             } else {
                 htmltext = "32012-02a.htm".into();
                 ctx.exit_quest(true, false);
@@ -107,21 +86,8 @@ impl QuestScript for Q00652AnAgedExAdventurer {
         Some(htmltext)
     }
 
-    fn on_timer(&self, ctx: &mut QuestCtx, event: &str) {
-        if event == "apparition_npc" {
-            // Loop to avoid spawning at the same place.
-            let mut chance = ctx.roll(5) as usize;
-            while chance == self.current_position.load(Ordering::Relaxed) {
-                chance = ctx.roll(5) as usize;
-            }
-
-            // Register new position.
-            self.current_position.store(chance, Ordering::Relaxed);
-
-            ctx.delete_npc();
-            let (x, y, z, heading) = SPAWNS[chance];
-            ctx.add_spawn(TANTAN, x, y, z, heading, false, 0);
-        }
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        RUNAWAY.on_timer(ctx, name);
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {

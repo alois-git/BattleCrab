@@ -29,6 +29,7 @@ struct Tribe {
     teleporter: i32,
     /// Buffalo Horn / Nepenthese Seed.
     currency: i32,
+    alliance_quest: &'static str,
     /// The five alliance marks, level 1..=5.
     marks: [i32; 5],
 }
@@ -44,6 +45,7 @@ const KETRA: Tribe = Tribe {
     trader: 31375,     // Jumara
     teleporter: 31376, // Kurfa
     currency: 7186,    // Buffalo Horn
+    alliance_quest: "Q00605_AllianceWithKetraOrcs",
     marks: [7211, 7212, 7213, 7214, 7215],
 };
 
@@ -58,12 +60,16 @@ const VARKA: Tribe = Tribe {
     trader: 31382,     // Shikon
     teleporter: 31383, // Teranu
     currency: 7187,    // Nepenthese Seed
+    alliance_quest: "Q00611_AllianceWithVarkaSilenos",
     marks: [7221, 7222, 7223, 7224, 7225],
 };
 
-/// The first alliance mark in the bag, level 1 to 5; 0 without one. (The Varka
-/// script counts the same levels as negative numbers.)
+/// The first alliance mark in the bag, level 1 to 5; 0 for who is no ally. (The
+/// Varka script counts the same levels as negative numbers.)
 fn alliance_level(ctx: &QuestCtx, tribe: &Tribe) -> i32 {
+    if !super::varka_ketra::is_ally(ctx, tribe.alliance_quest, &tribe.marks) {
+        return 0;
+    }
     for (i, mark) in tribe.marks.iter().enumerate() {
         if ctx.item_object_id(*mark).is_some() {
             return (i + 1) as i32;

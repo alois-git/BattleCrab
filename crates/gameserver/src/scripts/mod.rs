@@ -434,6 +434,7 @@ pub mod q00648_an_ice_merchants_dream;
 pub mod q00649_a_looter_and_a_railroad_man;
 pub mod q00650_a_broken_dream;
 pub mod q00651_runaway_youth;
+pub mod runaway;
 pub mod q00652_an_aged_ex_adventurer;
 pub mod q00653_wild_maiden;
 pub mod q00654_journey_to_a_settlement;
@@ -651,7 +652,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00649_a_looter_and_a_railroad_man::Q00649ALooterAndARailroadMan),
         Arc::new(q00650_a_broken_dream::Q00650ABrokenDream),
         Arc::new(q00651_runaway_youth::Q00651RunawayYouth),
-        Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer::new()),
+        Arc::new(q00652_an_aged_ex_adventurer::Q00652AnAgedExAdventurer),
         Arc::new(q00653_wild_maiden::Q00653WildMaiden),
         Arc::new(q00654_journey_to_a_settlement::Q00654JourneyToASettlement),
         Arc::new(q00655_a_grand_plan_for_taming_wild_beasts::Q00655AGrandPlanForTamingWildBeasts),

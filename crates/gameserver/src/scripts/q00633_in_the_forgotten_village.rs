@@ -11,7 +11,7 @@ const RIB_BONE: i32 = 7544;
 const ZOMBIE_LIVER: i32 = 7545;
 const MIN_LEVEL: i32 = 65;
 /// Bone monsters: a rib bone, chance of 1,000,000.
-const MOBS: [(i32, i32); 16] = [
+const MOBS: [(i32, i32); 18] = [
     (21557, 328000),
     (21558, 328000),
     (21559, 337000),
@@ -28,29 +28,30 @@ const MOBS: [(i32, i32); 16] = [
     (21581, 395000),
     (21583, 397000),
     (21584, 401000),
+    (21596, 359000),
+    (21599, 395000),
 ];
 /// Undead: a zombie liver, chance of 1,000,000.
-const UNDEADS: [(i32, i32); 10] = [
+const UNDEADS: [(i32, i32); 9] = [
     (21553, 347000),
     (21554, 347000),
     (21561, 450000),
+    (21570, 405000),
     (21578, 501000),
-    (21596, 359000),
     (21597, 370000),
     (21598, 441000),
-    (21599, 395000),
     (21600, 408000),
     (21601, 411000),
 ];
-const KILL_NPCS: [i32; 26] = {
-    let mut ids = [0; 26];
+const KILL_NPCS: [i32; 27] = {
+    let mut ids = [0; 27];
     let mut i = 0;
-    while i < 16 {
+    while i < 18 {
         ids[i] = MOBS[i].0;
         i += 1;
     }
-    while i < 26 {
-        ids[i] = UNDEADS[i - 16].0;
+    while i < 27 {
+        ids[i] = UNDEADS[i - 18].0;
         i += 1;
     }
     ids
