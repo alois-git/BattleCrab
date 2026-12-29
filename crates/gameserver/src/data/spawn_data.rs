@@ -541,10 +541,10 @@ mod tests {
     #[test]
     fn loads_real_dist_files() {
         let data = dist::spawns();
-        // CT_0 `SpawnData` logs every `<npc>` of every group: 19252 lines
+        // CT_0 `SpawnData` logs every `<npc>` of every group: 19256 lines
         // across the 187 files of data/spawns (comments stripped).
         let lines = data.npc_line_count();
-        assert_eq!(lines, 19252);
+        assert_eq!(lines, 19256);
 
         // Giran/GiranNPCs.xml is a plain fixed-location file: first line is
         // <npc id="30080" x="83396" y="147904" z="-3404" heading="16384" respawnTime="60sec"/>.

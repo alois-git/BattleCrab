@@ -277,6 +277,7 @@
 		</territories>
 		<npc id="20048" count="2" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus -->
 		<npc id="20052" count="2" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus Turen -->
+		<npc id="20367" count="2" respawnTime="60sec" respawnRandom="15sec" /> <!-- Merkenis Escort -->
 	</spawn>
 	<spawn name="oren10_1819_21">
 		<territories>
@@ -289,6 +290,7 @@
 		</territories>
 		<npc id="20048" count="1" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus -->
 		<npc id="20057" count="1" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus Tilfo -->
+		<npc id="20367" count="1" respawnTime="60sec" respawnRandom="15sec" /> <!-- Merkenis Escort -->
 	</spawn>
 	<spawn name="oren10_1819_22">
 		<territories>
@@ -313,6 +315,7 @@
 		</territories>
 		<npc id="20052" count="2" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus Turen -->
 		<npc id="20057" count="4" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus Tilfo -->
+		<npc id="20367" count="3" respawnTime="60sec" respawnRandom="15sec" /> <!-- Merkenis Escort -->
 	</spawn>
 	<spawn name="oren10_1819_24">
 		<territories>
@@ -349,6 +352,7 @@
 		</territories>
 		<npc id="20052" count="3" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus Turen -->
 		<npc id="20057" count="5" respawnTime="60sec" respawnRandom="15sec" /> <!-- Lesser Succubus Tilfo -->
+		<npc id="20367" count="4" respawnTime="60sec" respawnRandom="15sec" /> <!-- Merkenis Escort -->
 	</spawn>
 	<spawn name="oren24_1819_01">
 		<territories>
