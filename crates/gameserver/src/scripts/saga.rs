@@ -1,20 +1,48 @@
-//! The 3rd-class sagas (Q070–Q100) — CT_0 port of
-//! `dist/game/data/scripts/quests/AbstractSagaQuest.java`.
+//! The third class sagas (Q070 to Q100). The 31 quests are the same but for
+//! their NPCs, items and places, which are the [`SagaData`] of the
+//! `q000NN_saga_*.rs` files.
 //!
-//! Every `Q000NN_SagaOf*.java` only fills the `_npc`/`_items`/`_mob`/
-//! `_classId`/`_prevClass`/`_x`/`_y`/`_z`/`_text` arrays and calls
-//! `registerNPCs()`; those arrays are the [`SagaData`] of the
-//! `q000NN_saga_*.rs` files, and this module is the abstract class.
-//!
-//! Java keeps the scripted spawns in a static `SPAWN_LIST` (`Npc` → owner's
-//! object id). Here each saga keeps its own map: every lookup in Java goes
-//! through `findRightState`, which reads the owner's state *of the calling
-//! saga*, so another saga's spawns never matter to it.
+//! The rules follow aCis `ThirdClassQuest`. The state of a fight is kept on its
+//! NPCs, never in the quest variables of the player: it is gone as soon as they
+//! are, whatever happened to the player or to the server.
 
-use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::Arc;
 
+use super::{
+    q00070_saga_of_the_phoenix_knight,
+    q00071_saga_of_evas_templar,
+    q00072_saga_of_the_sword_muse,
+    q00073_saga_of_the_duelist,
+    q00074_saga_of_the_dreadnought,
+    q00075_saga_of_the_titan,
+    q00076_saga_of_the_grand_khavatari,
+    q00077_saga_of_the_dominator,
+    q00078_saga_of_the_doomcryer,
+    q00079_saga_of_the_adventurer,
+    q00080_saga_of_the_wind_rider,
+    q00081_saga_of_the_ghost_hunter,
+    q00082_saga_of_the_sagittarius,
+    q00083_saga_of_the_moonlight_sentinel,
+    q00084_saga_of_the_ghost_sentinel,
+    q00085_saga_of_the_cardinal,
+    q00086_saga_of_the_hierophant,
+    q00087_saga_of_evas_saint,
+    q00088_saga_of_the_archmage,
+    q00089_saga_of_the_mystic_muse,
+    q00090_saga_of_the_storm_screamer,
+    q00091_saga_of_the_arcana_lord,
+    q00092_saga_of_the_elemental_master,
+    q00093_saga_of_the_spectral_master,
+    q00094_saga_of_the_soultaker,
+    q00095_saga_of_the_hell_knight,
+    q00096_saga_of_the_spectral_dancer,
+    q00097_saga_of_the_shillien_templar,
+    q00098_saga_of_the_shillien_saint,
+    q00099_saga_of_the_fortune_seeker,
+    q00100_saga_of_the_maestro,
+};
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::model::npc::Npc;
 
 /// The per-class arrays of one `Q000NN_SagaOf*` (Java field names).
 pub struct SagaData {
@@ -26,46 +54,156 @@ pub struct SagaData {
     pub npc: [i32; 12],
     /// `_items`.
     pub items: [i32; 12],
-    /// `_mob`.
+    /// The duelist of the 3rd tablet, the archon, the attacker of the last fight.
     pub mob: [i32; 3],
+    /// The Guardian of Forbidden Knowledge that carries the second amulet.
+    pub guardian: i32,
     /// `_classId[0]` (every CT_0 saga has one; `_classId[1]` is only read for
     /// class 0x81, which does not exist in this chronicle).
     pub class_id: i32,
-    /// `_prevClass[0]` — also `QUEST_CLASSES[id - 67][0]`, the class
-    /// `findQuest` checks.
+    /// The second class the saga is for.
     pub prev_class: i32,
-    /// `_x`, `_y`, `_z`.
+    /// Where the duelist, the attacker and the defender appear.
     pub x: [i32; 3],
     pub y: [i32; 3],
     pub z: [i32; 3],
-    /// `_text` — `PLAYERNAME` is replaced by the player's name.
+    /// What the NPCs say, by [`line`]. `PLAYERNAME` is replaced by the player's name.
     pub text: [&'static str; 18],
 }
 
-const ARCHON_HALISHA_NORM: [i32; 5] = [18212, 18214, 18215, 18216, 18218];
-const ARCHON_MINIONS: std::ops::Range<i32> = 21646..21652;
-const GUARDIAN_ANGELS: std::ops::Range<i32> = 27214..27217;
+/// Places in [`SagaData::text`].
+mod line {
+    pub const DUELIST_ARRIVES: usize = 0;
+    pub const DUELIST_LEAVES: usize = 1;
+    pub const DUELIST_DIES: usize = 2;
+    pub const ARCHON_ARRIVES: usize = 3;
+    pub const ARCHON_DIES: usize = 4;
+    pub const ARCHON_KILLED_BY_ANOTHER: usize = 5;
+    pub const ARCHON_LEAVES: usize = 6;
+    pub const DEFENDER_ARRIVES: usize = 7;
+    pub const DEFENDER_ASKS_FOR_HELP: usize = 8;
+    pub const DEFENDER_WAITS: [usize; 2] = [9, 10];
+    pub const DEFENDER_LEAVES_AFTER_WIN: usize = 11;
+    pub const DEFENDER_LEAVES_AFTER_LOSS: usize = 12;
+    pub const DEFENDER_SAYS_GOODBYE: usize = 13;
+    pub const ATTACKER_ARRIVES: usize = 14;
+    pub const ATTACKER_LEAVES: usize = 15;
+    pub const ATTACKER_IS_HIT: usize = 16;
+    pub const ATTACKER_IS_BEATEN: usize = 17;
+}
+
+mod timer {
+    pub const DUELIST_ARRIVES: &str = "duelist arrives";
+    pub const DUELIST_LEAVES: &str = "duelist leaves";
+    pub const ARCHON_LEAVES: &str = "archon leaves";
+    pub const ATTACKER_ARRIVES: &str = "attacker arrives";
+    pub const ATTACKER_LEAVES: &str = "attacker leaves";
+    pub const DEFENDER_ARRIVES: &str = "defender arrives";
+    pub const DEFENDER_ASKS_FOR_HELP: &str = "defender asks for help";
+    pub const DEFENDER_WAITS: &str = "defender waits";
+    pub const DEFENDER_LEAVES: &str = "defender leaves";
+}
+
+const FOUR_SEPULCHERS_ARCHONS: std::ops::RangeInclusive<i32> = 18212..=18219;
+const SHRINE_OF_LOYALTY_MONSTERS: [i32; 6] = [21646, 21647, 21648, 21649, 21650, 21651];
+
+const GUARDIANS_TO_KILL: i32 = 10;
+const MARKS_TO_CALL_ARCHON: i64 = 700;
+const MARKS_PAID_PER_ARCHON: i64 = 20;
+const HITS_TO_BEAT_ATTACKER: i32 = 16;
+
+const GREETING_DELAY_MS: u64 = 500;
+const DUEL_MS: u64 = 300_000;
+const ARCHON_LIFE_MS: u64 = 600_000;
+const ATTACKER_LIFE_MS: u64 = 59_000;
+const DEFENDER_LIFE_MS: u64 = 60_000;
+
+/// Quest variable of the player.
+const HITS_ON_ATTACKER: &str = "attacks";
+
+/// Variable of a tablet: the object id of the duelist or defender it called.
+const CALLED_FIGHTER: &str = "saga_called_fighter";
+/// Variable of the attacker and of the defender: the object id of the other.
+const OPPONENT: &str = "saga_opponent";
+
+/// The player for whom an NPC of a fight was called.
+fn owner_of(ctx: &QuestCtx, npc_oid: i32) -> i32 {
+    ctx.world
+        .objects
+        .get_component::<Npc>(&npc_oid)
+        .map_or(0, |npc| npc.script_value)
+}
+
+/// The NPC whose object id is stored on the in-context NPC, while it is alive.
+fn living_npc_in_var(ctx: &QuestCtx, var: &str) -> Option<i32> {
+    let npc_oid = ctx.npc_var_int(var);
+    (npc_oid != 0 && !ctx.is_oid_dead(npc_oid)).then_some(npc_oid)
+}
+
+fn set_opponent(ctx: &mut QuestCtx, npc_oid: i32, opponent: i32) {
+    if let Some(npc) = ctx.world.objects.get_component_mut::<Npc>(&npc_oid) {
+        npc.vars.insert(OPPONENT.to_string(), opponent);
+    }
+}
+
+/// The 31 sagas and the script that hands out their Halisha marks.
+pub fn scripts() -> Vec<Arc<dyn QuestScript>> {
+    let sagas: Vec<Arc<SagaQuest>> = [
+        q00070_saga_of_the_phoenix_knight::saga(),
+        q00071_saga_of_evas_templar::saga(),
+        q00072_saga_of_the_sword_muse::saga(),
+        q00073_saga_of_the_duelist::saga(),
+        q00074_saga_of_the_dreadnought::saga(),
+        q00075_saga_of_the_titan::saga(),
+        q00076_saga_of_the_grand_khavatari::saga(),
+        q00077_saga_of_the_dominator::saga(),
+        q00078_saga_of_the_doomcryer::saga(),
+        q00079_saga_of_the_adventurer::saga(),
+        q00080_saga_of_the_wind_rider::saga(),
+        q00081_saga_of_the_ghost_hunter::saga(),
+        q00082_saga_of_the_sagittarius::saga(),
+        q00083_saga_of_the_moonlight_sentinel::saga(),
+        q00084_saga_of_the_ghost_sentinel::saga(),
+        q00085_saga_of_the_cardinal::saga(),
+        q00086_saga_of_the_hierophant::saga(),
+        q00087_saga_of_evas_saint::saga(),
+        q00088_saga_of_the_archmage::saga(),
+        q00089_saga_of_the_mystic_muse::saga(),
+        q00090_saga_of_the_storm_screamer::saga(),
+        q00091_saga_of_the_arcana_lord::saga(),
+        q00092_saga_of_the_elemental_master::saga(),
+        q00093_saga_of_the_spectral_master::saga(),
+        q00094_saga_of_the_soultaker::saga(),
+        q00095_saga_of_the_hell_knight::saga(),
+        q00096_saga_of_the_spectral_dancer::saga(),
+        q00097_saga_of_the_shillien_templar::saga(),
+        q00098_saga_of_the_shillien_saint::saga(),
+        q00099_saga_of_the_fortune_seeker::saga(),
+        q00100_saga_of_the_maestro::saga(),
+    ]
+    .into_iter()
+    .map(|data| Arc::new(SagaQuest::new(data)))
+    .collect();
+    let mut scripts: Vec<Arc<dyn QuestScript>> = Vec::new();
+    for saga in &sagas {
+        scripts.push(saga.clone());
+    }
+    scripts.push(Arc::new(HalishaMarks { sagas }));
+    scripts
+}
 
 pub struct SagaQuest {
     data: SagaData,
     kill_ids: Vec<i32>,
-    attack_ids: [i32; 2],
     quest_items: Vec<i32>,
-    /// `SPAWN_LIST`: spawned NPC oid → owner's object id.
-    spawn_list: Mutex<HashMap<i32, i32>>,
 }
 
 impl SagaQuest {
-    /// The constructor + `registerNPCs()`.
     pub fn new(data: SagaData) -> Self {
-        // addKillId(_mob), the archon minions, ARCHON_HALISHA_NORM, the
-        // guardian angels.
-        let mut kill_ids: Vec<i32> = data.mob.to_vec();
-        kill_ids.extend(ARCHON_MINIONS);
-        kill_ids.extend(ARCHON_HALISHA_NORM);
-        kill_ids.extend(GUARDIAN_ANGELS);
-        // registerQuestItems(_items) with [0] and [2] zeroed (Ice Crystal and
-        // Divine Stone of Wisdom stay).
+        let mut kill_ids = vec![data.guardian, data.mob[0], data.mob[1]];
+        kill_ids.extend(FOUR_SEPULCHERS_ARCHONS);
+        // The Ice Crystal and the Divine Stone of Wisdom stay with the player
+        // when the quest ends.
         let quest_items = data
             .items
             .iter()
@@ -74,16 +212,10 @@ impl SagaQuest {
             .map(|(_, &id)| id)
             .collect();
         Self {
-            attack_ids: [data.mob[2], data.mob[1]],
             data,
             kill_ids,
             quest_items,
-            spawn_list: Mutex::new(HashMap::new()),
         }
-    }
-
-    fn spawns(&self) -> std::sync::MutexGuard<'_, HashMap<i32, i32>> {
-        self.spawn_list.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn npc(&self, i: usize) -> i32 {
@@ -94,63 +226,37 @@ impl SagaQuest {
         self.data.items[i]
     }
 
-    fn mob(&self, i: usize) -> i32 {
-        self.data.mob[i]
+    fn duelist(&self) -> i32 {
+        self.data.mob[0]
     }
 
-    fn text(&self, i: usize, player_name: &str) -> String {
-        self.data.text[i].replace("PLAYERNAME", player_name)
+    fn archon(&self) -> i32 {
+        self.data.mob[1]
     }
 
-    /// `autoChat(npc, _text[i].replace("PLAYERNAME", <name of player>))`.
-    fn auto_chat(&self, ctx: &QuestCtx, npc_oid: i32, i: usize, player: i32) {
-        let name = crate::game_loop::helpers::player_name_or_empty(ctx.world, player);
-        ctx.broadcast_npc_text(npc_oid, &self.text(i, &name));
+    fn attacker(&self) -> i32 {
+        self.data.mob[2]
     }
 
-    /// `addSpawn(st, mob)` — `SPAWN_LIST.put(mob, st.getPlayer().getObjectId())`.
-    fn track_spawn(&self, npc_oid: i32, player: i32) {
-        self.spawns().insert(npc_oid, player);
+    fn defender(&self) -> i32 {
+        self.data.npc[4]
     }
 
-    /// `findSpawn(player, npc)`.
-    fn find_spawn(&self, player: i32, npc_oid: i32) -> Option<i32> {
-        (self.spawns().get(&npc_oid) == Some(&player)).then_some(npc_oid)
+    /// The NPC says `line` to the player for whom it was called.
+    fn say(&self, ctx: &QuestCtx, npc_oid: i32, line: usize) {
+        let owner = owner_of(ctx, npc_oid);
+        let name = crate::game_loop::helpers::player_name_or_empty(ctx.world, owner);
+        ctx.broadcast_npc_text(npc_oid, &self.data.text[line].replace("PLAYERNAME", &name));
     }
 
-    /// `deleteSpawn(npc)`.
-    fn delete_spawn(&self, ctx: &mut QuestCtx, npc_oid: i32) {
-        let removed = self.spawns().remove(&npc_oid).is_some();
-        if removed {
-            ctx.delete_npc_oid(npc_oid);
-        }
+    /// Whether the in-context player has the saga's second class, is at step
+    /// `cond` and stands close enough to the in-context NPC to get credit.
+    fn is_at_step(&self, ctx: &QuestCtx, cond: i32) -> bool {
+        ctx.is_cond(cond)
+            && ctx.player_class_id() == self.data.prev_class
+            && ctx.within_party_range_of_npc(ctx.player)
     }
 
-    /// `findRightState(npc)` — the owner of a scripted spawn, when online and
-    /// holding this quest. The caller `retarget`s to it to use the state.
-    fn find_right_state(&self, ctx: &mut QuestCtx, npc_oid: i32) -> Option<i32> {
-        let owner = *self.spawns().get(&npc_oid)?;
-        if !ctx.player_online(owner) {
-            return None;
-        }
-        let prev = ctx.retarget(owner);
-        let has = ctx.has_qs();
-        ctx.retarget(prev);
-        has.then_some(owner)
-    }
-
-    /// `findQuest(player)` for the ctx player: the state, when the player is
-    /// still the saga's 2nd class.
-    fn find_quest(&self, ctx: &QuestCtx) -> bool {
-        ctx.has_qs() && ctx.player_class_id() == self.data.prev_class
-    }
-
-    /// `getPrevClass(player)`.
-    fn prev_class(&self) -> i32 {
-        self.data.prev_class
-    }
-
-    /// `cast(npc, player, skillId, level)`: the visual self-cast on both.
     fn cast(ctx: &QuestCtx, skill_id: i32) {
         ctx.cast_visual(skill_id, 1);
     }
@@ -160,35 +266,126 @@ impl SagaQuest {
         ctx.add_exp_and_sp(2_299_404, 0);
         ctx.give_adena(5_000_000, true);
         ctx.give_items(6622, 1);
-        // player.setPlayerClass(playerClass); if (!isSubClassActive &&
-        // baseClass == prevClass) setBaseClass(playerClass) — `set_class_id`
-        // moves the active slot, the base class only when the player is on it.
         ctx.set_class_id(self.data.class_id);
         Self::cast(ctx, 4339);
     }
 
-    /// `giveHalishaMark(st)` for the ctx player.
+    /// The duelist or defender of the fight that keeps the in-context tablet
+    /// busy, whichever player and saga it is for.
+    fn fighter_called_by_tablet(&self, ctx: &QuestCtx) -> Option<i32> {
+        living_npc_in_var(ctx, CALLED_FIGHTER)
+    }
+
+    /// Calls the NPC of `SagaData` place `place` for the in-context player.
+    fn call_fighter(&self, ctx: &mut QuestCtx, npc_id: i32, place: usize) -> Option<i32> {
+        let d = &self.data;
+        let fighter = ctx.add_spawn(npc_id, d.x[place], d.y[place], d.z[place], -1, false, 0)?;
+        ctx.set_script_value_of(fighter, ctx.player);
+        Some(fighter)
+    }
+
+    fn start_first_duel(&self, ctx: &mut QuestCtx) {
+        let Some(duelist) = self.call_fighter(ctx, self.duelist(), 0) else {
+            return;
+        };
+        ctx.set_npc_var_int(CALLED_FIGHTER, duelist);
+        ctx.start_script_timer(timer::DUELIST_ARRIVES, GREETING_DELAY_MS, duelist, 0, false);
+        ctx.start_script_timer(timer::DUELIST_LEAVES, DUEL_MS, duelist, 0, false);
+    }
+
+    fn start_last_fight(&self, ctx: &mut QuestCtx) {
+        ctx.unset(HITS_ON_ATTACKER);
+        let Some(defender) = self.call_fighter(ctx, self.defender(), 2) else {
+            return;
+        };
+        ctx.set_npc_var_int(CALLED_FIGHTER, defender);
+        ctx.start_script_timer(timer::DEFENDER_ARRIVES, GREETING_DELAY_MS, defender, 0, false);
+        ctx.start_script_timer(timer::DEFENDER_LEAVES, DEFENDER_LIFE_MS, defender, 0, false);
+        let Some(attacker) = self.call_fighter(ctx, self.attacker(), 1) else {
+            return;
+        };
+        set_opponent(ctx, defender, attacker);
+        set_opponent(ctx, attacker, defender);
+        ctx.start_script_timer(timer::ATTACKER_ARRIVES, GREETING_DELAY_MS, attacker, 0, false);
+        ctx.start_script_timer(timer::ATTACKER_LEAVES, ATTACKER_LIFE_MS, attacker, 0, false);
+    }
+
+    fn finish_last_fight(&self, ctx: &mut QuestCtx) {
+        ctx.unset(HITS_ON_ATTACKER);
+        ctx.give_items(self.item(9), 1);
+        ctx.set_cond(18, true);
+    }
+
+    fn has_beaten_attacker(ctx: &QuestCtx) -> bool {
+        ctx.get_int(HITS_ON_ATTACKER) >= HITS_TO_BEAT_ATTACKER
+    }
+
+    /// The step that both the saga's own archon and those of the Four
+    /// Sepulchers complete.
+    fn give_fifth_amulet(&self, ctx: &mut QuestCtx) {
+        ctx.give_items(self.item(8), 1);
+        ctx.take_items(self.item(3), -1);
+        ctx.set_cond(16, true);
+    }
+
+    /// One mark for the in-context player, or the archon when he has enough.
+    /// The in-context NPC is the dead monster.
     fn give_halisha_mark(&self, ctx: &mut QuestCtx) {
-        if ctx.get_int("spawned") != 0 {
+        if ctx.quest_items_count(self.item(3)) < MARKS_TO_CALL_ARCHON {
+            ctx.give_items(self.item(3), 1);
             return;
         }
-        if ctx.quest_items_count(self.item(3)) >= 700 {
-            ctx.take_items(self.item(3), 20);
-            let player = ctx.player;
-            let Some((x, y, z)) = ctx.object_pos(player) else {
-                return;
-            };
-            let Some(archon) = ctx.add_spawn(self.mob(1), x, y, z, -1, false, 0) else {
-                return;
-            };
-            self.track_spawn(archon, player);
-            ctx.set_var("spawned", "1");
-            ctx.start_script_timer("Archon Hellisha has despawned", 600_000, archon, player, false);
-            self.auto_chat(ctx, archon, 13, player);
-            ctx.npc_attack(archon, player);
-        } else {
-            ctx.give_items(self.item(3), 1);
+        ctx.take_items(self.item(3), MARKS_PAID_PER_ARCHON);
+        let player = ctx.player;
+        let Some(archon) = ctx.add_spawn_at_object(self.archon(), ctx.npc, false, 0) else {
+            return;
+        };
+        ctx.set_script_value_of(archon, player);
+        ctx.start_script_timer(timer::ARCHON_LEAVES, ARCHON_LIFE_MS, archon, 0, false);
+        ctx.npc_attack(archon, player);
+        self.say(ctx, archon, line::ARCHON_ARRIVES);
+    }
+
+    fn on_guardian_killed(&self, ctx: &mut QuestCtx) {
+        if !self.is_at_step(ctx, 6) {
+            return;
         }
+        let kills = ctx.get_int("kills") + 1;
+        if kills < GUARDIANS_TO_KILL {
+            ctx.set_int("kills", kills);
+        } else {
+            ctx.unset("kills");
+            ctx.give_items(self.item(5), 1);
+            ctx.set_cond(7, true);
+        }
+    }
+
+    fn on_duelist_killed(&self, ctx: &mut QuestCtx) {
+        if owner_of(ctx, ctx.npc) == ctx.player && self.is_at_step(ctx, 8) {
+            ctx.give_items(self.item(6), 1);
+            ctx.set_cond(9, true);
+            self.say(ctx, ctx.npc, line::DUELIST_DIES);
+        }
+    }
+
+    fn on_archon_killed(&self, ctx: &mut QuestCtx) {
+        if owner_of(ctx, ctx.npc) != ctx.player {
+            self.say(ctx, ctx.npc, line::ARCHON_KILLED_BY_ANOTHER);
+        } else if self.is_at_step(ctx, 15) {
+            self.give_fifth_amulet(ctx);
+            self.say(ctx, ctx.npc, line::ARCHON_DIES);
+        }
+    }
+
+    fn on_four_sepulchers_archon_killed(&self, ctx: &mut QuestCtx) {
+        let killer = ctx.player;
+        for member in ctx.party_or_self() {
+            ctx.retarget(member);
+            if self.is_at_step(ctx, 15) {
+                self.give_fifth_amulet(ctx);
+            }
+        }
+        ctx.retarget(killer);
     }
 }
 
@@ -222,11 +419,7 @@ impl QuestScript for SagaQuest {
     }
 
     fn attack_npcs(&self) -> &[i32] {
-        &self.attack_ids
-    }
-
-    fn skill_see_npcs(&self) -> &[i32] {
-        std::slice::from_ref(&self.data.mob[1])
+        std::slice::from_ref(&self.data.mob[2])
     }
 
     fn first_talk_npcs(&self) -> &[i32] {
@@ -313,18 +506,14 @@ impl QuestScript for SagaQuest {
             }
             "4-1" => Some("4-010.htm"),
             "4-2" => {
-                ctx.give_items(self.item(9), 1);
-                ctx.set_cond(18, true);
+                self.finish_last_fight(ctx);
                 Some("4-011.htm")
             }
             "4-3" => {
-                ctx.give_items(self.item(9), 1);
-                ctx.set_cond(18, true);
-                self.auto_chat(ctx, npc, 13, player);
-                ctx.set_var("Quest0", "0");
-                ctx.cancel_script_timer("Mob_2 has despawned", npc, player);
-                self.delete_spawn(ctx, npc);
-                return None;
+                self.finish_last_fight(ctx);
+                self.say(ctx, npc, line::DEFENDER_SAYS_GOODBYE);
+                ctx.delete_npc_oid(npc);
+                None
             }
             "5-1" => {
                 ctx.set_cond(6, true);
@@ -334,29 +523,18 @@ impl QuestScript for SagaQuest {
             }
             "6-1" => {
                 ctx.set_cond(8, true);
-                ctx.set_var("spawned", "0");
                 ctx.take_items(self.item(5), 1);
                 Self::cast(ctx, 4546);
                 Some("6-03.htm")
             }
-            "7-1" => {
-                let spawned = ctx.get_int("spawned");
-                if spawned == 1 {
-                    Some("7-03.htm")
-                } else if spawned == 0 {
-                    let d = &self.data;
-                    let mob1 = ctx.add_spawn(d.mob[0], d.x[0], d.y[0], d.z[0], -1, false, 0);
-                    ctx.set_var("spawned", "1");
-                    if let Some(mob1) = mob1 {
-                        ctx.start_script_timer("Mob_1 Timer 1", 500, mob1, player, false);
-                        ctx.start_script_timer("Mob_1 has despawned", 300_000, mob1, player, false);
-                        self.track_spawn(mob1, player);
-                    }
+            "7-1" => match self.fighter_called_by_tablet(ctx) {
+                Some(fighter) if owner_of(ctx, fighter) == player => Some("7-03.htm"),
+                Some(_) => Some("7-04.htm"),
+                None => {
+                    self.start_first_duel(ctx);
                     Some("7-02.htm")
-                } else {
-                    Some("7-04.htm")
                 }
-            }
+            },
             "7-2" => {
                 ctx.set_cond(10, true);
                 ctx.take_items(self.item(6), 1);
@@ -371,41 +549,19 @@ impl QuestScript for SagaQuest {
             }
             "9-1" => {
                 ctx.set_cond(17, true);
-                ctx.set_var("Quest0", "0");
-                ctx.set_var("Tab", "0");
+                ctx.unset(HITS_ON_ATTACKER);
                 ctx.take_items(self.item(8), 1);
                 Self::cast(ctx, 4546);
                 Some("9-03.htm")
             }
-            "10-1" => {
-                if ctx.get_int("Quest0") == 0 {
-                    let d = &self.data;
-                    let mob3 = ctx.add_spawn(d.mob[2], d.x[1], d.y[1], d.z[1], -1, false, 0);
-                    let mob2 = ctx.add_spawn(d.npc[4], d.x[2], d.y[2], d.z[2], -1, false, 0);
-                    if let Some(mob3) = mob3 {
-                        self.track_spawn(mob3, player);
-                    }
-                    if let Some(mob2) = mob2 {
-                        self.track_spawn(mob2, player);
-                        ctx.set_var("Mob_2", mob2.to_string());
-                    }
-                    ctx.set_var("Quest0", "1");
-                    ctx.set_var("Quest1", "45");
-                    if let Some(mob3) = mob3 {
-                        ctx.start_script_timer("Mob_3 Timer 1", 500, mob3, player, true);
-                        ctx.start_script_timer("Mob_3 has despawned", 59_000, mob3, player, false);
-                    }
-                    if let Some(mob2) = mob2 {
-                        ctx.start_script_timer("Mob_2 Timer 1", 500, mob2, player, false);
-                        ctx.start_script_timer("Mob_2 has despawned", 60_000, mob2, player, false);
-                    }
+            "10-1" => match self.fighter_called_by_tablet(ctx) {
+                Some(defender) if owner_of(ctx, defender) == player => Some("10-03.htm"),
+                Some(_) => Some("10-04.htm"),
+                None => {
+                    self.start_last_fight(ctx);
                     Some("10-02.htm")
-                } else if ctx.get_int("Quest1") == 45 {
-                    Some("10-03.htm")
-                } else {
-                    Some("10-04.htm")
                 }
-            }
+            },
             "10-2" => {
                 ctx.set_cond(19, true);
                 ctx.take_items(self.item(9), 1);
@@ -421,301 +577,112 @@ impl QuestScript for SagaQuest {
         htmltext.map(str::to_string)
     }
 
+    /// Every timer belongs to an NPC alone, so that it also fires when the player
+    /// is offline.
     fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
-        if !ctx.has_qs() {
+        let npc = ctx.npc;
+        if ctx.is_oid_dead(npc) {
             return;
         }
-        let (npc, player) = (ctx.npc, ctx.player);
+        ctx.retarget(owner_of(ctx, npc));
         match name {
-            "Mob_1 Timer 1" => self.auto_chat(ctx, npc, 0, player),
-            "Mob_1 has despawned" => {
-                self.auto_chat(ctx, npc, 1, player);
-                ctx.set_var("spawned", "0");
-                self.delete_spawn(ctx, npc);
+            timer::DUELIST_ARRIVES => self.say(ctx, npc, line::DUELIST_ARRIVES),
+            timer::DUELIST_LEAVES => {
+                self.say(ctx, npc, line::DUELIST_LEAVES);
+                ctx.delete_npc_oid(npc);
             }
-            "Archon Hellisha has despawned" => {
-                self.auto_chat(ctx, npc, 6, player);
-                ctx.set_var("spawned", "0");
-                self.delete_spawn(ctx, npc);
+            timer::ARCHON_LEAVES => {
+                self.say(ctx, npc, line::ARCHON_LEAVES);
+                ctx.delete_npc_oid(npc);
             }
-            "Mob_3 Timer 1" => {
-                // findSpawn(player, World.findObject(st.getInt("Mob_2"))) and
-                // World.getFirstVisibleObject(npc, Npc.class, it -> it == mob2).
-                let Some(mob2) = self.find_spawn(player, ctx.get_int("Mob_2")) else {
-                    return;
-                };
-                if ctx.is_visible_from(npc, mob2) {
-                    ctx.npc_attack(npc, mob2);
-                    ctx.npc_attack(mob2, npc);
-                    self.auto_chat(ctx, npc, 14, player);
-                    ctx.cancel_script_timer("Mob_3 Timer 1", npc, player);
+            timer::ATTACKER_ARRIVES => {
+                if let Some(defender) = living_npc_in_var(ctx, OPPONENT) {
+                    ctx.npc_attack(npc, defender);
+                    ctx.npc_attack(defender, npc);
+                }
+                self.say(ctx, npc, line::ATTACKER_ARRIVES);
+            }
+            timer::ATTACKER_LEAVES => {
+                self.say(ctx, npc, line::ATTACKER_LEAVES);
+                ctx.delete_npc_oid(npc);
+            }
+            timer::DEFENDER_ARRIVES => {
+                self.say(ctx, npc, line::DEFENDER_ARRIVES);
+                ctx.start_script_timer(timer::DEFENDER_ASKS_FOR_HELP, 1500, npc, 0, false);
+            }
+            timer::DEFENDER_ASKS_FOR_HELP => {
+                self.say(ctx, npc, line::DEFENDER_ASKS_FOR_HELP);
+                ctx.start_script_timer(timer::DEFENDER_WAITS, 10_000, npc, 0, false);
+            }
+            timer::DEFENDER_WAITS => {
+                if ctx.is_cond(17) && living_npc_in_var(ctx, OPPONENT).is_some() {
+                    let words = line::DEFENDER_WAITS[ctx.roll(2) as usize];
+                    self.say(ctx, npc, words);
+                    ctx.start_script_timer(timer::DEFENDER_WAITS, 13_000, npc, 0, false);
                 }
             }
-            "Mob_3 has despawned" => {
-                self.auto_chat(ctx, npc, 15, player);
-                ctx.set_var("Quest0", "2");
-                self.delete_spawn(ctx, npc);
-            }
-            "Mob_2 Timer 1" => {
-                self.auto_chat(ctx, npc, 7, player);
-                ctx.start_script_timer("Mob_2 Timer 2", 1500, npc, player, false);
-                if ctx.get_int("Quest1") == 45 {
-                    ctx.set_var("Quest1", "0");
+            timer::DEFENDER_LEAVES => {
+                if ctx.is_cond(17) && Self::has_beaten_attacker(ctx) {
+                    self.say(ctx, npc, line::DEFENDER_LEAVES_AFTER_WIN);
+                } else if !ctx.is_cond(18) {
+                    self.say(ctx, npc, line::DEFENDER_LEAVES_AFTER_LOSS);
                 }
-            }
-            "Mob_2 Timer 2" => {
-                self.auto_chat(ctx, npc, 8, player);
-                ctx.start_script_timer("Mob_2 Timer 3", 10_000, npc, player, false);
-            }
-            "Mob_2 Timer 3" => {
-                if ctx.get_int("Quest0") == 0 {
-                    ctx.start_script_timer("Mob_2 Timer 3", 13_000, npc, player, false);
-                    if ctx.roll_bool() {
-                        self.auto_chat(ctx, npc, 9, player);
-                    } else {
-                        self.auto_chat(ctx, npc, 10, player);
-                    }
-                }
-            }
-            "Mob_2 has despawned" => {
-                let quest1 = ctx.get_int("Quest1") + 1;
-                ctx.set_var("Quest1", quest1.to_string());
-                let quest0 = ctx.get_int("Quest0");
-                if quest0 == 1 || quest0 == 2 || quest1 > 3 {
-                    ctx.set_var("Quest0", "0");
-                    // Java's `if (st.getInt("Quest0") == 1)` right after
-                    // setting it to 0 never holds: always _text[12].
-                    self.auto_chat(ctx, npc, 12, player);
-                    self.delete_spawn(ctx, npc);
-                } else {
-                    ctx.start_script_timer("Mob_2 has despawned", 1000, npc, player, false);
-                }
+                ctx.delete_npc_oid(npc);
             }
             _ => {}
         }
     }
 
     fn on_attack(&self, ctx: &mut QuestCtx) {
-        let npc = ctx.npc;
-        let Some(owner) = self.find_right_state(ctx, npc) else {
+        let attacker = ctx.npc;
+        if owner_of(ctx, attacker) != ctx.player || !self.is_at_step(ctx, 17) {
             return;
-        };
-        let player = ctx.player;
-        let cond = {
-            let prev = ctx.retarget(owner);
-            let c = ctx.cond();
-            ctx.retarget(prev);
-            c
-        };
-        // st == st2: the attacker is the owner (findRightState found a state).
-        let same = player == owner;
-        if ctx.npc_id == self.mob(2) && same && cond == 17 {
-            let mut quest0 = ctx.get_int("Quest0") + 1;
-            if quest0 == 1 {
-                self.auto_chat(ctx, npc, 16, player);
-            }
-            if quest0 > 15 {
-                quest0 = 1;
-                self.auto_chat(ctx, npc, 17, player);
-                ctx.cancel_script_timer("Mob_3 has despawned", npc, owner);
-                ctx.set_var("Tab", "1");
-                self.delete_spawn(ctx, npc);
-            }
-            ctx.set_var("Quest0", quest0.to_string());
-        } else if ctx.npc_id == self.mob(1) && cond == 15 && (!same || ctx.is_in_party()) {
-            self.auto_chat(ctx, npc, 5, player);
-            ctx.cancel_script_timer("Archon Hellisha has despawned", npc, owner);
-            let prev = ctx.retarget(owner);
-            ctx.set_var("spawned", "0");
-            ctx.retarget(prev);
-            self.delete_spawn(ctx, npc);
+        }
+        let hits = ctx.get_int(HITS_ON_ATTACKER) + 1;
+        ctx.set_int(HITS_ON_ATTACKER, hits);
+        if hits == 1 {
+            self.say(ctx, attacker, line::ATTACKER_IS_HIT);
+        } else if hits >= HITS_TO_BEAT_ATTACKER {
+            self.say(ctx, attacker, line::ATTACKER_IS_BEATEN);
+            ctx.delete_npc_oid(attacker);
         }
     }
 
     fn on_first_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
-        let mut htmltext = "";
-        if ctx.has_qs() && ctx.npc_id == self.npc(4) {
-            let cond = ctx.cond();
-            if cond == 17 {
-                let npc = ctx.npc;
-                if let Some(owner) = self.find_right_state(ctx, npc) {
-                    let tab = ctx.get_int("Tab");
-                    let quest0 = ctx.get_int("Quest0");
-                    if ctx.player == owner {
-                        if tab == 1 {
-                            if quest0 == 0 {
-                                htmltext = "4-04.htm";
-                            } else if quest0 == 1 {
-                                htmltext = "4-06.htm";
-                            }
-                        } else if quest0 == 0 {
-                            htmltext = "4-01.htm";
-                        } else if quest0 == 1 {
-                            htmltext = "4-03.htm";
-                        }
-                    } else if tab == 1 {
-                        if quest0 == 0 {
-                            htmltext = "4-05.htm";
-                        } else if quest0 == 1 {
-                            htmltext = "4-07.htm";
-                        }
-                    } else if quest0 == 0 {
-                        htmltext = "4-02.htm";
-                    }
-                }
-            } else if cond == 18 {
-                htmltext = "4-08.htm";
+        let is_fighting = living_npc_in_var(ctx, OPPONENT).is_some();
+        let is_owner = owner_of(ctx, ctx.npc) == ctx.player;
+        let has_won = Self::has_beaten_attacker(ctx);
+        let page = match ctx.cond() {
+            17 => match (is_fighting, has_won, is_owner) {
+                (true, false, true) => "4-01.htm",
+                (true, false, false) => "4-02.htm",
+                (true, true, true) => "4-04.htm",
+                (true, true, false) => "4-05.htm",
+                (false, false, _) => "4-03.htm",
+                (false, true, true) => "4-06.htm",
+                (false, true, false) => "4-07.htm",
+            },
+            18 if is_fighting => "4-08.htm",
+            18 => "4-09.htm",
+            _ => {
+                ctx.show_npc_chat_window();
+                return None;
             }
-        }
-        if htmltext.is_empty() {
-            ctx.show_npc_chat_window();
-            return None;
-        }
-        Some(htmltext.to_string())
+        };
+        Some(page.to_string())
     }
 
     fn on_kill(&self, ctx: &mut QuestCtx) {
-        let npc = ctx.npc;
         let npc_id = ctx.npc_id;
-        let killer = ctx.player;
-
-        if ARCHON_MINIONS.contains(&npc_id) {
-            let members = ctx.party_member_oids();
-            if !members.is_empty() {
-                let range = ctx.world.cfg.character.alt_party_range;
-                let mut party_quest_members = Vec::new();
-                for m in members {
-                    let prev = ctx.retarget(m);
-                    let ok = self.find_quest(ctx) && ctx.is_cond(15);
-                    ctx.retarget(prev);
-                    if ok && ctx.inside_radius_2d(m, killer, range) {
-                        party_quest_members.push(m);
-                    }
-                }
-                if !party_quest_members.is_empty() {
-                    let pick = ctx.roll(party_quest_members.len() as i32) as usize;
-                    let prev = ctx.retarget(party_quest_members[pick]);
-                    self.give_halisha_mark(ctx);
-                    ctx.retarget(prev);
-                }
-            } else if self.find_quest(ctx) && ctx.is_cond(15) {
-                self.give_halisha_mark(ctx);
-            }
-            return;
+        if npc_id == self.data.guardian {
+            self.on_guardian_killed(ctx);
+        } else if npc_id == self.duelist() {
+            self.on_duelist_killed(ctx);
+        } else if npc_id == self.archon() {
+            self.on_archon_killed(ctx);
+        } else {
+            self.on_four_sepulchers_archon_killed(ctx);
         }
-
-        if ARCHON_HALISHA_NORM.contains(&npc_id) {
-            if self.find_quest(ctx) && ctx.is_cond(15) {
-                // "This is just a guess....not really sure what it actually
-                // says, if anything"
-                self.auto_chat(ctx, npc, 4, killer);
-                ctx.give_items(self.item(8), 1);
-                ctx.take_items(self.item(3), -1);
-                ctx.set_cond(16, true);
-            }
-            return;
-        }
-
-        if GUARDIAN_ANGELS.contains(&npc_id) {
-            if self.find_quest(ctx) && ctx.is_cond(6) {
-                let kills = ctx.get_int("kills");
-                if kills < 9 {
-                    ctx.set_var("kills", (kills + 1).to_string());
-                } else {
-                    ctx.give_items(self.item(5), 1);
-                    ctx.set_cond(7, true);
-                }
-            }
-            return;
-        }
-
-        if ctx.has_qs() && npc_id != self.mob(2) {
-            let Some(owner) = self.find_right_state(ctx, npc) else {
-                return;
-            };
-            let cond = ctx.cond();
-            let same = killer == owner;
-            if npc_id == self.mob(0) && cond == 8 {
-                if !ctx.is_in_party() && same {
-                    self.auto_chat(ctx, npc, 12, killer);
-                    ctx.give_items(self.item(6), 1);
-                    ctx.set_cond(9, true);
-                }
-                ctx.cancel_script_timer("Mob_1 has despawned", npc, owner);
-                let prev = ctx.retarget(owner);
-                ctx.set_var("spawned", "0");
-                ctx.retarget(prev);
-                self.delete_spawn(ctx, npc);
-            } else if npc_id == self.mob(1) && cond == 15 {
-                if !ctx.is_in_party() {
-                    if same {
-                        self.auto_chat(ctx, npc, 4, killer);
-                        ctx.give_items(self.item(8), 1);
-                        ctx.take_items(self.item(3), -1);
-                        ctx.set_cond(16, true);
-                    } else {
-                        self.auto_chat(ctx, npc, 5, killer);
-                    }
-                }
-                ctx.cancel_script_timer("Archon Hellisha has despawned", npc, owner);
-                let prev = ctx.retarget(owner);
-                ctx.set_var("spawned", "0");
-                ctx.retarget(prev);
-                self.delete_spawn(ctx, npc);
-            }
-        } else if npc_id == self.mob(0) {
-            if let Some(owner) = self.find_right_state(ctx, npc) {
-                ctx.cancel_script_timer("Mob_1 has despawned", npc, owner);
-                let prev = ctx.retarget(owner);
-                ctx.set_var("spawned", "0");
-                ctx.retarget(prev);
-                self.delete_spawn(ctx, npc);
-            }
-        } else if npc_id == self.mob(1) {
-            if let Some(owner) = self.find_right_state(ctx, npc) {
-                ctx.cancel_script_timer("Archon Hellisha has despawned", npc, owner);
-                let prev = ctx.retarget(owner);
-                ctx.set_var("spawned", "0");
-                ctx.retarget(prev);
-                self.delete_spawn(ctx, npc);
-            }
-        } else if npc_id == self.mob(2)
-            && let Some(owner) = self.find_right_state(ctx, npc)
-        {
-            let prev = ctx.retarget(owner);
-            ctx.set_cond(18, true);
-            ctx.retarget(prev);
-            self.auto_chat(ctx, npc, 13, killer);
-            let prev = ctx.retarget(owner);
-            ctx.set_var("Quest0", "0");
-            ctx.retarget(prev);
-            ctx.cancel_script_timer("Mob_2 has despawned", npc, killer);
-            self.delete_spawn(ctx, npc);
-        }
-    }
-
-    /// `onSkillSee` on Archon Hellisha: someone other than its owner casting
-    /// at the owner or at the archon drives it off. The engine only reports
-    /// skills whose targets include the NPC itself (`obj == npc`); a skill
-    /// aimed at the owner alone (`obj == questPlayer`) is not seen.
-    fn on_skill_see(&self, ctx: &mut QuestCtx, _skill_id: i32) {
-        let npc = ctx.npc;
-        let Some(owner) = self.spawns().get(&npc).copied() else {
-            return;
-        };
-        if owner == ctx.player || !ctx.player_online(owner) {
-            return;
-        }
-        let Some(owner) = self.find_right_state(ctx, npc) else {
-            return;
-        };
-        let caster = ctx.player;
-        self.auto_chat(ctx, npc, 5, caster);
-        ctx.cancel_script_timer("Archon Hellisha has despawned", npc, owner);
-        let prev = ctx.retarget(owner);
-        ctx.set_var("spawned", "0");
-        ctx.retarget(prev);
-        self.delete_spawn(ctx, npc);
     }
 
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
@@ -725,7 +692,7 @@ impl QuestScript for SagaQuest {
         let n = |i: usize| self.npc(i);
         if npc_id == n(0) && ctx.is_completed() {
             htmltext = ctx.already_completed_html();
-        } else if ctx.player_class_id() == self.prev_class() {
+        } else if ctx.player_class_id() == self.data.prev_class {
             let page: Option<&str> = match ctx.cond() {
                 0 => (npc_id == n(0)).then_some("0-01.htm"),
                 1 => {
@@ -747,12 +714,10 @@ impl QuestScript for SagaQuest {
                     }
                 }
                 3 => {
-                    if npc_id == n(1) && ctx.has_quest_items(&[self.item(0)]) {
-                        if self.item(11) == 0 || ctx.has_quest_items(&[self.item(11)]) {
-                            Some("1-03.htm")
-                        } else {
-                            Some("1-02.htm")
-                        }
+                    if npc_id == n(1) {
+                        let has_all = ctx.has_quest_items(&[self.item(0)])
+                            && (self.item(11) == 0 || ctx.has_quest_items(&[self.item(11)]));
+                        Some(if has_all { "1-03.htm" } else { "1-02.htm" })
                     } else {
                         None
                     }
@@ -882,5 +847,75 @@ impl QuestScript for SagaQuest {
             }
         }
         Some(htmltext)
+    }
+}
+
+/// The monsters of the Shrine of Loyalty give one Halisha mark per kill for the
+/// whole party, whatever sagas its members are on. The sagas share this script
+/// because each of them would give a mark of its own.
+pub struct HalishaMarks {
+    sagas: Vec<Arc<SagaQuest>>,
+}
+
+impl HalishaMarks {
+    /// The saga of the in-context player's class, when he collects marks for it.
+    fn saga_collecting_marks(&self, ctx: &QuestCtx) -> Option<Arc<SagaQuest>> {
+        let class_id = ctx.player_class_id();
+        let saga = self.sagas.iter().find(|saga| saga.data.prev_class == class_id)?;
+        let can_get_mark =
+            ctx.other_quest_cond(saga.name()) == 15 && ctx.within_party_range_of_npc(ctx.player);
+        can_get_mark.then(|| saga.clone())
+    }
+}
+
+impl QuestScript for HalishaMarks {
+    fn id(&self) -> i32 {
+        -1
+    }
+
+    fn name(&self) -> &'static str {
+        "HalishaMarks"
+    }
+
+    fn html_dir(&self) -> &'static str {
+        ""
+    }
+
+    fn start_npcs(&self) -> &[i32] {
+        &[]
+    }
+
+    fn talk_npcs(&self) -> &[i32] {
+        &[]
+    }
+
+    fn kill_npcs(&self) -> &[i32] {
+        &SHRINE_OF_LOYALTY_MONSTERS
+    }
+
+    fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
+        None
+    }
+
+    fn on_kill(&self, ctx: &mut QuestCtx) {
+        let killer = ctx.player;
+        let mut collectors = Vec::new();
+        for member in ctx.party_or_self() {
+            ctx.retarget(member);
+            if let Some(saga) = self.saga_collecting_marks(ctx) {
+                collectors.push((member, saga));
+            }
+        }
+        ctx.retarget(killer);
+        if collectors.is_empty() {
+            return;
+        }
+        let picked = ctx.roll(collectors.len() as i32) as usize;
+        let (member, saga) = collectors.swap_remove(picked);
+        let dead_monster = ctx.npc;
+        if let Some(mut saga_ctx) = QuestCtx::for_player(ctx.world, member, saga.name()) {
+            saga_ctx.npc = dead_monster;
+            saga.give_halisha_mark(&mut saga_ctx);
+        }
     }
 }

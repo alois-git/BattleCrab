@@ -473,7 +473,7 @@ use crate::game_loop::quests::{QuestRegistry, QuestScript};
 /// Java's `ScriptEngineManager.executeScriptList()` + the `Quest`
 /// constructor self-registration, collapsed into one boot-time list.
 pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i32>) -> QuestRegistry {
-    let scripts: Vec<Arc<dyn QuestScript>> = vec![
+    let mut scripts: Vec<Arc<dyn QuestScript>> = vec![
         Arc::new(q00001_letters_of_love::Q00001LettersOfLove),
         Arc::new(q00002_what_women_want::Q00002WhatWomenWant),
         Arc::new(q00003_will_the_seal_be_broken::Q00003WillTheSealBeBroken),
@@ -524,59 +524,6 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(q00051_o_fulles_special_bait::Q00051OFullesSpecialBait),
         Arc::new(q00052_willies_special_bait::Q00052WilliesSpecialBait),
         Arc::new(q00053_linnaeus_special_bait::Q00053LinnaeusSpecialBait),
-        Arc::new(saga::SagaQuest::new(
-            q00070_saga_of_the_phoenix_knight::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(q00071_saga_of_evas_templar::saga())),
-        Arc::new(saga::SagaQuest::new(q00072_saga_of_the_sword_muse::saga())),
-        Arc::new(saga::SagaQuest::new(q00073_saga_of_the_duelist::saga())),
-        Arc::new(saga::SagaQuest::new(q00074_saga_of_the_dreadnought::saga())),
-        Arc::new(saga::SagaQuest::new(q00075_saga_of_the_titan::saga())),
-        Arc::new(saga::SagaQuest::new(
-            q00076_saga_of_the_grand_khavatari::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(q00077_saga_of_the_dominator::saga())),
-        Arc::new(saga::SagaQuest::new(q00078_saga_of_the_doomcryer::saga())),
-        Arc::new(saga::SagaQuest::new(q00079_saga_of_the_adventurer::saga())),
-        Arc::new(saga::SagaQuest::new(q00080_saga_of_the_wind_rider::saga())),
-        Arc::new(saga::SagaQuest::new(q00081_saga_of_the_ghost_hunter::saga())),
-        Arc::new(saga::SagaQuest::new(q00082_saga_of_the_sagittarius::saga())),
-        Arc::new(saga::SagaQuest::new(
-            q00083_saga_of_the_moonlight_sentinel::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(
-            q00084_saga_of_the_ghost_sentinel::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(q00085_saga_of_the_cardinal::saga())),
-        Arc::new(saga::SagaQuest::new(q00086_saga_of_the_hierophant::saga())),
-        Arc::new(saga::SagaQuest::new(q00087_saga_of_evas_saint::saga())),
-        Arc::new(saga::SagaQuest::new(q00088_saga_of_the_archmage::saga())),
-        Arc::new(saga::SagaQuest::new(q00089_saga_of_the_mystic_muse::saga())),
-        Arc::new(saga::SagaQuest::new(
-            q00090_saga_of_the_storm_screamer::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(q00091_saga_of_the_arcana_lord::saga())),
-        Arc::new(saga::SagaQuest::new(
-            q00092_saga_of_the_elemental_master::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(
-            q00093_saga_of_the_spectral_master::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(q00094_saga_of_the_soultaker::saga())),
-        Arc::new(saga::SagaQuest::new(q00095_saga_of_the_hell_knight::saga())),
-        Arc::new(saga::SagaQuest::new(
-            q00096_saga_of_the_spectral_dancer::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(
-            q00097_saga_of_the_shillien_templar::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(
-            q00098_saga_of_the_shillien_saint::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(
-            q00099_saga_of_the_fortune_seeker::saga(),
-        )),
-        Arc::new(saga::SagaQuest::new(q00100_saga_of_the_maestro::saga())),
         Arc::new(q00101_sword_of_solidarity::Q00101SwordOfSolidarity),
         Arc::new(q00102_sea_of_spores_fever::Q00102SeaOfSporesFever),
         Arc::new(q00103_spirit_of_craftsman::Q00103SpiritOfCraftsman),
@@ -988,5 +935,7 @@ pub fn build_registry(soul_crystal_npc_ids: Vec<i32>, berserker_kill_ids: Vec<i3
         Arc::new(andreas_van_halter::AndreasVanHalter::default()),
         Arc::new(imperial_tomb_rooms::ImperialTombRooms::default()),
     ];
+    let after_q053 = scripts.iter().position(|script| script.id() == 101).unwrap_or(0);
+    scripts.splice(after_q053..after_q053, saga::scripts());
     QuestRegistry::new(scripts)
 }

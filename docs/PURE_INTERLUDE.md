@@ -934,15 +934,37 @@ Q037, Q300, Q370, Q401, Q641, Q652. Remaining: 337 quests in 5 batches.
 
 Batch 1 (Q002–Q114, 93 quests) ported, tests in
 `quests_tests/ct0_batch1{a,b,c,d,_sagas}.rs`: the 31 sagas run on
-`scripts/saga.rs` (`AbstractSagaQuest`, per-saga pages and `_text` lines, the
-`SPAWN_LIST` kept per saga); batch helpers in `game_loop/quests/ctx_batch1.rs`.
+`scripts/saga.rs` (rules now from aCis, see "The third class sagas" below);
+batch helpers in `game_loop/quests/ctx_batch1.rs`.
 Fixed CT_0 bug: Q021's `31328-05.htm` checked cond 6 while Innocentin offers
 it at cond 7, so Q021 (and the Q022/Q023 chain behind it) could never finish;
 the port checks cond 7. Kept CT_0 quirk: Q008 returns `30144-03.htm`, which CT_0 does
-not ship. Gaps: the saga archon's `onSkillSee` only sees skills that target
-the archon itself (not ones aimed at its owner); Q024's
+not ship. Gap: Q024's
 `getAttackByList().remove(player)` has no engine counterpart
 (`TODO(attack-by-list)`).
+
+**The third class sagas** follow aCis `ThirdClassQuest`, which agrees with C4
+unless noted:
+
+- The state of a fight is on its NPCs, not in quest variables, so a logout, a
+  restart or a lost fight never blocks the player. The old variables (`spawned`,
+  `Quest0`, `Quest1`, `Tab`, `Mob_2`) are not read any more: players they had
+  locked can go on.
+- The 3rd and 6th tablet serve one player at a time. The first duel lasts up to
+  5 minutes, the last fight 1 minute. The 3rd tablet is free again when the
+  monster dies (C4); aCis waits for its corpse to disappear.
+- The first duel and the archon count for the player they were called for, by his
+  own last hit, also in a party. Others may help with the archon.
+- A monster of the Shrine of Loyalty gives one Halisha mark per kill for the whole
+  party, whatever sagas its members are on. Marks go on while an archon lives.
+- Archons 18212 to 18219 of the Four Sepulchers count for every party member at
+  that step.
+- Last fight: 16 hits drive the attacker off; neither it nor the defender can die.
+  Without a talk to a defender after the win, the next fight starts from zero
+  (aCis; C4 keeps the win).
+
+`<status undying>` now works in combat: damage leaves such an NPC 1 HP. It is set
+on the 62 NPCs of the last fights and on four that nobody can attack.
 
 Batch 2 (Q115–Q221) ported, tests in `quests_tests/ct0_batch2.rs` and, for
 the trials and testimonies Q211–Q221, `quests_tests/trials/{first_class,

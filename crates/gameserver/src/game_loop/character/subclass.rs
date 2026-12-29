@@ -674,6 +674,13 @@ pub(crate) fn set_class_id(world: &mut World, player_oid: i32, class_id: i32) ->
             ),
         );
     }
+    if crate::game_loop::helpers::class_level(world, class_id) == 3 {
+        crate::game_loop::helpers::send_sm_bare_to_player(
+            world,
+            player_oid,
+            server_packets::sm_ids::CONGRATULATIONS_YOU_VE_COMPLETED_THE_THIRD_CLASS_TRANSFER_QUEST,
+        );
+    }
     crate::game_loop::quests::notify_profession_change(world, player_oid);
     true
 }
