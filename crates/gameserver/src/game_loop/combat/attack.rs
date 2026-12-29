@@ -98,6 +98,7 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         return;
     }
 
+    crate::game_loop::skills::effects::end_fake_death_protection(world, attacker_oid);
     let time_atk = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
     // Ranged weapons run Java's `doAttack` BOW/CROSSBOW gate before the swing:
     // reload delay, ammunition, MP.
@@ -469,9 +470,9 @@ fn generate_hit(
 
 /// The polearm sweep's extra targets.
 ///
-/// `ATTACK_COUNT_MAX` is 4 from the polearm itself (3599) plus 5 or 10 from
-/// Polearm Mastery (216). As in C4 the hits stop one below it, main target
-/// included: 3, 8 or 13. The other targets must be alive, attackable without
+/// `ATTACK_COUNT_MAX` is 6 from the polearm itself (3599) plus 5 or 10 from
+/// Polearm Mastery (216), so 6, 11 or 16 targets, main target included (aCis
+/// `CreatureAttack`). The other targets must be alive, attackable without
 /// Ctrl, outside peace zones, inside the weapon's attack radius (66), and inside
 /// its angle: 120 means 60 degrees to each side of the attacker's heading.
 ///
@@ -484,8 +485,7 @@ fn sweep_targets(world: &World, attacker_oid: i32, main_target: i32, weapon_id: 
         world,
         attacker_oid,
         crate::model::stats::Stat::AttackCountMax,
-    ) as i32
-        - 1;
+    ) as i32;
     if max_targets <= 1 {
         return Vec::new();
     }

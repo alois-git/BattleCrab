@@ -463,14 +463,7 @@
 		<flyType>CHARGE</flyType>
 		<hitTime>1500</hitTime>
 		<magicLevel>85</magicLevel>
-		<power>
-			<value level="1">1000</value>
-			<value level="2">1500</value>
-			<value level="3">1750</value>
-			<value level="4">2000</value>
-			<value level="5">2500</value>
-			<value level="6">3000</value>
-		</power>
+		<power>14397</power>
 		<reuseDelay>1500</reuseDelay>
 		<conditions>
 			<condition name="OpInZoneList">

@@ -3,7 +3,7 @@
 //! live in `skills::instant` with the rest of the delegated one-liners.
 
 use super::buffs_snapshot;
-use super::handle_buff_expire;
+use super::{forget_hidden_buffs, handle_buff_expire};
 use crate::game_loop::helpers::{is_dead, stat_value};
 use crate::model::formulas::land_rate;
 use crate::model::skill::BuffSlot;
@@ -47,6 +47,7 @@ pub(crate) fn dispel_by_slot_myself(world: &mut World, target_oid: i32, dispel: 
 /// survives a cancel it would lose upstream — which is the conservative
 /// direction for a buff-stripping effect, and consistent with the fn above.
 pub(crate) fn remove_all_effects(world: &mut World, target_oid: i32) {
+    forget_hidden_buffs(world, target_oid, |_| true);
     for (skill_id, _) in removable_effects(world, target_oid) {
         handle_buff_expire(world, target_oid, skill_id);
     }

@@ -10,6 +10,7 @@ use crate::game_loop::combat::pvp::acting_player;
 use crate::game_loop::helpers::{hp_fraction, instance_of, is_dead, is_playable};
 use crate::game_loop::npc::minions::{self, MinionOf, Minions};
 use crate::game_loop::npc::ordinary::{is_ordinary_monster, leader_of_ordinary_pack};
+use crate::game_loop::npc::shots::load_shots_after_a_hit;
 use crate::game_loop::npc::{npc_template, say};
 use crate::game_loop::safe_spots;
 use crate::game_loop::space::position::region_cell_of;
@@ -56,6 +57,7 @@ pub(crate) fn on_monster_hit(world: &mut World, hit: &Hit) {
         return;
     }
     if !hit.is_deadly {
+        load_shots_after_a_hit(world, hit.victim);
         answer_own_hit(world, hit);
     }
     anger_pack(world, hit);

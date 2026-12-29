@@ -149,6 +149,13 @@ pub struct ChargedShots {
     pub blessed_spiritshot: bool,
 }
 
+/// How many of its shots a monster has loaded since it spawned.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct ShotsUsedInLife {
+    pub soulshots: i32,
+    pub spiritshots: i32,
+}
+
 /// Java `Creature.setLethalable(false)` — this NPC cannot be finished by a
 /// lethal blow (`Lethal`/`HalfKill`). Raid bosses are immune by template; this
 /// marker is for the ones a script exempts, i.e. `ai/others/NonLethalableNpcs`'

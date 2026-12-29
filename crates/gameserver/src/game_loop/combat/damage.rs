@@ -65,16 +65,11 @@ pub(crate) fn apply_attack_damage_ex(
     } else {
         0.0
     };
-    let taken = if is_dot {
-        damage
-    } else {
-        damage_left_after_transfer(world, target, attacker, damage)
-    };
     apply_physical_damage_ex(
         world,
         attacker,
         target,
-        taken,
+        damage,
         is_dot,
         skill_magic.is_some(),
         directly_to_hp,
@@ -218,7 +213,8 @@ fn apply_physical_damage_ex(
             crate::game_loop::skills::effects::break_fake_death_on_hit(world, target);
             crate::game_loop::skills::effects::try_break_stun(world, attacker, target);
         }
-        player_receive_damage_ex(world, target, attacker, damage, directly_to_hp);
+        let kept = damage_left_after_transfer(world, target, attacker, damage, is_dot);
+        player_receive_damage_ex(world, target, attacker, kept, directly_to_hp);
     }
     if !is_dot {
         roll_cast_interruption(world, attacker, target, damage);
@@ -600,35 +596,48 @@ pub(crate) fn npc_wake_on_attacked(world: &mut World, npc_oid: i32, attacker_oid
     }
 }
 
-/// Transfer Pain: a hit or a skill gives a share of its damage to the summon of
-/// the player and he takes the rest. As on C4 the distance does not matter, and
-/// a summon the share would kill takes nothing at all. Damage over time and
-/// reflected damage never come here.
+const TRANSFER_PAIN_RANGE: f64 = 900.0;
+
+/// Transfer Pain: a servitor near its owner takes a share of all the damage
+/// others do to him, down to its last hit point, and he takes the rest. A pet
+/// takes nothing (aCis `PlayerStatus.reduceHp`).
 fn damage_left_after_transfer(
     world: &mut World,
     player_oid: i32,
     attacker_oid: i32,
     damage: f64,
+    is_dot: bool,
 ) -> f64 {
     let percent = helpers::stat_add(world, player_oid, Stat::TransferDamageSummonPercent);
     if percent <= 0.0
+        || attacker_oid == player_oid
         || is_unharmed_by_hits(world, player_oid)
         || crate::game_loop::abnormal::is_hp_blocked(world, player_oid)
     {
         return damage;
     }
-    let Some(summon) = crate::game_loop::servitor::summon_of(world, player_oid) else {
+    let Some(servitor) = crate::game_loop::servitor::servitor_of(world, player_oid) else {
         return damage;
     };
-    let transferred = (damage * percent / 100.0).trunc();
-    let summon_hp = world
-        .objects
-        .get_component::<Vitals>(&summon)
-        .map_or(0.0, |v| v.cur_hp);
-    if transferred <= 0.0 || transferred >= summon_hp {
+    if !crate::geo::distance::within_3d(world, player_oid, servitor, TRANSFER_PAIN_RANGE) {
         return damage;
     }
-    npc_receive_damage(world, summon, attacker_oid, transferred, false);
+    let servitor_hp = world
+        .objects
+        .get_component::<Vitals>(&servitor)
+        .map_or(0.0, |v| v.cur_hp);
+    let transferred = (damage * percent / 100.0)
+        .trunc()
+        .min(servitor_hp.trunc() - 1.0);
+    if transferred <= 0.0 {
+        return damage;
+    }
+    let cause = if is_dot {
+        DamageCause::OverTime
+    } else {
+        DamageCause::Skill
+    };
+    npc_lose_hp(world, servitor, attacker_oid, transferred, cause);
     damage - transferred
 }
 

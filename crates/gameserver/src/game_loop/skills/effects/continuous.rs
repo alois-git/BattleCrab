@@ -10,7 +10,8 @@ use super::creature_level;
 use super::creature_name;
 use super::expire_buffs_where;
 use super::fear_can_start;
-use super::handle_buff_expire;
+use super::hidden_buffs;
+use super::ticks::end_buff;
 use super::merge_attack_traits;
 use super::merge_defence_traits;
 use super::merge_skill_rates;
@@ -18,10 +19,12 @@ use super::recompute_max_vitals;
 use super::schedule_dam_over_time;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::game_loop::{helpers, skills};
 
 use crate::model::components::skills::Buffs;
 use crate::model::components::stats::StatModifiers;
+use crate::model::Player;
 use crate::model::ShotType;
 use crate::model::formulas;
 use crate::model::skill::Skill;
@@ -232,9 +235,11 @@ pub(crate) fn apply_continuous_effects(
         .get_component::<Buffs>(&target_oid)
         .map(|b| b.displaced_by(skill.id, &skill.abnormal_type, skill.buff_slot(), max_held))
         .unwrap_or_default();
+    let hidden = hidden_buffs::hidden_by(world, target_oid, skill);
     for skill_id in displaced {
-        handle_buff_expire(world, target_oid, skill_id);
+        end_buff(world, target_oid, skill_id);
     }
+    hidden_buffs::hide(world, target_oid, &skill.abnormal_type, hidden);
 
     // `CallSkillOnActionTime.onStart`: strip whatever the bearer holds of the
     // pulsed skill's abnormal type, then block that type for as long as the
@@ -543,6 +548,22 @@ pub(crate) fn broadcast_change_wait_type(world: &mut World, object_id: i32, move
     broadcast::broadcast_including_self(world, object_id, &pkt);
 }
 
+const UNNOTICED_AFTER_FAKE_DEATH_TICKS: u64 = 3 * TICKS_PER_SECOND;
+
+pub(crate) fn has_just_stood_up(world: &World, object_id: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&object_id)
+        .is_some_and(|player| player.stood_up_from_fake_death_until_tick > world.tick)
+}
+
+/// Attacking or casting makes monsters notice the player again.
+pub(crate) fn end_fake_death_protection(world: &mut World, object_id: i32) {
+    if let Some(player) = world.objects.get_component_mut::<Player>(&object_id) {
+        player.stood_up_from_fake_death_until_tick = 0;
+    }
+}
+
 /// The percentage of fake deaths that fool the monsters (`p_avoid_agro` of the
 /// C4 skill data).
 const FAKE_DEATH_SUCCESS_PERCENT: i32 = 70;
@@ -566,9 +587,12 @@ fn landing_effect_flags(world: &World, target_oid: i32, skill: &Skill) -> u32 {
 /// and re-`Revive` the body (Java sends both, with a comment about a client
 /// quirk that needs the second one).
 ///
-/// CT_0 then lets monsters ignore the player for `PlayerFakeDeathUpProtection`
-/// seconds. The official C4 server has no such protection.
+/// Monsters then ignore the player for three seconds, unless he attacks or
+/// casts, and he cannot feign death again meanwhile (aCis `setRecentFakeDeath`).
 pub(crate) fn stop_fake_death(world: &mut World, object_id: i32) {
+    if let Some(player) = world.objects.get_component_mut::<Player>(&object_id) {
+        player.stood_up_from_fake_death_until_tick = world.tick + UNNOTICED_AFTER_FAKE_DEATH_TICKS;
+    }
     broadcast_change_wait_type(world, object_id, server_packets::wait_type::STOP_FAKEDEATH);
     let pkt = server_packets::revive(object_id);
     broadcast::broadcast_including_self(world, object_id, &pkt);

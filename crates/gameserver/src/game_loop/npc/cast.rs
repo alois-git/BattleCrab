@@ -30,13 +30,15 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::{abnormal, combat};
 use crate::geo::distance::{distance_2d, distance_2d_xy, distance_3d, position_of};
 use crate::model::components::combat::Casting;
-use crate::model::components::space::Position;
+use crate::model::components::space::{MeteorPlaces, Position};
 use crate::model::components::stats::Vitals;
 use crate::model::npc::AggroList;
 use crate::model::skill::Skill;
+use crate::model::skill::target::AffectScope;
 use crate::network::server_packets;
 use crate::world::World;
 
+use crate::game_loop::skills::affect::choose_meteor_places;
 use crate::game_loop::skills::cast::set_skill_reuse;
 use crate::game_loop::space::position;
 
@@ -765,17 +767,29 @@ fn start_ordered_cast(
 
     set_skill_reuse(world, npc_oid, skill);
 
+    let meteor_places = if skill.affect_scope == AffectScope::Balakas {
+        choose_meteor_places(world, npc_oid)
+    } else {
+        Vec::new()
+    };
+    if !meteor_places.is_empty() {
+        world
+            .objects
+            .add_components(&npc_oid, MeteorPlaces(meteor_places.clone()));
+    }
+
     if let Some(region) = position::region_cell_of(world, npc_oid) {
         broadcast::broadcast_near_region_in(
             world,
             region,
             helpers::instance_of(world, npc_oid),
-            &server_packets::magic_skill_use_raw(
+            &server_packets::magic_skill_use_on_ground(
                 (npc_oid, cx, cy, cz),
                 (target_oid, tx, ty, tz),
                 skill.id,
                 skill.level,
                 hit_ms,
+                &meteor_places,
             ),
         );
     }

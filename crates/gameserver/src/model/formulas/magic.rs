@@ -57,8 +57,8 @@ pub fn calc_magic_dam(i: &MagicDam) -> f64 {
 /// Inputs of the two resist chances of a damage spell.
 #[derive(Debug, Clone, Copy)]
 pub struct MagicResistChance {
-    /// Target level minus the skill's magic level.
-    pub level_gap: i32,
+    pub target_level: i32,
+    pub skill_magic_level: i32,
     pub target_wit_bonus: f64,
     pub caster_wit_bonus: f64,
     /// The caster wields a weapon above their grade.
@@ -69,13 +69,21 @@ impl MagicResistChance {
     /// Percent chance that the spell deals only 1 damage. With equal WIT this
     /// starts 19 levels above the skill (3 %) and reaches 80 % at 30.
     pub fn full_percent(&self) -> f64 {
-        self.percent(-130.0, 0.0)
+        let base = if self.is_high_level_target() { -30.0 } else { -130.0 };
+        self.percent(base, 0.0)
     }
 
     /// Percent chance that a spell which was not fully resisted deals half
     /// damage. With equal WIT: 5 % at a gap of 15, 40 % at 20.
     pub fn half_percent(&self, lowest_percent: f64) -> f64 {
-        self.percent(-100.0, lowest_percent)
+        let base = if self.is_high_level_target() { 0.0 } else { -100.0 };
+        self.percent(base, lowest_percent)
+    }
+
+    /// aCis has other numbers for targets from level 78 on: a level 74 spell is
+    /// half resisted by a level 85 target in 29 % of the casts.
+    fn is_high_level_target(&self) -> bool {
+        self.target_level >= 78
     }
 
     fn percent(&self, base: f64, lowest_percent: f64) -> f64 {
@@ -85,8 +93,14 @@ impl MagicResistChance {
         } else {
             0.0
         };
-        let wit_ratio = self.target_wit_bonus / self.caster_wit_bonus;
-        ((7.0 * f64::from(self.level_gap) + base + grade_penalty) * wit_ratio * wit_ratio)
+        let (percent_per_level, wit_exponent) = if self.is_high_level_target() {
+            (2.64, 0.5)
+        } else {
+            (7.0, 2.0)
+        };
+        let level_gap = f64::from(self.target_level - self.skill_magic_level);
+        let wit_ratio = (self.target_wit_bonus / self.caster_wit_bonus).powf(wit_exponent);
+        ((percent_per_level * level_gap + base + grade_penalty) * wit_ratio)
             .min(HIGHEST_PERCENT)
             .max(lowest_percent)
     }
@@ -275,7 +289,8 @@ mod tests {
     #[test]
     fn the_resist_chances_grow_7_percent_a_level() {
         let at = |level_gap| MagicResistChance {
-            level_gap,
+            target_level: level_gap + 10,
+            skill_magic_level: 10,
             target_wit_bonus: 1.0,
             caster_wit_bonus: 1.0,
             weapon_grade_penalty: false,
@@ -298,6 +313,13 @@ mod tests {
             ..at(20)
         };
         assert_eq!(twice_the_wit.full_percent(), 40.0);
+        let high_level = MagicResistChance {
+            target_level: 85,
+            skill_magic_level: 74,
+            ..at(0)
+        };
+        assert!((high_level.half_percent(1.0) - 29.04).abs() < 1e-9);
+        assert_eq!(high_level.full_percent(), 0.0);
     }
 
     #[test]

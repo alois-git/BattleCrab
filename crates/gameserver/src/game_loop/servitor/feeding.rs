@@ -6,13 +6,12 @@ use super::equip_pet_item;
 use super::notify_owner;
 use super::pet_of;
 use super::send_pet_info;
-use super::sync_pet_row;
-use super::unsummon_servitor;
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::helpers::send_to_player;
 use crate::game_loop::npc::npc_id_of;
 use crate::game_loop::skills::item_skills;
+use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::network::server_packets;
 use crate::network::server_packets::sm_ids;
@@ -115,7 +114,7 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
     // A hungry pet slows down.
     super::recalculate_pet_stats(world, pet_oid);
 
-    // CT_0 `Pet.FeedTask`: a starving pet first — 30% it walks off, otherwise
+    // CT_0 `Pet.FeedTask`: a starving pet first — 30% it leaves for good, otherwise
     // it refuses orders this tick and nothing is eaten.
     if is_uncontrollable(world, pet_oid) {
         if world.roll(100) < 30 {
@@ -125,8 +124,10 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
                 sm_ids::STARVING_GRUMPY_AND_FED_UP_YOUR_PET_HAS_LEFT,
                 &[],
             );
-            sync_pet_row(world, owner);
-            unsummon_servitor(world, owner);
+            super::death::lose_pet_for_good(world, pet_oid);
+            if let Some(region) = region_cell_of(world, pet_oid) {
+                crate::game_loop::npc::despawn_npc(world, pet_oid, region);
+            }
             return;
         }
         notify_owner(
@@ -414,7 +415,7 @@ fn pet_can_carry(template: &crate::data::item_data::template::ItemTemplate) -> b
 /// pet's (`to_pet` names the direction), keeping its enchant, augmentation and
 /// mana (CT_0 `transferItem` moves the item object). Returns the giving and
 /// the receiving side's changes, or `None` with nothing moved.
-fn move_with_pet(
+pub(super) fn move_with_pet(
     world: &mut World,
     owner: i32,
     object_id: i32,

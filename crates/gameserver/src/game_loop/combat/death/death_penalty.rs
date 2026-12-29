@@ -47,9 +47,9 @@ pub(crate) fn set_level(world: &mut World, player_oid: i32, level: i32) {
 /// a holder of an auto-resurrect, a Lucky newbie, an event player, inside a
 /// PvP or siege zone, or a GM. Otherwise the chance is `DeathPenaltyChance`
 /// × the victim's `REDUCE_DEATH_PENALTY_BY_*` for the killer's kind (raid,
-/// monster, playable — Fortune of Noblesse 1325 zeroes the raid one); a
-/// player with karma always takes it, and a playable killer only ever
-/// penalises a player with karma.
+/// monster — Fortune of Noblesse 1325 zeroes the raid one); a player with
+/// karma always takes it. A kill by a player never gives one, not even to a red
+/// player (aCis `calculateDeathPenaltyBuffLevel`).
 pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
     use crate::data::zone_data::ZoneKind;
     use crate::game_loop::space::zones::has_zone_flag;
@@ -63,18 +63,16 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
         || has_zone_flag(world, player_oid, ZoneKind::Pvp)
         || has_zone_flag(world, player_oid, ZoneKind::Siege)
         || helpers::is_gm(world, player_oid)
+        || helpers::is_playable(world, killer_oid)
     {
         return;
     }
 
-    let killer_playable = helpers::is_playable(world, killer_oid);
     let reduce = if crate::game_loop::npc::is_raid_npc(world, killer_oid) {
         Some(Stat::ReduceDeathPenaltyByRaid)
     } else if crate::game_loop::npc::npc_template(world, killer_oid).is_some_and(|t| t.is_monster())
     {
         Some(Stat::ReduceDeathPenaltyByMob)
-    } else if killer_playable {
-        Some(Stat::ReduceDeathPenaltyByPvp)
     } else {
         None
     };
@@ -92,7 +90,7 @@ pub(crate) fn calculate(world: &mut World, player_oid: i32, killer_oid: i32) {
         let roll = world.roll(100) + 1;
         f64::from(roll) <= f64::from(world.cfg.character.death_penalty_chance) * percent
     };
-    if rolls && (!killer_playable || karma > 0) {
+    if rolls {
         increase(world, player_oid);
     }
 }

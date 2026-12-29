@@ -4,7 +4,7 @@ Date: 2026-12-28, on `fbed6587e`. Found by reading code only: nothing was reprod
 nothing was fixed when this was written.
 
 **Fixed and merged on 2026-12-29** into `interlude-ct0`, all automatic tests passing, not tried in the game. The rules
-as they are now are in `../PURE_INTERLUDE.md` ("Combat review 6"); open questions are in `review_6_questions.md`.
+as they are now are in `../PURE_INTERLUDE.md` ("Combat review 6"); the later questions and their answers are in `review_6_questions.md`.
 
 **Decided by the user on 2026-12-28:** fix all the bugs of section 1, and follow the suggestions for D1 to D20, except D10, D11, D12, D15 and the MP part of D14, which follow the current aCis source (gitlab.com/Tryskell/acis). D7 (items
 dropped at death) follows C4. T22 (CP of dagger classes) stays as in CT_0. Interlude has no separate bar for songs and

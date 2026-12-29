@@ -424,46 +424,68 @@ fn a_buff_pushed_out_by_the_slot_cap_takes_its_trait_with_it() {
 // Herbs (`abnormalInstant`)
 // ---------------------------------------------------------------------------
 
-/// A herb replaces a weaker buff of its type and refreshes itself, but leaves
-/// an equal or stronger buff alone.
+const HERB: i32 = 9720;
+const WIND_WALK: i32 = 9721;
+const HERB_LEVEL: i32 = 2;
+
+/// The bearer holds Wind Walk of this abnormal level and then takes the herb,
+/// which lasts a fifth of the time.
+fn world_with_a_herb_on_wind_walk(wind_walk_level: i32) -> World {
+    let (mut world, _db, _l) = cast_test_world();
+    std::mem::forget(ingame_caster(&mut world, CID, CASTER, 0, 0));
+    let mut herb = trait_skill(HERB, 1, "SPEED_UP", TraitType::Shock);
+    herb.abnormal_level = HERB_LEVEL;
+    herb.abnormal_instant = true;
+    herb.abnormal_time = 20;
+    world.data.skill_data.insert_for_test(herb);
+    let mut wind_walk = trait_skill(WIND_WALK, wind_walk_level, "SPEED_UP", TraitType::Sleep);
+    wind_walk.abnormal_time = 100;
+    world.data.skill_data.insert_for_test(wind_walk);
+    cast(&mut world, CASTER, CASTER, WIND_WALK, wind_walk_level);
+    cast(&mut world, CASTER, CASTER, HERB, 1);
+    world
+}
+
+/// A herb hides a buff that is not stronger. When it ends, the buff comes back
+/// for the time it has left.
 #[test]
-fn a_herb_only_replaces_a_weaker_buff() {
-    const HERB: i32 = 9720;
-    const WIND_WALK: i32 = 9721;
-    const HERB_LEVEL: i32 = 2;
-    for (held_level, replaced) in [(1, true), (2, false), (3, false)] {
-        let (mut world, _db, _l) = cast_test_world();
-        let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-        let mut herb = trait_skill(HERB, 1, "SPEED_UP", TraitType::Shock);
-        herb.abnormal_level = HERB_LEVEL;
-        herb.abnormal_instant = true;
-        world.data.skill_data.insert_for_test(herb);
-        world.data.skill_data.insert_for_test(trait_skill(
-            WIND_WALK,
-            held_level,
-            "SPEED_UP",
-            TraitType::Sleep,
-        ));
-
-        cast(&mut world, CASTER, CASTER, WIND_WALK, held_level);
-        cast(&mut world, CASTER, CASTER, HERB, 1);
-        let expected = if replaced {
-            (HERB, 1)
-        } else {
-            (WIND_WALK, held_level)
-        };
-        assert_eq!(buff_levels(&world, CASTER), vec![expected]);
-
-        if replaced {
-            let expiry = |world: &World| {
-                world.objects.get_component::<Buffs>(&CASTER).unwrap().0[0].expires_at_tick
-            };
-            let first = expiry(&world);
-            advance_ticks(&mut world, 5);
-            cast(&mut world, CASTER, CASTER, HERB, 1);
-            assert_eq!(expiry(&world), first + 5, "a second herb refreshes it");
+fn a_herb_hides_a_buff_and_brings_it_back() {
+    for (held_level, is_hidden) in [(1, true), (2, true), (3, false)] {
+        let mut world = world_with_a_herb_on_wind_walk(held_level);
+        let wind_walk = vec![(WIND_WALK, held_level)];
+        if !is_hidden {
+            assert_eq!(buff_levels(&world, CASTER), wind_walk);
+            continue;
         }
+        assert_eq!(buff_levels(&world, CASTER), vec![(HERB, 1)]);
+        advance_ticks(&mut world, 100);
+        cast(&mut world, CASTER, CASTER, HERB, 1);
+        assert_eq!(buff_levels(&world, CASTER), vec![(HERB, 1)], "a second herb");
+        advance_ticks(&mut world, 205);
+        assert_eq!(buff_levels(&world, CASTER), wind_walk);
+        let expires_at_tick =
+            world.objects.get_component::<Buffs>(&CASTER).unwrap().0[0].expires_at_tick;
+        let seconds_left = (expires_at_tick - world.tick) / 10;
+        assert!((68..=71).contains(&seconds_left), "{seconds_left}");
+        advance_ticks(&mut world, 720);
+        assert!(buff_levels(&world, CASTER).is_empty());
     }
+}
+
+#[test]
+fn a_hidden_buff_does_not_survive_a_stronger_one_or_a_full_dispel() {
+    let mut world = world_with_a_herb_on_wind_walk(1);
+    let mut stronger = trait_skill(9722, 1, "SPEED_UP", TraitType::Sleep);
+    stronger.abnormal_level = 3;
+    world.data.skill_data.insert_for_test(stronger);
+    cast(&mut world, CASTER, CASTER, 9722, 1);
+    assert_eq!(buff_levels(&world, CASTER), vec![(9722, 1)]);
+    crate::game_loop::skills::effects::handle_buff_expire(&mut world, CASTER, 9722);
+    assert!(buff_levels(&world, CASTER).is_empty());
+
+    let mut world = world_with_a_herb_on_wind_walk(1);
+    crate::game_loop::skills::effects::expire_active_buffs(&mut world, CASTER);
+    assert!(buff_levels(&world, CASTER).is_empty());
 }
 
 /// `DebuffOverridesBuff`: a buff of the same type leaves an equal-level debuff

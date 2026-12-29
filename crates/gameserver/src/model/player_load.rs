@@ -407,6 +407,7 @@ impl Player {
             },
             store_type: 0,
             spawn_protect_end_tick: 0,
+            stood_up_from_fake_death_until_tick: 0,
         };
         // Filled in by `recalculate_stats` (incl. atk_range/random_dmg, which it
         // sets from the equipped weapon or the class template).

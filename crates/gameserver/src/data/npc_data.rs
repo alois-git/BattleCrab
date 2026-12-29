@@ -139,9 +139,6 @@ pub struct NpcTemplate {
     pub base_crit_rate: f64,
     /// `<attack accuracy>`, added to the accuracy that comes from level and DEX.
     pub accuracy_bonus: f64,
-    /// `<defence evasion>`, added to the evasion that comes from level and DEX.
-    /// Most raid bosses have -18.
-    pub evasion_bonus: f64,
     /// `<attack reuseDelay>`: the reload of a monster archer's bow, before
     /// attack speed.
     pub base_reuse_delay_ms: i32,
@@ -612,7 +609,6 @@ pub fn default_template(id: i32) -> NpcTemplate {
         base_rnd_dam: 0,
         base_crit_rate: 4.0,
         accuracy_bonus: 0.0,
-        evasion_bonus: 0.0,
         base_reuse_delay_ms: 0,
         hit_time_factor: None,
         base_shield_defence: 0.0,
@@ -905,7 +901,6 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
                 if let Some(t) = cur.as_mut() {
                     set_f64(&e, "physical", &mut t.base_p_def);
                     set_f64(&e, "magical", &mut t.base_m_def);
-                    set_f64(&e, "evasion", &mut t.evasion_bonus);
                     set_f64(&e, "shield", &mut t.base_shield_defence);
                     set_f64(&e, "shieldRate", &mut t.base_shield_rate_percent);
                 }

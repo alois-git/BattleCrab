@@ -179,6 +179,38 @@ fn a_mob_refuses_to_engage_a_target_it_cannot_see() {
     );
 }
 
+/// A wall hides nobody from an aggressive monster (C4 and aCis). It hides a red
+/// player from a guard.
+#[test]
+fn a_monster_notices_a_player_behind_a_wall_but_a_guard_does_not() {
+    for (npc_type, notices) in [("Monster", true), ("Guard", false)] {
+        let (mut world, _db, _l) = combat_test_world();
+        if npc_type == "Monster" {
+            aggressive_template(&mut world, 300);
+        }
+        let mut engine = crate::geo::GeoEngine::empty();
+        engine.set_region(
+            11,
+            10,
+            crate::geo::synthetic_region(crate::geo::wall_column),
+        );
+        let engine = Arc::new(engine);
+        world.geo = engine.clone();
+        let (mx, my) = cell_world(&engine, 5, 5);
+        let (px, py) = cell_world(&engine, 15, 5);
+        let _rx = ingame_player(&mut world, CID, PLAYER, px, py, 0);
+        world.objects.get_component_mut::<Player>(&PLAYER).unwrap().karma = 1000;
+        add_test_npc(&mut world, NPC_OID, MOB_ID, npc_type, 20, mx, my, 0);
+        let ai = world.objects.get_component_mut::<NpcAi>(&NPC_OID).unwrap();
+        ai.global_aggro = 0;
+
+        advance_world(&mut world, 20);
+
+        let hate = world.objects.get_component::<AggroList>(&NPC_OID).unwrap();
+        assert_eq!(hate.0.contains_key(&PLAYER), notices, "{npc_type}");
+    }
+}
+
 /// The chase leg itself is geodata-clamped: over a low fence the mob *can*
 /// see its target (it looks over the fence) but cannot walk the line, so the chase
 /// must re-route through the path worker instead of walking through the
@@ -231,14 +263,12 @@ fn a_chase_with_sight_but_no_walkable_line_asks_for_a_route() {
 }
 
 /// The reported bug, on the real Cruma Tower geodata: a mob on the ground
-/// layer of a stacked cell must neither aggro a player standing on the floor
-/// above (LOS through the slab) nor — with hate already seeded — glide
-/// vertically up to engage it.
+/// layer of a stacked cell may notice a player on the floor above, but must not
+/// attack through the slab or glide vertically up to engage it.
 #[test]
-fn a_tower_mob_neither_aggros_nor_glides_to_the_floor_above() {
+fn a_tower_mob_neither_attacks_nor_glides_to_the_floor_above() {
     let (mut world, _db, _l) = combat_test_world();
-    // Wide range so the 3D sphere covers the player and geodata LOS is the
-    // deciding gate.
+    // Wide range so the 3D sphere covers the player.
     aggressive_template(&mut world, 1000);
     let geo = Arc::new(crate::geo::GeoEngine::load(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -269,17 +299,8 @@ fn a_tower_mob_neither_aggros_nor_glides_to_the_floor_above() {
     add_test_npc(&mut world, NPC_OID, MOB_ID, "Monster", 20, x, y, ground);
     drain(&mut rx);
 
-    // Phase 1 — no hate: the scan must not see through the floor.
     advance_world(&mut world, 140);
-    assert_eq!(
-        intention(&world, NPC_OID),
-        NpcIntention::Active,
-        "no aggro through the slab"
-    );
-    assert_eq!(hate_on(&world, NPC_OID, PLAYER), 0.0);
-
-    // Phase 2 — hate seeded (the player shot it from above): still no
-    // vertical engagement.
+    assert!(hate_on(&world, NPC_OID, PLAYER) > 0.0, "noticed");
     force_attack(&mut world, NPC_OID, PLAYER);
     advance_world(&mut world, 10);
     let packets = drain(&mut rx);

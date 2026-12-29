@@ -31,6 +31,7 @@ pub(crate) mod minions;
 pub(crate) mod ordinary;
 pub(crate) mod raid_points;
 pub(crate) mod say;
+pub(crate) mod shots;
 pub(crate) mod spawn_scripts;
 pub(crate) mod support_magic;
 pub(crate) mod teleporter;
@@ -97,8 +98,9 @@ pub(crate) fn recompute_npc_stats(
 ///   `m_crit_hit`: [`base_magic_crit_per_mille`].
 /// - accuracy: `PAccuracyFinalizer` — `sqrt(DEX)·6 + level`, `+ level−76`
 ///   past 77 and `+ level−69` past 69. evasion: `PEvasionRateFinalizer`'s NPC
-///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69. Both add the
-///   template's own bonus.
+///   branch — `sqrt(DEX)·6 + level` and `(level−69)+2` past 69. The accuracy adds
+///   the template's own bonus. Its evasion (-18 on most raid bosses) is ignored,
+///   as aCis does.
 pub fn npc_combat_stats(
     t: &NpcTemplate,
     sb: &crate::data::stat_bonus::StatBonus,
@@ -114,7 +116,7 @@ pub fn npc_combat_stats(
         accuracy += (t.level - 69) as f64;
     }
     let accuracy = accuracy.round() as i32;
-    let mut evasion = (t.base_dex as f64).sqrt() * 6.0 + level + t.evasion_bonus;
+    let mut evasion = (t.base_dex as f64).sqrt() * 6.0 + level;
     if t.level > 69 {
         evasion += (t.level - 69) as f64 + 2.0;
     }

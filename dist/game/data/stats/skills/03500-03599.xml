@@ -1597,7 +1597,7 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>16</activateRate>
 		<basicProperty>WIT</basicProperty>
@@ -2281,7 +2281,7 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>7</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -2426,7 +2426,7 @@
 		<effects>
 			<effect name="StatModify">
 				<stat>atkCountMax</stat>
-				<amount>4</amount>
+				<amount>6</amount>
 				<mode>DIFF</mode>
 			</effect>
 		</effects>

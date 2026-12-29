@@ -72,6 +72,7 @@
 		<!-- Level 169 (+29 Cost): Uses your collected sacred energy to provoke an enemy to attack while temporarily decreasing their critical attack rate. Usable when equipped with a sword or blunt weapon. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1279. Effect 3. -->
 		<!-- Level 170 (+30 Cost): Uses your collected sacred energy to provoke an enemy to attack while temporarily decreasing their critical attack rate. Usable when equipped with a sword or blunt weapon. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1279. Effect 3. -->
 		<icon>icon.skill0400</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
@@ -88,7 +89,7 @@
 		</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>HIT_DOWN</abnormalType>
-		<activateRate>80</activateRate>
+		<activateRate>50</activateRate>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
 		<basicProperty>MEN</basicProperty>
@@ -109,7 +110,7 @@
 		<effectRange>90</effectRange>
 		<hitTime>1300</hitTime>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>2</lvlBonusRate> <!-- Interlude Modification -->
+		<lvlBonusRate>1</lvlBonusRate> <!-- Interlude Modification -->
 		<magicLevel>
 			<value level="1">55</value>
 			<value level="2">58</value>
@@ -315,6 +316,7 @@
 		<!-- Level 169 (+29 Cost): Uses your collected dark energy to provoke an enemy to attack while temporarily decreasing their critical attack power. Usable when equipped with a sword or blunt weapon. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1461. Effect 3. -->
 		<!-- Level 170 (+30 Cost): Uses your collected dark energy to provoke an enemy to attack while temporarily decreasing their critical attack power. Usable when equipped with a sword or blunt weapon. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 1461. Effect 3. -->
 		<icon>icon.skill0401</icon>
+		<baseCritRate>15</baseCritRate>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
@@ -331,7 +333,7 @@
 		</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>HIT_DOWN</abnormalType>
-		<activateRate>30</activateRate>
+		<activateRate>50</activateRate>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
 		<basicProperty>MEN</basicProperty>
@@ -352,7 +354,7 @@
 		<effectRange>90</effectRange>
 		<hitTime>1300</hitTime>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>2</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
 			<value level="1">55</value>
 			<value level="2">58</value>
@@ -528,7 +530,7 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>15</abnormalTime>
+		<abnormalTime>10</abnormalTime>
 		<abnormalType>ROOT_PHYSICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>60</activateRate>
@@ -549,7 +551,7 @@
 		<effectRange>300</effectRange>
 		<hitTime>2000</hitTime>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>2</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
 			<value level="1">55</value>
 			<value level="2">58</value>
@@ -577,14 +579,14 @@
 		<reuseDelay>8000</reuseDelay>
 		<trait>HOLD</trait>
 		<abnormalTime>
-			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">{14 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="104" toSubLevel="107">{16 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="108" toSubLevel="111">{19 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="112" toSubLevel="115">{22 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="116" toSubLevel="119">{25 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="120" toSubLevel="124">{28 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="125" toSubLevel="127">{32 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="128" toSubLevel="130">{34 + (subIndex * 1)}</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="104" toSubLevel="107">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="108" toSubLevel="111">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="112" toSubLevel="115">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="116" toSubLevel="119">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="120" toSubLevel="124">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="125" toSubLevel="127">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="128" toSubLevel="130">10</value>
 		</abnormalTime>
 		<magicLevel>
 			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">76</value>
@@ -693,10 +695,10 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>15</abnormalTime>
+		<abnormalTime>10</abnormalTime>
 		<abnormalType>ROOT_PHYSICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
-		<activateRate>60</activateRate>
+		<activateRate>90</activateRate>
 		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -714,7 +716,7 @@
 		<effectRange>900</effectRange>
 		<hitTime>2000</hitTime>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>2</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
 			<value level="1">55</value>
 			<value level="2">58</value>
@@ -742,14 +744,14 @@
 		<reuseDelay>8000</reuseDelay>
 		<trait>HOLD</trait>
 		<abnormalTime>
-			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">{14 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="104" toSubLevel="107">{16 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="108" toSubLevel="111">{19 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="112" toSubLevel="115">{22 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="116" toSubLevel="119">{25 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="120" toSubLevel="124">{28 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="125" toSubLevel="127">{32 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="128" toSubLevel="130">{34 + (subIndex * 1)}</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="104" toSubLevel="107">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="108" toSubLevel="111">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="112" toSubLevel="115">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="116" toSubLevel="119">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="120" toSubLevel="124">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="125" toSubLevel="127">10</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="128" toSubLevel="130">10</value>
 		</abnormalTime>
 		<magicLevel>
 			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">76</value>
@@ -774,16 +776,16 @@
 			<value fromLevel="10" toLevel="10" fromSubLevel="168" toSubLevel="170">85</value>
 		</magicLevel>
 		<activateRate>
-			<value fromLevel="10" toLevel="10" fromSubLevel="141" toSubLevel="143">{59 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="144" toSubLevel="146">{61 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="147" toSubLevel="149">{63 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="150" toSubLevel="152">{65 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="153" toSubLevel="155">{67 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="156" toSubLevel="158">{69 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="159" toSubLevel="161">{71 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="162" toSubLevel="164">{73 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="165" toSubLevel="167">{75 + (subIndex * 1)}</value>
-			<value fromLevel="10" toLevel="10" fromSubLevel="168" toSubLevel="170">{77 + (subIndex * 1)}</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="141" toSubLevel="143">61</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="144" toSubLevel="146">64</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="147" toSubLevel="149">67</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="150" toSubLevel="152">70</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="153" toSubLevel="155">73</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="156" toSubLevel="158">76</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="159" toSubLevel="161">79</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="162" toSubLevel="164">82</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="165" toSubLevel="167">85</value>
+			<value fromLevel="10" toLevel="10" fromSubLevel="168" toSubLevel="170">88</value>
 		</activateRate>
 		<effects>
 			<effect name="Root" />
@@ -860,10 +862,10 @@
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>15</abnormalTime>
+		<abnormalTime>10</abnormalTime>
 		<abnormalType>ROOT_PHYSICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
-		<activateRate>40</activateRate>
+		<activateRate>90</activateRate>
 		<affectLimit>10-10</affectLimit>
 		<affectRange>200</affectRange>
 		<basicProperty>MEN</basicProperty>
@@ -876,7 +878,7 @@
 		</effectPoint>
 		<hitTime>3000</hitTime>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>2</lvlBonusRate>
+		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>
 			<value level="1">58</value>
 			<value level="2">62</value>
@@ -894,14 +896,14 @@
 		<reuseDelay>40000</reuseDelay>
 		<trait>HOLD</trait>
 		<abnormalTime>
-			<value fromLevel="5" toLevel="5" fromSubLevel="101" toSubLevel="103">{14 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="104" toSubLevel="107">{16 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="108" toSubLevel="111">{19 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="112" toSubLevel="115">{22 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="116" toSubLevel="119">{25 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="120" toSubLevel="124">{28 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="125" toSubLevel="127">{32 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="128" toSubLevel="130">{34 + (subIndex * 1)}</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="101" toSubLevel="103">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="104" toSubLevel="107">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="108" toSubLevel="111">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="112" toSubLevel="115">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="116" toSubLevel="119">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="120" toSubLevel="124">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="125" toSubLevel="127">10</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="128" toSubLevel="130">10</value>
 		</abnormalTime>
 		<magicLevel>
 			<value fromLevel="5" toLevel="5" fromSubLevel="101" toSubLevel="103">76</value>
@@ -926,16 +928,16 @@
 			<value fromLevel="5" toLevel="5" fromSubLevel="168" toSubLevel="170">85</value>
 		</magicLevel>
 		<activateRate>
-			<value fromLevel="5" toLevel="5" fromSubLevel="141" toSubLevel="143">{39 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="144" toSubLevel="146">{41 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="147" toSubLevel="149">{43 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="150" toSubLevel="152">{45 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="153" toSubLevel="155">{47 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="156" toSubLevel="158">{49 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="159" toSubLevel="161">{51 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="162" toSubLevel="164">{53 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="165" toSubLevel="167">{55 + (subIndex * 1)}</value>
-			<value fromLevel="5" toLevel="5" fromSubLevel="168" toSubLevel="170">{57 + (subIndex * 1)}</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="141" toSubLevel="143">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="144" toSubLevel="146">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="147" toSubLevel="149">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="150" toSubLevel="152">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="153" toSubLevel="155">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="156" toSubLevel="158">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="159" toSubLevel="161">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="162" toSubLevel="164">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="165" toSubLevel="167">90</value>
+			<value fromLevel="5" toLevel="5" fromSubLevel="168" toSubLevel="170">90</value>
 		</activateRate>
 		<effects>
 			<effect name="Root" />
@@ -1033,7 +1035,7 @@
 			<value level="9">-495</value>
 			<value level="10">-532</value>
 		</effectPoint>
-		<effectRange>3000</effectRange>
+		<effectRange>300</effectRange>
 		<hitTime>2000</hitTime>
 		<itemConsumeCount> <!-- Interlude Modification -->
 			<value level="1">5</value>
@@ -2058,7 +2060,9 @@
 		<!-- Level 170 (+30 Chance): Detonates a sand bomb, temporarily reducing an enemy's Accuracy. Enchant Chance: the success rate is increased. Effect 3. -->
 		<icon>icon.skill0412</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY_ONLY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">1</value>

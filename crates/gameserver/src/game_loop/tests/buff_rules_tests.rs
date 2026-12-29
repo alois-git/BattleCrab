@@ -18,6 +18,7 @@ const SLEEP: (i32, i32) = (1069, 42);
 const GREATER_HEAL: (i32, i32) = (1217, 33);
 const CANCELLATION: (i32, i32) = (1056, 12);
 const WARRIOR_BANE: (i32, i32) = (1350, 1);
+const MASS_WARRIOR_BANE: (i32, i32) = (1344, 1);
 const GREATER_HEALING_POTION: (i32, i32) = (2037, 1);
 const ATTEMPTS: usize = 400;
 
@@ -163,19 +164,14 @@ fn cancellation_follows_the_level_gap_and_the_duration() {
     }
 }
 
+/// Warrior Bane removes 80 % and its mass version 40 %, whatever the buff.
 #[test]
-fn a_bane_follows_the_level_gap_and_the_duration() {
-    let mut world = real_world();
-    let bane = skill_by_id(&world, WARRIOR_BANE.0, WARRIOR_BANE.1).unwrap();
-    let haste = skill_by_id(&world, HASTE.0, HASTE.1).unwrap();
-    let rate = 80;
-    let expected =
-        f64::from((bane.magic_level - haste.magic_level) * 2 + rate + haste.abnormal_time / 120)
-            .clamp(40.0, 95.0);
-
-    let actual = removal_percent(&mut world, WARRIOR_BANE, HASTE);
-
-    assert_near(actual, expected, "Warrior Bane on Haste");
+fn a_bane_has_a_flat_chance() {
+    for (bane, expected) in [(WARRIOR_BANE, 80.0), (MASS_WARRIOR_BANE, 40.0)] {
+        let mut world = real_world();
+        let actual = removal_percent(&mut world, bane, HASTE);
+        assert_near(actual, expected, "Bane on Haste");
+    }
 }
 
 #[test]

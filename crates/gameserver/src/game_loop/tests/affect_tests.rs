@@ -4,7 +4,8 @@
 use super::*;
 use crate::game_loop::abnormal::has_buff;
 
-use crate::game_loop::skills::affect::targets_affected;
+use crate::game_loop::skills::affect::{choose_meteor_places, targets_affected};
+use crate::model::components::space::MeteorPlaces;
 use crate::model::skill::Skill;
 use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
 use crate::model::skill::target::{AffectObject, AffectScope, OperateType, TargetType};
@@ -1035,22 +1036,37 @@ fn static_object_scope_sweeps_doors_only() {
     assert!(targets_affected(&mut world, CASTER, CASTER, &skill).is_empty());
 }
 
-/// `BALAKAS_SCOPE` and `WYVERN_SCOPE` are empty bodies in Java, so the cast
-/// affects nobody — not even its own `SELF` target. Reading the scope as
-/// single-target landed Classic's Valakas Meteor Storm on Valakas himself.
-///
-/// On CT_0 Valakas Meteor Storm (4690) is a plain `POINT_BLANK`/`NOT_FRIEND`
-/// skill (`stats/skills/04600-04699.xml`) and no CT_0 skill uses either scope,
-/// so both halves run on synthetic skills.
+/// Ten meteors fall 350 to 850 from Valakas, more than 400 apart, and hit what
+/// stands within 300 of them but not Valakas himself.
 #[test]
-fn balakas_and_wyvern_scopes_affect_nobody() {
+fn meteor_storm_hits_around_the_places_where_the_meteors_fall() {
+    let (mut world, _db, _l) = cast_test_world();
+    let _out = ingame_caster(&mut world, CID, CASTER, 600, 0);
+    add_test_npc(&mut world, 9001, 20001, "Monster", 85, 0, 0, 0);
+    let valakas = 9001;
+    let places = choose_meteor_places(&mut world, valakas);
+    assert!(places.len() >= 5, "{places:?}");
+    for (i, &(x, y, _)) in places.iter().enumerate() {
+        let distance = f64::from(x).hypot(f64::from(y));
+        assert!((348.0..=851.0).contains(&distance), "{distance}");
+        for &(ox, oy, _) in &places[..i] {
+            assert!(f64::from(x - ox).hypot(f64::from(y - oy)) > 400.0);
+        }
+    }
+
+    let meteor_storm = aoe_skill(4690, AffectScope::Balakas, AffectObject::All, 300);
+    for (place, hits) in [((800, 0, 0), 1), ((-600, 0, 0), 0)] {
+        world.objects.add_components(&valakas, MeteorPlaces(vec![place]));
+        let affected = targets_affected(&mut world, valakas, valakas, &meteor_storm);
+        assert_eq!(affected, vec![CASTER; hits]);
+    }
+}
+
+#[test]
+fn wyvern_breath_affects_nobody() {
     let (mut world, _db, _l) = cast_test_world();
     let _out = ingame_caster(&mut world, CID, CASTER, 50, 0);
-    let (valakas, _b, _far) = spawn_cluster(&mut world);
-
-    let meteor_storm = aoe_skill(4690, AffectScope::Balakas, AffectObject::NotFriend, 300);
-    assert!(targets_affected(&mut world, valakas, valakas, &meteor_storm).is_empty());
-
+    let (monster, _b, _far) = spawn_cluster(&mut world);
     let wyvern_breath = aoe_skill(4289, AffectScope::Wyvern, AffectObject::WyvernObject, 200);
-    assert!(targets_affected(&mut world, CASTER, valakas, &wyvern_breath).is_empty());
+    assert!(targets_affected(&mut world, CASTER, monster, &wyvern_breath).is_empty());
 }

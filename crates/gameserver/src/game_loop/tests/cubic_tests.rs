@@ -296,8 +296,7 @@ fn a_cubic_waits_its_delay_and_tires_after_its_count() {
     assert_eq!(attack(&mut world, 0), 31, "still there");
 }
 
-/// Damage cubics spare a target below 33 % HP that has 1000 HP or less; those
-/// that poison or weaken want more than 80 % or 4000.
+/// A cubic spares a target that has at most 33 % and 1000 of its HP.
 #[test]
 fn a_cubic_spares_a_weak_target() {
     let acts = |cubic_id: i32, cur_hp: f64, max_hp: i32| {
@@ -308,13 +307,10 @@ fn a_cubic_spares_a_weak_target() {
         on_owner_attack(&mut world, OWNER, FOE);
         uses(&world) == 1
     };
-    assert!(acts(STORM_CUBIC, 340.0, 1_000));
-    assert!(!acts(STORM_CUBIC, 330.0, 1_000));
-    assert!(acts(STORM_CUBIC, 1_001.0, 100_000));
-    for cubic_id in [VIPER_CUBIC, POLTERGEIST_CUBIC] {
-        assert!(acts(cubic_id, 810.0, 1_000));
-        assert!(!acts(cubic_id, 800.0, 1_000));
-        assert!(acts(cubic_id, 4_001.0, 100_000));
+    for cubic_id in [STORM_CUBIC, VIPER_CUBIC, POLTERGEIST_CUBIC] {
+        assert!(acts(cubic_id, 340.0, 1_000));
+        assert!(!acts(cubic_id, 330.0, 1_000));
+        assert!(acts(cubic_id, 1_001.0, 100_000));
     }
     // The HP of the owner does not matter.
     let (mut world, _rx) = cubic_world();

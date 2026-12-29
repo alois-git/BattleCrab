@@ -94,6 +94,20 @@ impl HennaSlots {
 #[derive(Component, Debug, Clone, Default)]
 pub struct Reuses(pub HashMap<i32, crate::model::SkillReuse>);
 
+/// The buffs a herb hides until it ends. They give no bonus meanwhile, but
+/// their time runs on.
+#[derive(Component, Debug, Clone, Default)]
+pub struct HiddenBuffs(pub Vec<HiddenBuff>);
+
+#[derive(Debug, Clone)]
+pub struct HiddenBuff {
+    pub skill_id: i32,
+    pub skill_level: i32,
+    pub abnormal_type: String,
+    pub abnormal_level: i32,
+    pub expires_at_tick: u64,
+}
+
 /// Active buffs/debuffs (Java `EffectList`). Expiry is driven by the
 /// `Scheduler` (`ScheduledTask::BuffExpire`), not by anything here.
 #[derive(Component, Debug, Clone, Default)]
@@ -125,19 +139,9 @@ impl Buffs {
 
     /// Whether a buff of this skill would be refused: the buff already holding
     /// its slot has a higher abnormal level (an equal or higher one replaces).
-    ///
-    /// A herb must be strictly higher to replace another skill's buff. At an
-    /// equal level it gives the same bonus for two minutes, so replacing would
-    /// only cost the player the rest of a longer buff. CT_0 lets the herb win
-    /// the tie but hides the buff and brings it back afterwards, which is not
-    /// ported.
     pub fn refuses(&self, skill: &crate::model::skill::Skill) -> bool {
-        self.rival_of(skill).is_some_and(|held| {
-            let herb_ties = skill.abnormal_instant
-                && held.skill_id != skill.id
-                && skill.abnormal_level == held.abnormal_level;
-            skill.abnormal_level < held.abnormal_level || herb_ties
-        })
+        self.rival_of(skill)
+            .is_some_and(|held| skill.abnormal_level < held.abnormal_level)
     }
 
     /// Clear `buff`'s slot for it: drop the buff it replaces and return true,

@@ -10,7 +10,6 @@ use super::exp::settle_pet_level;
 use super::sync_pet_row;
 use crate::game_loop::character::inventory;
 use crate::game_loop::combat::pvp;
-use crate::model;
 use crate::world::World;
 /// Java `Pet.doDie` — the pet-specific half, called from the NPC death path
 /// once a dying NPC turns out to be a pet.
@@ -129,6 +128,12 @@ pub(crate) fn pet_restore_exp(world: &mut World, pet_oid: i32, restore_percent: 
 /// corpse lasts the `corpseTime` of the pet's template, 20 minutes as the death
 /// message says.
 pub(crate) fn pet_decay(world: &mut World, pet_oid: i32) {
+    lose_pet_for_good(world, pet_oid);
+}
+
+/// The pet, its collar and its saved row are gone. What it carried goes to its
+/// owner.
+pub(super) fn lose_pet_for_good(world: &mut World, pet_oid: i32) {
     let Some(owner) = super::owner_of(world, pet_oid) else {
         return;
     };
@@ -145,22 +150,17 @@ pub(crate) fn pet_decay(world: &mut World, pet_oid: i32) {
     let carried: Vec<(i32, i64)> = world
         .objects
         .get_component::<crate::model::inventory::PetInventory>(&owner)
-        .map(|pi| pi.0.items().iter().map(|i| (i.item_id, i.count)).collect())
+        .map(|pi| pi.0.items().iter().map(|i| (i.object_id, i.count)).collect())
         .unwrap_or_default();
-    if let Some(pi) = world
-        .objects
-        .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
-    {
-        pi.0 = Default::default();
-    }
-    for (item_id, count) in carried {
-        let Some(oid) = world.alloc_object_id() else {
-            break;
-        };
-        let World { data, objects, .. } = world;
-        if let Some(inv) = objects.get_component_mut::<model::inventory::Inventory>(&owner) {
-            inv.add_item(&data.item_data, oid, item_id, count);
-        }
+    let received: Vec<_> = carried
+        .into_iter()
+        .filter_map(|(object_id, count)| {
+            super::feeding::move_with_pet(world, owner, object_id, count, false)
+        })
+        .map(|(_, received)| received)
+        .collect();
+    if !received.is_empty() {
+        inventory::send_inventory_update(world, owner, received);
     }
 
     // `destroyControlItem` — the collar is consumed, and with it the pet's

@@ -154,10 +154,10 @@ Found by the same census, in handlers the parser already knew:
 
 **Death Penalty** (CT_0 `DeathPenalty`, new): `Player.doDie` →
 `death_penalty::calculate`. No penalty with an auto-resurrect, Lucky, on an
-event, in a PvP or siege zone, or for a GM. Otherwise the chance is
+event, in a PvP or siege zone, for a GM, or when a player or his servitor kills
+(aCis). Otherwise the chance is
 `DeathPenaltyChance` (Character.ini, default 20) × the victim's
-`reduceDeathPenaltyBy*` for the killer's kind; karma always takes it, and a
-playable killer only penalises a player with karma. Each level up to 15 swaps
+`reduceDeathPenaltyBy*` for the killer's kind; karma always takes it. Each level up to 15 swaps
 skill 5076's pump, sends `YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1` and an
 `EtcStatusUpdate` whose last int is now the level. The Black Judge (30981,
 `scripts/black_judge.rs`) sells levels off by expertise grade. Deviations: the
@@ -873,11 +873,9 @@ against a transcription of the CT_0 source.
   skills run. The port used to drop the row only, so those side effects
   stayed on the bearer; a recast even stacked its trait resistance twice.
 
-- **Herbs and equal buffs** (deliberate difference) — a buff herb
-  (`abnormalInstant`, 2280-2285) replaces another skill's buff only when its
-  abnormal level is strictly higher; at an equal level the buff stays. CT_0
-  lets the herb win the tie, hides the buff and brings it back when the herb
-  ends. The hiding is not ported, so a weaker buff a herb replaces is gone.
+- **Herbs** — a buff herb (`abnormalInstant`, 2280-2285) hides another skill's
+  buff of the same or a lower abnormal level. The time of the hidden buff runs
+  on, and when the herb ends the buff comes back for what is left (aCis).
 - **`DebuffOverridesBuff`** (Player.ini, True) is read: a buff cannot replace a
   debuff of the same abnormal type at an equal level (Might 3 against Curse of
   Nihil), as in CT_0 `EffectList.addActive`.
@@ -1493,8 +1491,13 @@ rules.
   leader uses its special attack once, below 20 % HP. Casters also try every 5
   seconds against a target that does not hit back.
 - **A fresh monster** picks nobody by sight for 3 to 7 seconds
-  (`SetAggressiveTime`), and later only inside its territory. Our line-of-sight
-  check stays, although C4 has none (user decision).
+  (`SetAggressiveTime`), and later only inside its territory. A wall or a floor
+  does not hide a player (C4 and aCis); only guards need to see him.
+- **Shots**: a hit taken can load a soulshot or a spiritshot (`SoulShotRate`,
+  `SpiritShotRate` %, as often as `SoulShot`, `SpiritShot` say per life), which
+  doubles the next hit or helps the next spell (aCis, with our own data).
+- **Evasion** of every monster and boss is level + DEX, without the bonus of the
+  template (aCis). The accuracy bonus stays.
 - **Guards**: 2000 hate for each hit, 1500 for a chaotic player in sight at 450
   units, boost 500. A standing guard returns to its exact place.
 - **Data**: 20118, 20217, 20367, 20751, 20939, 21036, 21408 and 21409 attack on
@@ -1526,21 +1529,24 @@ Differences from CT_0 found by comparing with the official C4 server
   Divine Inspiration stay. Monsters and summons have the same limit.
   `MaxDanceAmount` and `MaxTriggeredBuffAmount` are removed.
 - **Debuffs** land with 0 to 95 % (CT_0: 25 % at most), and a chance above 99 is
-  rolled too. A normal spiritshot doubles the magic attack under the root, a
+  rolled too. A skill above the level of the target gets a bonus (aCis; C4 has
+  none). A normal spiritshot doubles the magic attack under the root, a
   blessed one multiplies it by four. A target without a resistance counts as
   1.00, not 1.01. A reflected debuff is rolled against the creature it was cast
   at. A saved debuff comes back at login without a roll.
 - **Magic criticals** do not touch damage over time.
 - **Cancel** removes at most 5 buffs, each with `2 × level gap + rate + full
-  duration in s / 120` %, between 25 and 75 %. **Banes** use the same sum between
-  40 and 95 %. The Cancel Magic of monsters and bosses (`DispelAll`) takes a buff
+  duration in s / 120` %, between 25 and 75 %. **Banes** remove each
+  buff with the flat rate of the skill, 80 % or 40 % for the mass version (aCis).
+  The Cancel Magic of monsters and bosses (`DispelAll`) takes a buff
   with `2 × level gap + 75` %, at least 20 %, and scans again after each success.
   A buff without a magic level is never cancelled.
 - **Cancellation** (1056) has the rate 25 (aCis; CT_0 has 5, the original C4 value
   is not known).
 - **Fake Death** fools every monster or none, with one 70 % roll per use, and on a
   success the monsters that already attack forget the player. A hit after the
-  first 3 s makes him stand up. `PlayerFakeDeathUpProtection` is removed.
+  first 3 s makes him stand up. `PlayerFakeDeathUpProtection` is removed. For 3 s
+  after standing up monsters ignore the player, until he attacks or casts (aCis).
 - **Stun** breaks on a hit with 35 % when a player strikes and 14 % otherwise.
   One that lands on a raid boss stops his cast and his swing too.
 - **Fear** also moves a player who sits or keeps a shop. Fear, Curse Fear and
@@ -1556,6 +1562,9 @@ Differences from CT_0 found by comparing with the official C4 server
   C4-format skill data and aCis agree: boss self-buffs (4173 to 4176, 4211 to
   4214) 60 s, clan buffs 120 s, NPC Might, Shield and Haste 1200 s, the
   weakening debuffs 5 to 15 s by level.
+- **Data of 53 debuffs** below id 4000 — chance, time and level rate are those of
+  aCis, also for the enchanted levels: Shackle 90 % and 10 s, Arrest 10 s, Seal of
+  Despair 30 s, the Surrenders 15 s, the Block skills 120 s.
 - **Aggression** and **Aura of Hate** always work, on monsters and on players (aCis
   `PTargetMe`); the 60 % in the skill data are not read.
 - **Heals** do nothing on a dead or an invulnerable player. Bonuses raise a
@@ -1569,8 +1578,9 @@ Differences from CT_0 found by comparing with the official C4 server
 - The flag lasts 40 s after an attack on a clean player and 20 s after any other
   act, and it stays long until it ends (`PvPVsNormalTime` 40000, `PvPVsPvPTime`
   20000). It blinks for the last 6 s.
-- A red player is never flagged, and gaining karma ends the flag. Leaving an
-  arena or a siege battlefield flags, unless into a peace zone. Helping the pet or
+- A red player is never flagged, and gaining karma ends the flag. Leaving a
+  siege battlefield flags, unless into a peace zone; leaving an arena does not
+  (aCis). Helping the pet or
   servitor of a flagged or red player flags, and a servitor that helps flags its
   owner.
 - A PK costs `((PKs - 1) × 0.5 + 1) × 240` karma, counted with the new PK (240 for
@@ -1592,11 +1602,12 @@ Differences from CT_0 found by comparing with the official C4 server
 
 **Death**
 
-- **Items** — a monster kill drops each item with 1 %, but never a worn weapon. A
-  red player with `MinimumPKRequiredToDrop` PKs risks `karma × 30 / 2480 - 5` %
-  per item (1 to 30) whoever kills him, and a third of that for the worn weapon.
-  Five items at most. In an arena or a siege only a red player loses items, at a
-  quarter of the chance. The ten `Player*`/`Karma*` drop keys are removed.
+- **Items** (aCis) — a red player with `MinimumPKRequiredToDrop` (5) PKs loses
+  something in `KarmaRateDrop` (40) % of his deaths. Then each item has its own
+  chance: 50 % in the bag, 40 % for worn armour and jewels, 10 % for the worn
+  weapon, ten items at most. The amount of karma does not matter. A monster kill
+  follows the `Player*` keys, which are 0. Nothing drops in an arena or the
+  Festival of Darkness, and in a siege only a red player loses items.
 - **Lucky** (194) protects exp and items up to level 9.
 - **Village** — a red player restarts at the chaotic points outside the town, and
   with 5 PKs or more at Floran instead of a starting region.
@@ -1614,12 +1625,15 @@ Differences from CT_0 found by comparing with the official C4 server
 
 **Servitors and pets**
 
-- A servitor takes the share of exp and SP its skill names (`expMultiplier`).
+- A servitor takes the share of exp its skill names (`expMultiplier`). Its owner
+  keeps the full SP when hunting alone (aCis; C4 cuts both).
+- A **starving pet** leaves for good: its collar is destroyed and what it carried
+  goes to the owner (C4 and aCis).
 - A new attack order ends the old one.
 - A hit on a pet or a servitor puts its owner in combat, so it cannot be put away
   in a fight.
-- **Transfer Pain** works at any distance, for hits and skills only (not damage
-  over time), and not at all when the share would kill the summon.
+- **Transfer Pain** works for a servitor within 900 units, for all damage
+  including damage over time, and leaves the servitor 1 HP (aCis).
 
 ## Combat review 6: attacks, combat stats and equipment skills
 
@@ -1711,9 +1725,8 @@ current aCis source (`Formulas.java`), not CT_0.
 - **Front, side and back** stay 90 degrees wide each, as in C4 (aCis: front and
   back 120).
 - **Polearm sweep**: only with a polearm, 60 degrees to each side of the
-  attacker's heading (CT_0: 120). It hits 3 targets, 8 with Polearm Mastery 1 to
-  8 and 13 from level 9, main target included. This is C4; aCis has 6, 11 and 16,
-  and the choice is still open. Flagged players next to a monster are still swept
+  attacker's heading (CT_0: 120). It hits 6 targets, 11 with Polearm Mastery 1
+  to 8 and 16 from level 9, main target included (aCis; C4: 3, 8 and 13). Flagged players next to a monster are still swept
   (aCis: only when the main target is a player or a summon).
 
 ## Combat review 6: skills
@@ -1726,8 +1739,10 @@ where the port now differs from CT_0.
   damage buffs. The soulshot multiplies the power of every skill: ×2, or ×2.04
   for a player with dual swords or fist weapons. CT_0 has the constant 76, a
   position bonus, and doubles the power only with `<soulshotPowerBoost>`. Charge
-  skills use the same formula without random spread, times 0.8 + 0.2 for each
-  charge held before the cast (CT_0: constant 77).
+  skills use the same formula without random spread, times 1 + 0.3 for each charge
+  held before the cast after the first (C4: ×2.2 with 5; CT_0: constant 77).
+- **Criticals of fighter skills** — Triple Slash, Power Strike, Power Shot, Stun
+  Attack and 11 others have 15 % × STR bonus as in aCis (CT_0 and C4: none).
 - **Chance of a blow — aCis.** Critical rate of the weapon alone (12 for a dagger)
   × (1 + 10 × `<blowChance>` %) × DEX bonus × `blowRate` × side (1.1 from the
   side, 1.3 from behind, times the positional `critRate`) × height (1.1 on level
@@ -1758,8 +1773,8 @@ where the port now differs from CT_0.
   all for the same reason: its effect has no `<power>` and was dropped.
 - **Charges** — every skill with a `<chargeConsume>` takes it, once per cast and
   after the last target, and is refused at the request with fewer charges. Sonic
-  Storm (7), Sonic Buster (9), Force Burst (17) and Force Storm (35) have no cost
-  in the data and take all charges, as in C4; in CT_0 they are free. All charges
+  Storm (7), Sonic Buster (9), Force Burst (17) and Force Storm (35) need 2, 2, 1
+  and 1 charges and spend none, as in aCis and CT_0 (C4: all). All charges
   disappear 10 minutes after the first one; in CT_0 each new charge restarts the
   time.
 - **Fatal Counter and Death Link** — the damage is multiplied by
@@ -1773,7 +1788,8 @@ where the port now differs from CT_0.
 - **Targets of an area skill** — chosen at the launch and not again at the
   effect. The limit counts monsters only, never players and summons, and one
   fewer than its number is hit besides the main target (C4 tests `n < limit`).
-  Only the main target must be in sight: an area skill also hits behind a wall.
+  A wall protects: a victim must be in sight of the main target, or of the caster
+  for fans, squares and areas on the ground (aCis; in C4 walls do not matter).
   Fans and squares open towards the main target instead of the direction the
   caster faces, and always hit it.
 - **Party skills reach the summons** — the servitor and the pet of every member
@@ -1784,7 +1800,8 @@ where the port now differs from CT_0.
   `d` = target level − magic level of the skill, the spell deals 1 damage in
   `(7d − 130) × (WIT ratio)²` % of the cases, and otherwise half damage in
   `(7d − 100) × (WIT ratio)²` % (at least 1 %, 3 % for drains and Death Link; at
-  most 95 %). A weapon above the grade of the caster adds 160 to both. A resisted
+  most 95 %). From target level 78 on these are `(2.64d − 30)` and `2.64d`, times
+  the square root of the WIT ratio (aCis). A weapon above the grade of the caster adds 160 to both. A resisted
   spell can still be a critical. The base chance of a magic critical is 0.5 % ×
   WIT bonus, armed or not; CT_0 has 1 %.
 - **Spoil** — certain up to the magic level of the skill, then 5 % less for each
@@ -1803,8 +1820,8 @@ where the port now differs from CT_0.
   and summoned nothing. An attack cubic acts on the target of its owner, at each
   attack and at each harmful skill that is not cast all around the owner, with
   the `<cubicSkillChance>` of its skill and at most once per delay. In CT_0 it
-  tries once per delay during a fight. It wants a target above 33 % or 1000 HP;
-  Viper, Poltergeist, Aqua and Attractive Cubic want 80 % or 4000. The XML
+  tries once per delay during a fight. It wants a target above 33 % or 1000 HP
+  (aCis; C4 wants 80 % or 4000 for the cubics that weaken). The XML
   `<conditions>` of the cubics are not read. After `maxCount` uses the delay is 5
   times longer. A cubic with several skills picks one at random. Its damage is
   `91 × power / mDef`, with no critical, resist or random spread, and counts as
@@ -1814,6 +1831,14 @@ where the port now differs from CT_0.
   chances of its skill (at 90, 60 and 30 % HP). The Life Cubic for Beginners
   (4338) is the C4 cubic of level 20: 68 HP, one hour.
   Attractive Cubic is not in C4; it follows the debuff cubics.
+- **Lethal strikes** — a target more than one level above the caster lowers both
+  chances (aCis `IDeath`): ×0.41 at 5 levels, ×0.22 at 10.
+- **Ranges and areas (C4 and aCis)** — Banish Undead 300 instead of 3000.
+  Sanctuary and Holy Aura hit the undead around the caster, Sand Bomb everybody
+  within 200 of the target. Valakas Meteor Storm (4690) drops ten meteors 350 to
+  850 from him and hits within 300 of each.
+- **Bosses (aCis)** — Antharas has 3260 P. Atk. (was 4900), Frintezza's Daemon
+  Charge (5015) a power of 14397 (was 1000 to 3000).
 - **Not adopted** — C4 lets damage over time tick every 3.3 s, which the 100 ms
   tick of the port cannot hold (3.33 s here). Three Valakas skills (4683, 4684,
   4689) have a height limit in C4 and other target rules in our data.

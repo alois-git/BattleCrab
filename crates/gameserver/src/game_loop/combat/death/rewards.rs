@@ -277,9 +277,9 @@ pub(crate) fn calculate_rewards(world: &mut World, npc_oid: i32, killer_oid: i32
             // `Attackable.onKill`: the over-hit bonus rides on this attacker's
             // share, but only for whoever actually landed the killing blow.
             exp += overhit_bonus(world, npc_oid, player_oid, exp);
-            let share = crate::game_loop::servitor::exp_share_beside_servitor(world, player_oid);
-            exp *= share;
-            sp *= share;
+            // A servitor costs its lone owner exp but no SP. In a party it costs
+            // both (aCis `Monster.calculateRewards`).
+            exp *= crate::game_loop::servitor::exp_share_beside_servitor(world, player_oid);
             // `Attackable.onKill`: premium rates apply *before* the vitality /
             // skill bonus multiplier `addExpAndSp` folds in.
             if crate::game_loop::admin::premium::has_premium_status(world, player_oid) {

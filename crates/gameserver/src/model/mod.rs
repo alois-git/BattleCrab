@@ -558,6 +558,10 @@ pub struct Player {
     /// Cleared by the first deliberate action, which is Java's
     /// `Player.onActionRequest`.
     pub spawn_protect_end_tick: u64,
+
+    /// Until this tick, monsters do not notice the player, who has just stood up
+    /// from a fake death.
+    pub stood_up_from_fake_death_until_tick: u64,
 }
 
 /// Port of `enums/ShotType`, narrowed to the kinds this slice charges. The

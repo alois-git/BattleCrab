@@ -63,6 +63,32 @@ fn the_feed_tick_floors_at_zero() {
     );
 }
 
+/// A starving pet that leaves is lost for good, with its collar. Its owner gets
+/// what it carried, with its enchantment.
+#[test]
+fn a_starving_pet_leaves_for_good() {
+    const ENCHANTED_ITEM: i32 = 0x6100_0077;
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    register_food(&mut world, 100);
+    park_collar(&mut world, collar);
+    let pet_oid = summon_pet(&mut world, OWNER).unwrap();
+    world.objects.get_component_mut::<PetOf>(&pet_oid).unwrap().fed = 0;
+    let World { objects, data, .. } = &mut world;
+    let bag = objects.get_component_mut::<PetInventory>(&OWNER).unwrap();
+    bag.0.insert_instance(&data.item_data, ENCHANTED_ITEM, WOLF_FOOD, 1, 7, -1);
+
+    world.force_roll(29);
+    crate::game_loop::servitor::handle_feed_tick(&mut world, pet_oid);
+
+    assert!(crate::game_loop::servitor::pet_of(&world, OWNER).is_none());
+    assert!(world.objects.get_component::<PetOf>(&pet_oid).is_none(), "it left the world");
+    let bag = world.objects.get_component::<Inventory>(&OWNER).unwrap();
+    assert!(bag.by_object_id(collar).is_none(), "the collar is gone");
+    assert!(bag.items().iter().any(|i| i.item_id == WOLF_FOOD && i.enchant_level == 7));
+}
+
 /// A hungry pet with food in *its own* inventory eats without being told.
 /// `hungry_limit` is 55%, so the bar must be under 136 for this to fire.
 #[test]

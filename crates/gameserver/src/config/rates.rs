@@ -142,8 +142,12 @@ pub struct RatesConfig {
     /// negative vitality delta in `updateVitalityPoints` (both **1**).
     pub rate_vitality_gain: f64,
     pub rate_vitality_lost: f64,
-    /// `PVP.ini` `MinimumPKRequiredToDrop` (CT_0 dist 6) — a red player below
-    /// this many kills loses items no more easily than anybody else.
+    /// `Player*Drop*`: what a monster kill can cost a player above level 4.
+    pub monster_kill_death_drops: DeathDropRates,
+    /// `Karma*Drop*`: what any death can cost a red player with enough PKs.
+    pub red_player_death_drops: DeathDropRates,
+    /// `PVP.ini` `MinimumPKRequiredToDrop` (aCis: 5) — a red player below this
+    /// many kills loses items no more easily than anybody else.
     pub karma_pk_limit: i32,
     /// `PVP.ini` `ListOfNonDroppableItems` — item ids a dying PK never
     /// scatters, whatever the rates say. Kept **sorted**, as Java sorts it for
@@ -154,6 +158,38 @@ pub struct RatesConfig {
     /// `PVP.ini` `ListOfPetItems` — the same list for pet gear (collars,
     /// armour, food), checked separately by Java and merged nowhere.
     pub karma_nondroppable_pet_items: Vec<i32>,
+}
+
+/// The chances of losing items at a death.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeathDropRates {
+    pub max_items: usize,
+    /// Rolled once per death. When it fails, no item is rolled at all.
+    pub any_item_percent: i32,
+    pub carried_item_percent: i32,
+    pub worn_item_percent: i32,
+    pub worn_weapon_percent: i32,
+}
+
+impl DeathDropRates {
+    const NOTHING_FALLS: Self = Self {
+        max_items: 0,
+        any_item_percent: 0,
+        carried_item_percent: 0,
+        worn_item_percent: 0,
+        worn_weapon_percent: 0,
+    };
+
+    fn read(p: &PropertiesParser, key_prefix: &str, default: Self) -> Self {
+        let read_key = |key: &str, default| p.get_int(&format!("{key_prefix}{key}"), default);
+        Self {
+            max_items: read_key("DropLimit", default.max_items as i32).max(0) as usize,
+            any_item_percent: read_key("RateDrop", default.any_item_percent),
+            carried_item_percent: read_key("RateDropItem", default.carried_item_percent),
+            worn_item_percent: read_key("RateDropEquip", default.worn_item_percent),
+            worn_weapon_percent: read_key("RateDropEquipWeapon", default.worn_weapon_percent),
+        }
+    }
 }
 
 impl Default for RatesConfig {
@@ -212,7 +248,15 @@ impl Default for RatesConfig {
             rate_vitality_exp_multiplier: 2.0,
             rate_vitality_gain: 1.0,
             rate_vitality_lost: 1.0,
-            karma_pk_limit: 6,
+            monster_kill_death_drops: DeathDropRates::NOTHING_FALLS,
+            red_player_death_drops: DeathDropRates {
+                max_items: 10,
+                any_item_percent: 40,
+                carried_item_percent: 50,
+                worn_item_percent: 40,
+                worn_weapon_percent: 10,
+            },
+            karma_pk_limit: 5,
             karma_nondroppable_items: Vec::new(),
             karma_nondroppable_pet_items: Vec::new(),
         }
@@ -315,6 +359,8 @@ impl RatesConfig {
             rate_vitality_exp_multiplier: 2.0,
             rate_vitality_gain: p.get_float("RateVitalityGain", d.rate_vitality_gain as f32) as f64,
             rate_vitality_lost: p.get_float("RateVitalityLost", 0.6) as f64,
+            monster_kill_death_drops: DeathDropRates::read(&p, "Player", d.monster_kill_death_drops),
+            red_player_death_drops: DeathDropRates::read(&p, "Karma", d.red_player_death_drops),
             // Lives in PVP.ini, not Rates.ini.
             karma_pk_limit: PropertiesParser::load_rel(root, "config/PVP.ini")
                 .get_int("MinimumPKRequiredToDrop", d.karma_pk_limit),
