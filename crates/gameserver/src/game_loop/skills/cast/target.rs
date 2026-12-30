@@ -135,7 +135,7 @@ pub(crate) fn resolve_cast_target(
     };
     let (.., target_dead) = target_state(world, resolved).ok_or(sm_ids::INVALID_TARGET)?;
     // Most skills need a living target. Skills for corpses do not.
-    if target_dead && !matches!(skill.target_type, TargetType::NpcBody | TargetType::PcBody) {
+    if target_dead && !skill.target_type.is_corpse() {
         return Err(sm_ids::INVALID_TARGET);
     }
     finalize_target(world, caster_oid, resolved, skill)

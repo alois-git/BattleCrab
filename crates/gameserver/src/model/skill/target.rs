@@ -64,6 +64,11 @@ impl TargetType {
     pub fn resolves_to_nothing(self) -> bool {
         matches!(self, Self::Item | Self::Other)
     }
+
+    /// The skill is used on the dead: Sweeper, Resurrection.
+    pub fn is_corpse(self) -> bool {
+        matches!(self, Self::NpcBody | Self::PcBody)
+    }
 }
 
 /// Who is hit besides the target.

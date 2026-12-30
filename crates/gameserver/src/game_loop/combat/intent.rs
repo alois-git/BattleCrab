@@ -854,20 +854,24 @@ pub(crate) fn player_cast_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    // The attempt ends when the target is dead or gone. The HP of a door are not in
-    // `Vitals`, so this needs the check that knows doors.
-    if target_is_dead(world, target_object_id) {
-        world
-            .objects
-            .remove_component::<components::combat::Intent>(&object_id);
-        return;
-    }
-    let cast_range = world
+    let skill = world
         .objects
         .get_component::<crate::model::components::skills::SkillBook>(&object_id)
         .and_then(|book| book.0.get(&skill_id))
         .and_then(|&level| world.data.skill_data.get(skill_id, level))
-        .map(|s| s.cast_range);
+        .map(|s| (s.cast_range, s.target_type.is_corpse()));
+    // The walk ends when the target is gone, or when it dies and the skill needs a living one.
+    // Sweeper and Resurrection walk to a corpse. The HP of a door are not in `Vitals`, so
+    // this needs the check that knows doors.
+    let cast_range = skill
+        .filter(|&(_, is_for_corpses)| {
+            if is_for_corpses {
+                maybe_position(world, target_object_id).is_some()
+            } else {
+                !target_is_dead(world, target_object_id)
+            }
+        })
+        .map(|(cast_range, _)| cast_range);
     let Some(cast_range) = cast_range else {
         world
             .objects

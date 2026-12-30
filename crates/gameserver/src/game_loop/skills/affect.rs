@@ -589,7 +589,7 @@ pub(crate) fn affects_the_dead(skill: &Skill) -> bool {
 
 /// Whether the skill is made for corpses.
 fn corpse_skill(skill: &Skill) -> bool {
-    matches!(skill.target_type, TargetType::NpcBody | TargetType::PcBody)
+    skill.target_type.is_corpse()
 }
 
 /// Whether the creature is an NPC that players may attack freely.

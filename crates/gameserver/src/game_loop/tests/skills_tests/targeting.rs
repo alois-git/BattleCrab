@@ -352,6 +352,31 @@ fn cast_out_of_range_walks_into_range_then_casts() {
     );
 }
 
+/// Sweeper has a range of 20, so its user nearly always walks to the corpse first.
+#[test]
+fn a_skill_for_corpses_walks_to_a_dead_target() {
+    let (mut world, _db_rx, _link_rx) = combat_test_world();
+    let mut a_rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    let npc_oid = NPC_OID + 9;
+    let living_target_skill = world.data.skill_data.get(1177, 1).unwrap().clone();
+    world.data.skill_data.insert_for_test(Skill {
+        target_type: TargetType::NpcBody,
+        cast_range: 20,
+        ..living_target_skill
+    });
+    spawn_targeted_monster(&mut world, &mut a_rx, npc_oid, 150);
+    world
+        .objects
+        .get_component_mut::<Vitals>(&npc_oid)
+        .unwrap()
+        .dead = true;
+
+    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, false));
+    assert!(!world.objects.has_component::<Casting>(&3001));
+    advance_world(&mut world, 20);
+    assert!(world.objects.has_component::<Casting>(&3001));
+}
+
 /// A skill clicked during a cast goes to the new target, and the caster walks there first
 /// if it is too far away.
 #[test]
