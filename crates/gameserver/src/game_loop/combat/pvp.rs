@@ -136,6 +136,11 @@ pub(crate) fn check_if_pvp(world: &World, self_oid: i32, target_oid: i32) -> boo
     !is_pk(world, target_player) && flag_of(world, target_player) > 0
 }
 
+fn in_seven_signs_zone(world: &World, oid: i32) -> bool {
+    crate::game_loop::space::position::maybe_position(world, oid)
+        .is_some_and(|p| world.data.zone_data.in_seven_signs_zone(p.x, p.y, p.z))
+}
+
 /// Whether the attacker may hit this player without Ctrl. A pet or a servitor counts as its
 /// owner, and an NPC always may. Members of the same party, clan or alliance are safe from
 /// each other even when flagged, unless a duel, an arena or a siege says otherwise.
@@ -166,6 +171,9 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
     }
     if in_peace(world, target_oid) {
         return false;
+    }
+    if in_seven_signs_zone(world, attacker_oid) || in_seven_signs_zone(world, target_oid) {
+        return true;
     }
 
     let attacker_clan = clan_of_or_zero(world, attacker_oid);

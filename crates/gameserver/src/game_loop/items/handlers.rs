@@ -88,8 +88,7 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
     use_equipable_item(world, client_id, object_id, pkt.object_id);
 }
 
-/// `RequestUnEquipItem`: takes off the item in a slot. This is not refused during an attack
-/// or a cast.
+/// `RequestUnEquipItem`: takes off the item in a slot.
 pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(body_part) = cp::session::read_char_slot(body) else {
         return;
@@ -97,14 +96,36 @@ pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, bo
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    // A cursed weapon cannot be taken off. It is worn in both hands, so that slot is
-    // blocked.
-    if body_part == crate::data::item_data::SLOT_LR_HAND
+    let names_weapon_hand = matches!(
+        body_part,
+        crate::data::item_data::SLOT_R_HAND | crate::data::item_data::SLOT_LR_HAND
+    );
+    // A cursed weapon cannot be taken off.
+    if names_weapon_hand
         && world
             .objects
             .get_component::<crate::model::Player>(&object_id)
             .is_some_and(|p| p.cursed_weapon_equipped_id != 0)
     {
+        return;
+    }
+    if crate::game_loop::activities::fishing::is_fishing(world, object_id) {
+        crate::game_loop::helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2,
+        );
+        return;
+    }
+    let is_casting = world
+        .objects
+        .has_component::<crate::model::components::combat::Casting>(&object_id);
+    if is_casting
+        || crate::game_loop::helpers::is_dead(world, object_id)
+        || crate::game_loop::abnormal::is_blocked_from_actions(world, object_id)
+        || crate::game_loop::abnormal::is_control_blocked(world, object_id)
+    {
+        send_action_failed(world, client_id);
         return;
     }
     let Some(inventory) = world.objects.get_component_mut::<Inventory>(&object_id) else {

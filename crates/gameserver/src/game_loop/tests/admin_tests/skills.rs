@@ -424,7 +424,7 @@ fn admin_give_clan_skills_command_grants_targeted_clan() {
             name: "GmClan".into(),
             leader_id: 6500,
             level: 8,
-            reputation_score: 0,
+            reputation_score: 1,
             castle_id: 0,
             members: vec![ClanMember {
                 level: 80,

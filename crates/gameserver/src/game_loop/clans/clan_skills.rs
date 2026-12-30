@@ -26,7 +26,7 @@ pub(crate) fn online_members(world: &World, clan_id: i32) -> Vec<i32> {
 
 // --- Clan skills (pledge skill tree): `//give_clan_skills` + login re-apply ---
 
-/// Some clan skills require a social rank. Whether this member's rank is high enough.
+/// Clan skills only work while the clan has reputation, and some require a social rank.
 fn member_qualifies_for_clan_skill(
     world: &World,
     clan_id: i32,
@@ -34,6 +34,13 @@ fn member_qualifies_for_clan_skill(
     skill_id: i32,
     level: i32,
 ) -> bool {
+    if world
+        .clans
+        .get(&clan_id)
+        .is_none_or(|c| c.reputation_score <= 0)
+    {
+        return false;
+    }
     let Some(req) = world
         .data
         .pledge_skill_trees
@@ -232,6 +239,24 @@ pub(crate) fn remove_clan_skills_from_member(world: &mut World, member_oid: i32)
         c.0.clear();
     }
     refresh_skill_list(world, member_oid);
+}
+
+/// Turns the clan skills of all online members on or off, after the reputation of the clan
+/// has risen above 0 or fallen to 0.
+pub(super) fn switch_clan_skills(world: &mut World, clan_id: i32, active: bool) {
+    let message = if active {
+        sm_ids::CLAN_SKILLS_WILL_NOW_BE_ACTIVATED_SINCE_THE_CLAN_S_REPUTATION_SCORE_IS_0_OR_HIGHER
+    } else {
+        sm_ids::SINCE_THE_CLAN_REPUTATION_SCORE_HAS_DROPPED_TO_0_OR_LOWER_YOUR_CLAN_SKILL_S_WILL_BE_DE_ACTIVATED
+    };
+    for oid in online_members(world, clan_id) {
+        helpers::send_sm_bare_to_player(world, oid, message);
+        if !active {
+            remove_clan_skills_from_member(world, oid);
+        } else if !crate::game_loop::olympiad::in_match(world, oid) {
+            apply_clan_skills_to_member(world, clan_id, oid);
+        }
+    }
 }
 
 /// Makes another member the leader of the clan.

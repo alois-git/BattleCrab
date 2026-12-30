@@ -176,6 +176,7 @@ fn a_hero_gets_the_clan_skills_of_his_rank_and_keeps_the_rank_after_leaving() {
     let mut clan = test_clan(77, PLAYER + 1);
     clan.members = vec![clan_member_p(PLAYER), clan_member_p(PLAYER + 1)];
     clan.skills.insert(371, 1);
+    clan.reputation_score = 1;
     world.clans.insert(77, clan);
     world
         .objects

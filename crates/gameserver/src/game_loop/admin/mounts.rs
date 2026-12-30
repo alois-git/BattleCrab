@@ -406,25 +406,26 @@ pub(crate) fn start_feed(world: &mut World, target: i32, inherited: Option<i32>)
     );
 }
 
-/// Sets the food and shows the bar. A hungry mount halves the attack and casting speed of
-/// its rider.
+pub(crate) fn is_mount_hungry(world: &World, rider: i32) -> bool {
+    world
+        .objects
+        .get_component::<Player>(&rider)
+        .is_some_and(|p| p.is_mount_hungry(&world.data))
+}
+
+/// Sets the food and shows the bar. With a hungry mount the rider moves, attacks and casts
+/// at half speed.
 pub(crate) fn set_current_feed(world: &mut World, target: i32, feed: i32) {
     let Some(max) = max_feed(world, target) else {
         return;
     };
     let feed = feed.min(max);
-    let is_mount_hungry = |world: &World| {
-        world
-            .objects
-            .get_component::<Player>(&target)
-            .is_some_and(|p| p.is_mount_hungry(&world.data))
-    };
-    let was_hungry = is_mount_hungry(world);
+    let was_hungry = is_mount_hungry(world, target);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.mount_feed = feed;
     }
     send_feed_gauge(world, target, feed, max);
-    if is_mount_hungry(world) != was_hungry {
+    if is_mount_hungry(world, target) != was_hungry {
         crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, target);
         crate::game_loop::character::player_info::broadcast_user_info(world, target);
     }
@@ -510,31 +511,4 @@ fn mount_level_row(world: &World, target: i32) -> Option<&crate::data::pet_data:
         .pet_data
         .get(p.mount_npc_id)
         .and_then(|pet| pet.level_row(p.mount_level))
-}
-
-/// Always false in practice: it asks for a pet, and the pet disappears when the player
-/// mounts it. So a hungry strider is not slower and can be left at any time. For the slower
-/// attacks there is [`Player::is_mount_hungry`].
-pub(crate) fn is_hungry(world: &World, target: i32) -> bool {
-    if crate::game_loop::servitor::pet_of(world, target).is_none() {
-        return false;
-    }
-    let Some(limit) = world
-        .objects
-        .get_component::<Player>(&target)
-        .and_then(|p| world.data.pet_data.get(p.mount_npc_id))
-        .map(|t| t.hungry_limit)
-    else {
-        return false;
-    };
-    let (Some(feed), Some(max)) = (
-        world
-            .objects
-            .get_component::<Player>(&target)
-            .map(|p| p.mount_feed),
-        max_feed(world, target),
-    ) else {
-        return false;
-    };
-    (feed as f64) < (limit as f64 / 100.0) * max as f64
 }

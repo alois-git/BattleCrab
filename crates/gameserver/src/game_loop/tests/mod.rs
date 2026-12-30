@@ -2743,6 +2743,7 @@ fn test_door(
         open_time: 3,
         close_time: 2,
         random_time: 0,
+        linked_door_id: None,
     }
 }
 

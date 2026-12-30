@@ -132,6 +132,10 @@ pub(crate) fn set_door_by_id(world: &mut World, door_id: i32, open: bool) {
     }
 }
 
+fn linked_door(world: &World, door_id: i32) -> Option<i32> {
+    world.data.door_data.get(door_id)?.linked_door_id
+}
+
 pub(crate) fn open_door(world: &mut World, door_oid: i32) {
     let Some((door_id, seq)) = world.objects.get_component_mut::<Door>(&door_oid).map(|d| {
         d.auto_close_seq += 1;
@@ -144,6 +148,9 @@ pub(crate) fn open_door(world: &mut World, door_oid: i32) {
     }
     world.geo.doors.set_open(door_id, true);
     broadcast_status(world, door_oid);
+    if let Some(linked_door_id) = linked_door(world, door_id) {
+        set_door_by_id(world, linked_door_id, true);
+    }
 
     let Some((close_time, method)) = world
         .data
@@ -178,6 +185,9 @@ pub(crate) fn close_door(world: &mut World, door_oid: i32) {
     }
     world.geo.doors.set_open(door_id, false);
     broadcast_status(world, door_oid);
+    if let Some(linked_door_id) = linked_door(world, door_id) {
+        set_door_by_id(world, linked_door_id, false);
+    }
 }
 
 /// Closes the door, unless it was opened or closed again in the meantime.

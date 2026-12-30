@@ -727,7 +727,7 @@ fn dismount_checked(world: &mut World, client_id: u32, object_id: i32) {
         );
         return;
     }
-    if crate::game_loop::admin::mounts::is_hungry(world, object_id) {
+    if crate::game_loop::admin::mounts::is_mount_hungry(world, object_id) {
         helpers::send_action_failed(world, client_id);
         send_sm(
             world,

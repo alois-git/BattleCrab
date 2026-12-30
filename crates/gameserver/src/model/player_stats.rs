@@ -366,16 +366,17 @@ impl Player {
         // and `MaxRunSpeed` limits the result, except for a GM.
         //
         // A mount uses its own speed for its level. It is halved if the mount is 10 or more
-        // levels above the rider.
-        let mount_penalty = if self.mount_level - self.level >= 10 {
+        // levels above the rider, and halved again if the mount is hungry.
+        let level_factor = if self.mount_level - self.level >= 10 {
             0.5
         } else {
             1.0
         };
+        let mount_speed_factor = level_factor * hunger_factor;
         let speed_cap = if gm { f64::MAX } else { caps.max_run_speed };
         let swamp = speeds.swamp_multiplier;
         let land_speed = |stat: Stat, ride_spd: Option<f64>, class_base: f64| match ride_spd {
-            Some(r) => (r + caps.run_spd_boost).min(speed_cap) * mount_penalty,
+            Some(r) => (r + caps.run_spd_boost).min(speed_cap) * mount_speed_factor,
             None => (finalize(mods, stat, class_base * dex_bonus) * swamp + caps.run_spd_boost)
                 .min(speed_cap),
         };

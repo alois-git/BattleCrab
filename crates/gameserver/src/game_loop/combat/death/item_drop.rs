@@ -115,6 +115,11 @@ pub(crate) fn drop_player_items(world: &mut World, victim_oid: i32, killer_oid: 
     {
         return;
     }
+    let in_seven_signs_zone = crate::game_loop::space::position::maybe_position(world, victim_oid)
+        .is_some_and(|p| world.data.zone_data.in_seven_signs_zone(p.x, p.y, p.z));
+    if in_seven_signs_zone {
+        return;
+    }
     let Some(rates) = drop_rates_for(world, victim_oid, killer_oid) else {
         return;
     };

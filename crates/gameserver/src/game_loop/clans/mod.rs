@@ -89,7 +89,28 @@ pub(crate) fn name_taken(world: &World, name: &str) -> bool {
     by_name(world, name).is_some()
 }
 
-/// The owned clan hall and the war status, which the clan window also shows.
+/// The place of the clan by reputation, or 0 if it has none or is not in the first 99.
+fn reputation_rank(world: &World, clan_id: i32) -> i32 {
+    const RANKED_CLAN_COUNT: usize = 99;
+    let Some(score) = world.clans.get(&clan_id).map(|c| c.reputation_score) else {
+        return 0;
+    };
+    if score <= 0 {
+        return 0;
+    }
+    let better_clan_count = world
+        .clans
+        .values()
+        .filter(|c| (-c.reputation_score, c.id) < (-score, clan_id))
+        .count();
+    if better_clan_count < RANKED_CLAN_COUNT {
+        better_clan_count as i32 + 1
+    } else {
+        0
+    }
+}
+
+/// The owned clan hall, the rank and the war status, which the clan window also shows.
 pub(crate) fn clan_extras(world: &World, clan_id: i32) -> server_packets::ClanExtras {
     server_packets::ClanExtras {
         hideout_id: world
@@ -97,6 +118,7 @@ pub(crate) fn clan_extras(world: &World, clan_id: i32) -> server_packets::ClanEx
             .values()
             .find(|h| h.owner_id == clan_id)
             .map_or(0, |h| h.id),
+        rank: reputation_rank(world, clan_id),
         at_war: clan_has_declared_war(world, clan_id),
     }
 }
@@ -375,13 +397,20 @@ pub(crate) fn set_clan_level(world: &mut World, clan_id: i32, level: i32) {
 /// Adds points to the clan's reputation, or takes them away if negative. Returns the new
 /// value.
 ///
-/// A clan with negative reputation keeps its clan skills.
+/// The clan skills only work while the reputation is above 0. The members lose them when it
+/// falls to 0 and get them back when it rises again.
 pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) -> Option<i32> {
-    let new_score = world.clans.get_mut(&clan_id)?.add_reputation_score(points);
+    let clan = world.clans.get_mut(&clan_id)?;
+    let had_reputation = clan.reputation_score > 0;
+    let new_score = clan.add_reputation_score(points);
     let _ = world.db.send(DbCommand::UpdateClanReputation {
         clan_id,
         reputation: new_score,
     });
+    let has_reputation = new_score > 0;
+    if has_reputation != had_reputation {
+        clan_skills::switch_clan_skills(world, clan_id, has_reputation);
+    }
     let info = pledge_show_info_update_of(world, clan_id).expect("checked above");
     broadcast_to_clan(world, clan_id, &info);
     Some(new_score)
@@ -389,8 +418,6 @@ pub(crate) fn add_clan_reputation(world: &mut World, clan_id: i32, points: i32) 
 
 /// Destroys a clan. Its members lose the clan and its skills, its wars end and its hall and
 /// sieges are given up.
-///
-/// The academy level and the links between sponsors and apprentices are not cleared.
 pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
     let (leader_id, member_ids) = {
         let Some(clan) = world.clans.get(&clan_id) else {
@@ -421,6 +448,9 @@ pub(crate) fn destroy_clan(world: &mut World, clan_id: i32) {
                 p.clan_leader = false;
                 p.set_clan_rank(0);
                 p.ally_id = 0;
+                p.lvl_joined_academy = 0;
+                p.apprentice = 0;
+                p.sponsor = 0;
                 if *oid == leader_id {
                     p.clan_create_expiry_time = leader_expiry;
                 }

@@ -79,6 +79,9 @@ pub enum ZoneKind {
     /// The mother trees, such as the one in the Elven Village. HP and MP recover faster
     /// here.
     MotherTree,
+    /// A festival hall, the Dimensional Rift or the Four Sepulchers: a player who dies here
+    /// drops no items, nobody can be summoned, and everyone outside the own party is an enemy.
+    SevenSigns,
     /// Nobody can open a private store, a manufacture store or a buff shop here.
     NoStore,
     /// Summon Friend and similar skills do not work into or out of this area.
@@ -112,6 +115,7 @@ impl ZoneKind {
             // These zones are looked up when needed and have no bit. All eight bits of the
             // mask are taken.
             ZoneKind::MotherTree
+            | ZoneKind::SevenSigns
             | ZoneKind::NoStore
             | ZoneKind::NoSummonFriend
             | ZoneKind::Landing => 0,
@@ -299,15 +303,18 @@ impl ZoneData {
             // Where items cannot be dropped, such as on some bridges. `no_bookmark.xml` is
             // not loaded, because Interlude has no bookmarks.
             ("no_drop_item.xml", ZoneKind::Condition),
-            // The mother trees and three kinds of zones with a file of their own. `ssq.xml`
-            // is not loaded, so the ten mother trees of the Seven Signs event do nothing.
+            // The catacombs and necropolises: their mother trees, peace zones and zones
+            // where nobody can restart.
+            ("ssq.xml", ZoneKind::MotherTree),
+            ("seven_signs_area.xml", ZoneKind::SevenSigns),
+            // The areas where new characters arrive.
+            ("start_peace.xml", ZoneKind::Peace),
             ("elven_mother_tree.xml", ZoneKind::MotherTree),
             ("custom_no_store.xml", ZoneKind::NoStore),
             ("no_summon_friend.xml", ZoneKind::NoSummonFriend),
             // The 22 Olympiad stadiums.
             ("olympiad_stadium.xml", ZoneKind::OlympiadStadium),
             // The battlefields and headquarters of the clan halls won in a siege.
-            // `no_pvp.xml` is not loaded, because the server does not know its zones.
             ("clan_hall_siege.xml", ZoneKind::Siege),
             ("clan_hall_hq.xml", ZoneKind::Hq),
             // The restart territories of the flag-war halls.
@@ -568,9 +575,14 @@ impl ZoneData {
         self.zones_at(x, y, z).any(|zn| {
             matches!(
                 zn.kind,
-                ZoneKind::NoSummonFriend | ZoneKind::OlympiadStadium
+                ZoneKind::NoSummonFriend | ZoneKind::OlympiadStadium | ZoneKind::SevenSigns
             )
         })
+    }
+
+    pub fn in_seven_signs_zone(&self, x: i32, y: i32, z: i32) -> bool {
+        self.zones_at(x, y, z)
+            .any(|zn| zn.kind == ZoneKind::SevenSigns)
     }
 
     /// Whether a player on a wyvern can end the transformation here.
@@ -629,6 +641,7 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         "HqZone" => ZoneKind::Hq,
         "ConditionZone" => ZoneKind::Condition,
         "MotherTreeZone" => ZoneKind::MotherTree,
+        "SevenSignsZone" => ZoneKind::SevenSigns,
         "NoStoreZone" => ZoneKind::NoStore,
         "NoSummonFriendZone" => ZoneKind::NoSummonFriend,
         "LandingZone" => ZoneKind::Landing,
@@ -895,10 +908,11 @@ mod tests {
     fn loads_real_dist_files() {
         let data = ZoneData::load_from(crate::data::DIST_GAME);
         // All zones in the loaded files, without those of unknown kinds.
-        assert_eq!(data.zones.len(), 1250);
+        assert_eq!(data.zones.len(), 1353);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::HallTeleport), 12);
-        assert_eq!(count(ZoneKind::MotherTree), 6);
+        assert_eq!(count(ZoneKind::MotherTree), 16);
+        assert_eq!(count(ZoneKind::SevenSigns), 41);
         assert_eq!(count(ZoneKind::NoStore), 28);
         assert_eq!(count(ZoneKind::NoSummonFriend), 28);
         assert_eq!(count(ZoneKind::Landing), 0, "ships no landing.xml");
@@ -970,10 +984,10 @@ mod tests {
                 .iter()
                 .any(|z| z.id == 12012 && z.kind == ZoneKind::Script)
         );
-        assert_eq!(count(ZoneKind::Peace), 102);
+        assert_eq!(count(ZoneKind::Peace), 124);
         assert_eq!(count(ZoneKind::Water), 440);
         assert_eq!(count(ZoneKind::Fishing), 43, "fishing.xml");
-        assert_eq!(count(ZoneKind::NoRestart), 39);
+        assert_eq!(count(ZoneKind::NoRestart), 69);
         assert_eq!(count(ZoneKind::Pvp), 8);
         assert_eq!(count(ZoneKind::OlympiadStadium), 22);
         assert_eq!(count(ZoneKind::Siege), 15);
@@ -1098,6 +1112,7 @@ mod effect_zone_tests {
                         | ZoneKind::NoRestart
                         | ZoneKind::NoLanding
                         | ZoneKind::MotherTree
+                        | ZoneKind::SevenSigns
                         | ZoneKind::NoStore
                         | ZoneKind::NoSummonFriend
                         | ZoneKind::Landing

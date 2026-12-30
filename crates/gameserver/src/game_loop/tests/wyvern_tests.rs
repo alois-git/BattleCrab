@@ -889,3 +889,42 @@ fn dusk_grounds_the_castle_wyverns() {
         "a wyvern outside the validation"
     );
 }
+
+#[test]
+fn a_hungry_mount_is_slow_and_the_mount_button_keeps_it() {
+    let (mut world, _tx, _db, _l) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .level = 55;
+    register_strider_with_feed(&mut world, 100, 10, 20);
+    assert!(crate::game_loop::admin::mounts::mount_player(
+        &mut world, 3001, 12526, 1
+    ));
+    let run_speed = |w: &World| {
+        w.objects
+            .get_component::<model::components::stats::Speeds>(&3001)
+            .unwrap()
+            .run_spd
+    };
+    let fed_speed = run_speed(&world);
+
+    crate::game_loop::admin::mounts::set_current_feed(&mut world, 3001, 50);
+    assert_eq!(run_speed(&world) as i32, fed_speed as i32 / 2);
+
+    drain(&mut rx);
+    crate::game_loop::client::user_commands::handle_bypass_user_cmd(
+        &mut world,
+        1,
+        &61i32.to_le_bytes(),
+    );
+    assert!(
+        world
+            .objects
+            .get_component::<Player>(&3001)
+            .unwrap()
+            .is_mounted()
+    );
+}

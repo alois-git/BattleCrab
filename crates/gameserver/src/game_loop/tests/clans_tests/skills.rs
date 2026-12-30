@@ -52,7 +52,7 @@ fn give_clan_skills_grants_gates_and_persists() {
             name: "SkillClan".into(),
             leader_id: 3001,
             level: 8,
-            reputation_score: 0,
+            reputation_score: 1,
             castle_id: 0,
             members: vec![clan_member_p(3001), clan_member_p(3002)],
             skills: Default::default(),
@@ -191,7 +191,7 @@ fn give_clan_skills_gives_them_to_online_members() {
             name: "ResClan".into(),
             leader_id: 3001,
             level: 8,
-            reputation_score: 0,
+            reputation_score: 1,
             castle_id: 0,
             members: vec![clan_member_p(3001)],
             skills,
@@ -422,7 +422,7 @@ fn clan_skills_move_max_hp_mp_cp() {
             name: "VitalClan".into(),
             leader_id: 3001,
             level: 8,
-            reputation_score: 0,
+            reputation_score: 1,
             castle_id: 0,
             members: vec![clan_member_p(3001)],
             skills: Default::default(),
@@ -592,7 +592,7 @@ fn clan_skills_reapply_on_member_login() {
             name: "SkillClan".into(),
             leader_id: 3001,
             level: 8,
-            reputation_score: 0,
+            reputation_score: 1,
             castle_id: 0,
             members: vec![clan_member_p(3001)],
             skills,
@@ -816,5 +816,37 @@ fn a_pledge_skill_is_learned_only_near_the_trainer() {
         world.clans[&5000].skills.get(&370),
         Some(&1),
         "learned in reach"
+    );
+}
+
+/// The clan skills stop working when the reputation falls to 0 and come back with it.
+#[test]
+fn clan_skills_need_reputation() {
+    let (mut world, ..) = test_world();
+    world
+        .data
+        .skill_data
+        .insert_for_test(passive_clan_test_skill(370));
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001]);
+    let clan = world.clans.get_mut(&5000).unwrap();
+    clan.level = 5;
+    clan.skills.insert(370, 1);
+
+    clans::on_enter_world(&mut world, 1, 3001);
+    assert!(!has_clan_skill(&world, 3001, 370), "no reputation yet");
+
+    clans::add_clan_reputation(&mut world, 5000, 10);
+    assert!(has_clan_skill(&world, 3001, 370));
+    assert_eq!(clans::clan_extras(&world, 5000).rank, 1);
+
+    drain(&mut rx);
+    clans::add_clan_reputation(&mut world, 5000, -10);
+    assert!(!has_clan_skill(&world, 3001, 370));
+    assert_eq!(clans::clan_extras(&world, 5000).rank, 0);
+    assert!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE).contains(
+            &server_packets::sm_ids::SINCE_THE_CLAN_REPUTATION_SCORE_HAS_DROPPED_TO_0_OR_LOWER_YOUR_CLAN_SKILL_S_WILL_BE_DE_ACTIVATED
+        )
     );
 }

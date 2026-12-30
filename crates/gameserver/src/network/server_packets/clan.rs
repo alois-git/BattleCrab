@@ -6,12 +6,13 @@ use commons::network::PacketWriter;
 use super::opcodes;
 use crate::model::clan::{Clan, ClanMember, SUBUNIT_ACADEMY};
 
-/// What the clan window shows besides the [`Clan`] itself: the clan hall, and whether this
-/// clan has declared war on another one. The clan's rank is always sent as 0, because the
-/// server does not calculate it.
+/// What the clan window shows besides the [`Clan`] itself: the clan hall, its place among
+/// all clans by reputation (0 if it is not in the first 99), and whether this clan has
+/// declared war on another one.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ClanExtras {
     pub hideout_id: i32,
+    pub rank: i32,
     pub at_war: bool,
 }
 
@@ -22,7 +23,7 @@ fn write_clan_status(w: &mut PacketWriter, clan: &Clan, extras: ClanExtras) {
     w.write_i32(clan.level);
     w.write_i32(clan.castle_id);
     w.write_i32(extras.hideout_id);
-    w.write_i32(0); // rank
+    w.write_i32(extras.rank);
     w.write_i32(clan.reputation_score);
     w.write_i32(0);
     w.write_i32(0);

@@ -526,6 +526,9 @@ pub(super) async fn destroy_clan(
         entity::characters::Entity::update_many()
             .col_expr(entity::characters::Column::Clanid, 0.into())
             .col_expr(entity::characters::Column::ClanPrivs, 0.into())
+            .col_expr(entity::characters::Column::LvlJoinedAcademy, 0.into())
+            .col_expr(entity::characters::Column::Apprentice, 0.into())
+            .col_expr(entity::characters::Column::Sponsor, 0.into())
             .filter(entity::characters::Column::Clanid.eq(clan_id))
             .exec(db)
             .await,

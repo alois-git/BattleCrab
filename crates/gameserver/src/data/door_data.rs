@@ -55,6 +55,8 @@ pub struct DoorTemplate {
     pub open_time: i32,
     pub close_time: i32,
     pub random_time: i32,
+    /// A second door that opens and closes together with this one.
+    pub linked_door_id: Option<i32>,
 }
 
 impl DoorTemplate {
@@ -190,6 +192,7 @@ fn build_door(attrs: &HashMap<String, String>, xs: &[i32], ys: &[i32]) -> Option
         open_time: get_i32("openTime").unwrap_or(0),
         close_time: get_i32("closeTime").unwrap_or(-1),
         random_time: get_i32("randomTime").unwrap_or(-1),
+        linked_door_id: get_i32("childId"),
     })
 }
 

@@ -3949,7 +3949,6 @@
 		<stats basePDef="476" baseMDef="383" baseHpMax="150000" />
 		<status showHp="false" />
 		<openStatus default="close" />
-		<event masterClose="act_close" masterOpen="act_open" />
 	</door>
 	<door id="23180003" name="Aden_tower_of_hubris_s.toh_gate05" childId="23180004">
 		<nodes nodeZ="3937">
@@ -3974,7 +3973,6 @@
 		<stats basePDef="476" baseMDef="383" baseHpMax="150000" />
 		<status showHp="false" />
 		<openStatus default="close" />
-		<event masterClose="act_close" masterOpen="act_open" />
 	</door>
 	<door id="23180005" name="Aden_tower_of_hubris_s.toh_gate05">
 		<nodes nodeZ="6968">
@@ -3987,7 +3985,6 @@
 		<stats basePDef="476" baseMDef="383" baseHpMax="150000" />
 		<status showHp="false" />
 		<openStatus default="close" />
-		<event masterClose="act_close" masterOpen="act_open" />
 	</door>
 	<door id="23180006" name="Aden_tower_of_hubris_s.toh_gate05" childId="23180005">
 		<nodes nodeZ="6968">

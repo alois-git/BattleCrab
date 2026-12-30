@@ -65,8 +65,8 @@ fn a_mother_tree_adds_its_flat_regen_bonus() {
     );
 }
 
-/// The real files, so a parse slip in the `<stat>` names is caught: six mother
-/// trees ship (five Elven Village + the Devil's Isle pool), each 2 HP / 1 MP.
+/// The real files, so a parse slip in the `<stat>` names is caught: the
+/// five trees of the Elven Village and the one on Devil's Isle give 2 HP / 1 MP.
 #[test]
 fn the_real_mother_trees_carry_their_bonuses() {
     let data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
@@ -75,8 +75,15 @@ fn the_real_mother_trees_carry_their_bonuses() {
         .iter()
         .filter(|z| z.kind == ZoneKind::MotherTree)
         .collect();
-    assert_eq!(trees.len(), 6, "5 Elven Village + 1 Devil's Isle");
-    for z in &trees {
+    assert_eq!(
+        trees.len(),
+        16,
+        "5 Elven Village + 1 Devil's Isle + 10 festival"
+    );
+    for z in trees
+        .iter()
+        .filter(|z| !z.name.starts_with("ssq_main_event"))
+    {
         let p = z.mother_tree.expect("params parsed");
         assert_eq!((p.hp_regen_bonus, p.mp_regen_bonus), (2, 1), "{}", z.name);
         assert!(p.enter_msg_id != 0, "{} has an enter message", z.name);

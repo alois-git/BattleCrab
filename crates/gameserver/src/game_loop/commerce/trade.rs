@@ -81,6 +81,21 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
+    if !world.cfg.character.alt_karma_player_can_trade
+        && [from, target].into_iter().any(|oid| {
+            world
+                .objects
+                .get_component::<crate::model::Player>(&oid)
+                .is_some_and(|p| p.karma > 0)
+        })
+    {
+        crate::game_loop::helpers::send_message_to_player(
+            world,
+            from,
+            "You cannot trade in a chaotic state.",
+        );
+        return;
+    }
     // The other player refuses all trades (`//tradeoff`).
     if world
         .objects
