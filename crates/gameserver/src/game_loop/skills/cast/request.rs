@@ -487,7 +487,7 @@ fn allowed_target(
     // Some conditions of the skill depend on the target, so they are checked after it is
     // known.
     if let Err(refusal) = conditions::check_cast(world, object_id, skill, target_oid) {
-        conditions::send_refusal(world, client_id, object_id, skill, target_oid, &refusal);
+        conditions::send_refusal(world, client_id, skill, &refusal);
         return None;
     }
     if !is_pvp_allowed(world, attempt, target_oid) {

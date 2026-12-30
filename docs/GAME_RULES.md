@@ -251,6 +251,12 @@ Each point says where this server differs from CT_0.
   position bonus, and doubles the power only with `<soulshotPowerBoost>`. Charge
   skills use the same formula without random spread, times 1 + 0.3 for each charge
   held before the cast after the first (C4: ×2.2 with 5; CT_0: constant 77).
+- **Battle Force and Spell Force — aCis.** They are channeled into another member of the
+  party: the first tick after 3 seconds, then one every 2. The number of channelers is the
+  level of the force. The Symbols, Volcano, Day of Doom and the skills like them use the
+  force up. The Symbols need level 2 as their client text says (aCis: 3).
+- **A refused skill** always tells the player that it cannot be used (aCis). CT_0 says
+  nothing when a harmful skill targets its own caster, as every skill cast on the ground does.
 - **Criticals of fighter skills** — Triple Slash, Power Strike, Power Shot, Stun
   Attack and 11 others have 15 % × STR bonus as in aCis (CT_0 and C4: none).
 - **Chance of a blow — aCis.** Critical rate of the weapon alone (12 for a dagger)

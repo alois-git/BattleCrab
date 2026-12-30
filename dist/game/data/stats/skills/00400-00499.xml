@@ -3008,6 +3008,8 @@
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>400</castRange>
 		<channelingSkillId>5104</channelingSkillId>
+		<channelingStart>3</channelingStart>
+		<channelingTickInterval>2</channelingTickInterval>
 		<effectPoint>1</effectPoint>
 		<effectRange>600</effectRange>
 		<hitTime>15000</hitTime>
@@ -3015,6 +3017,11 @@
 		<magicLevel>77</magicLevel>
 		<mpPerChanneling>15</mpPerChanneling>
 		<reuseDelay>30000</reuseDelay>
+		<conditions>
+			<condition name="TargetMyParty">
+				<includeMe>false</includeMe>
+			</condition>
+		</conditions>
 	</skill>
 	<skill id="427" toLevel="1" name="Spell Force">
 		<!-- Transfers your magical powers to a party member. The effect can be cancelled if you incur damage. -->
@@ -3024,6 +3031,8 @@
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>400</castRange>
 		<channelingSkillId>5105</channelingSkillId>
+		<channelingStart>3</channelingStart>
+		<channelingTickInterval>2</channelingTickInterval>
 		<effectPoint>1</effectPoint>
 		<effectRange>600</effectRange>
 		<hitTime>15000</hitTime>
@@ -3031,6 +3040,11 @@
 		<magicLevel>77</magicLevel>
 		<mpPerChanneling>15</mpPerChanneling>
 		<reuseDelay>30000</reuseDelay>
+		<conditions>
+			<condition name="TargetMyParty">
+				<includeMe>false</includeMe>
+			</condition>
+		</conditions>
 	</skill>
 	<skill id="428" toLevel="1" name="Inner Rhythm">
 		<!-- MP consumption for singing and dancing is decreased. -->
@@ -4076,6 +4090,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="455" toLevel="1" name="Symbol of Noise">
 		<!-- Generates a symbol that cancels the singing or dancing abilities of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
@@ -4105,6 +4124,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="456" toLevel="1" name="Symbol of Resistance">
 		<!-- Generates a symbol that maximizes resistance to abnormal states of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
@@ -4133,6 +4157,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="457" toLevel="1" name="Symbol of Honor">
 		<!-- Generates a symbol that maximizes the HP/CP recovery rate of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
@@ -4161,6 +4190,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="458" toLevel="1" name="Symbol of Energy">
 		<!-- Generates a symbol that increases P. Atk. and force for those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
@@ -4189,6 +4223,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="459" toLevel="1" name="Symbol of the Sniper">
 		<!-- Generates a symbol that maximizes the archery skill of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
@@ -4217,6 +4256,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="460" toLevel="1" name="Symbol of the Assassin">
 		<!-- Generates a symbol that maximizes your dodging ability and increases the chance of inflicting a deadly attack for those near to you. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
@@ -4245,6 +4289,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>PHYSICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="461" toLevel="2" name="Break Duress">
 		<!-- Level 1: Use your spirit to escape from an immobile state. Level 2 Focused Force charge required. -->

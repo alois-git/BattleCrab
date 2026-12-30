@@ -22,9 +22,9 @@ use crate::world::World;
 /// One tick of a channeled skill: takes the MP, finds the creatures that are in the area
 /// now, and affects those in range and in sight. The skill ends when the MP run out.
 ///
-/// A skill with a `channeling_skill_id` puts that skill on the targets instead, see
-/// [`apply_channeled_skill`]. Battle Stance (426) gives Battle Force (5104) and Spell
-/// Stance (427) gives Spell Force (5105).
+/// If `channeling_skill_id` names another skill, the targets get that skill instead, see
+/// [`apply_channeled_skill`]. Battle Force (426) gives the buff 5104 and Spell Force (427)
+/// the buff 5105.
 pub(crate) fn handle_channeling_tick(world: &mut World, player_object_id: i32, cast_seq: u64) {
     use server_packets::sm_ids;
 
@@ -99,8 +99,8 @@ pub(crate) fn handle_channeling_tick(world: &mut World, player_object_id: i32, c
         target_oid,
         &skill,
     );
-    // A skill with a `channeling_skill_id` has no channeling effects of its own.
-    let channels_a_skill = skill.channeling_skill_id > 0;
+    // Volcano and the skills like it name themselves: they deal damage and give no other skill.
+    let channels_a_skill = skill.channeling_skill_id > 0 && skill.channeling_skill_id != skill.id;
     if affected.is_empty() || (skill.channeling_effects.is_empty() && !channels_a_skill) {
         return;
     }

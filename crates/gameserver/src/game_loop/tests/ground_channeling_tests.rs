@@ -30,6 +30,8 @@ fn volcano_like(id: i32) -> Skill {
         magic_type: 1,
         hit_time: 1500,
         mp_per_channeling: 10,
+        // The real Volcano names itself too.
+        channeling_skill_id: id,
         channeling_tick_ms: 200,
         channeling_start_ms: 100,
         // Tiny power: the default test template has almost no m.def, so a
@@ -73,7 +75,7 @@ fn volcano_parses_as_a_channeling_ground_cast() {
     assert_eq!(volcano.target_type, TargetType::Ground);
     assert_eq!(volcano.affect_scope, AffectScope::PointBlank);
     assert_eq!(volcano.channeling_tick_ms, 2000);
-    assert_eq!(volcano.channeling_start_ms, 2000);
+    assert_eq!(volcano.channeling_start_ms, 3000);
     assert_eq!(volcano.mp_per_channeling, 80);
     assert_eq!(volcano.item_consume_id, 8876);
     assert_eq!(volcano.item_consume_count, 1);
@@ -588,6 +590,61 @@ fn stopping_a_channel_drops_that_channeler_from_the_stack() {
         1,
         "only the still-channeling caster remains registered"
     );
+}
+
+/// Without an interval a channeled skill never ticks, so it costs nothing and does nothing.
+#[test]
+fn every_channeled_skill_has_a_tick_interval() {
+    let skills = dist::skills_owned();
+    for id in [426, 427, 1419, 1420, 1421, 1423, 3626, 3627, 3628] {
+        let skill = skills.get(id, 1).unwrap_or_else(|| panic!("skill {id}"));
+        assert_eq!(skill.operate_type, OperateType::Channeling, "skill {id}");
+        assert_eq!(skill.channeling_tick_ms, 2000, "skill {id}");
+    }
+}
+
+/// The strongest skills need Battle Force or Spell Force and use it up.
+#[test]
+fn skills_that_need_a_force_use_it_up() {
+    let skills = dist::skills_owned();
+    for id in (454..=460).chain(1419..=1428) {
+        let skill = skills.get(id, 1).unwrap_or_else(|| panic!("skill {id}"));
+        let force = if id < 1000 {
+            "PHYSICAL_STANCE"
+        } else {
+            "MAGICAL_STANCE"
+        };
+        assert!(
+            skill.start_effects.iter().chain(&skill.self_effects).any(
+                |effect| matches!(effect, SkillEffect::DispelBySlot { dispel }
+                    if dispel.iter().any(|(kind, _)| kind == force))
+            ),
+            "skill {id}"
+        );
+    }
+}
+
+/// The target of a ground skill is its caster, and the caster is told of the refusal.
+#[test]
+fn a_refused_ground_skill_tells_the_caster() {
+    use crate::model::skill::condition::SkillCondition;
+    let (mut world, _db, _l) = cast_test_world();
+    let mut out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let mut skill = volcano_like(9209);
+    skill.conditions = vec![SkillCondition::AffectedBySkill {
+        skill_id: CHANNELED,
+        skill_level: 3,
+    }];
+    learn_skill(&mut world, CASTER, &skill);
+    drain(&mut out);
+
+    handle_request_magic_skill_use_ground(&mut world, CID, &ground_body(500, 0, 0, 9209, false));
+
+    assert!(!world.objects.has_component::<Casting>(&CASTER));
+    assert!(has_system_message(
+        &drain(&mut out),
+        server_packets::sm_ids::S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS
+    ));
 }
 
 /// Battle Force (426) and Spell Force (427) are the learnable skills with a

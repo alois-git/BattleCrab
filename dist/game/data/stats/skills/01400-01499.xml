@@ -1384,7 +1384,7 @@
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<channelingSkillId>1419</channelingSkillId>
-		<channelingStart>2</channelingStart>
+		<channelingStart>3</channelingStart>
 		<channelingTickInterval>2</channelingTickInterval>
 		<effectPoint>-676</effectPoint>
 		<effectRange>1000</effectRange>
@@ -1403,6 +1403,9 @@
 			<effect name="SummonNpc">
 				<npcId>13027</npcId>
 				<npcCount>1</npcCount>
+			</effect>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
 			</effect>
 		</startEffects>
 		<channelingEffects>
@@ -1429,7 +1432,7 @@
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<channelingSkillId>1420</channelingSkillId>
-		<channelingStart>2</channelingStart>
+		<channelingStart>3</channelingStart>
 		<channelingTickInterval>2</channelingTickInterval>
 		<effectPoint>-676</effectPoint>
 		<effectRange>1000</effectRange>
@@ -1448,6 +1451,9 @@
 			<effect name="SummonNpc">
 				<npcId>13028</npcId>
 				<npcCount>1</npcCount>
+			</effect>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
 			</effect>
 		</startEffects>
 		<channelingEffects>
@@ -1474,7 +1480,7 @@
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<channelingSkillId>1421</channelingSkillId>
-		<channelingStart>2</channelingStart>
+		<channelingStart>3</channelingStart>
 		<channelingTickInterval>2</channelingTickInterval>
 		<effectPoint>-676</effectPoint>
 		<effectRange>1000</effectRange>
@@ -1493,6 +1499,9 @@
 			<effect name="SummonNpc">
 				<npcId>13029</npcId>
 				<npcCount>1</npcCount>
+			</effect>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
 			</effect>
 		</startEffects>
 		<channelingEffects>
@@ -1533,6 +1542,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="1423" toLevel="1" name="Gehenna">
 		<!-- Consecutive strikes inflict a great amount of dark damage. You cannot move while casting the magic, and additional MP is consumed every time the effect is produced. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
@@ -1548,7 +1562,7 @@
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<channelingSkillId>1423</channelingSkillId>
-		<channelingStart>2</channelingStart>
+		<channelingStart>3</channelingStart>
 		<channelingTickInterval>2</channelingTickInterval>
 		<effectPoint>-676</effectPoint>
 		<effectRange>1000</effectRange>
@@ -1567,6 +1581,9 @@
 			<effect name="SummonNpc">
 				<npcId>13030</npcId>
 				<npcCount>1</npcCount>
+			</effect>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
 			</effect>
 		</startEffects>
 		<channelingEffects>
@@ -1608,6 +1625,11 @@
 				<npcCount>1</npcCount>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="1425" toLevel="1" name="Purification Field">
 		<!-- Cancels all debuff of nearby allies. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
@@ -1641,6 +1663,11 @@
 				<max>10</max>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="1426" toLevel="1" name="Miracle">
 		<!-- Heartily regenerates the HP of all alliance members in the applicable area. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
@@ -1671,6 +1698,11 @@
 				<power>100</power>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="1427" toLevel="1" name="Flames of Invincibility">
 		<!-- Imbues nearby clan and alliance members with the power of fire, rendering them momentarily invincible. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
@@ -1703,6 +1735,11 @@
 		<effects>
 			<effect name="Invincible" />
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="1428" toLevel="1" name="Mass Recharge">
 		<!-- Greatly regenerates MP of party members. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
@@ -1732,6 +1769,11 @@
 				<power>80</power>
 			</effect>
 		</effects>
+		<selfEffects>
+			<effect name="DispelBySlot">
+				<dispel>MAGICAL_STANCE,-1</dispel>
+			</effect>
+		</selfEffects>
 	</skill>
 	<skill id="1429" toLevel="1" name="Gate Chant">
 		<!-- Summons a party member. Consumes 4 Summon Crystals. -->

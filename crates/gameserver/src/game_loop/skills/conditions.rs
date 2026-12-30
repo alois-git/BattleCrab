@@ -107,30 +107,20 @@ pub(crate) fn passive_stat_gate(
     })
 }
 
-/// Tells the player why the cast was refused. When a harmful skill targets its own caster,
-/// the general message is left out.
-pub(crate) fn send_refusal(
-    world: &World,
-    client_id: u32,
-    caster_oid: i32,
-    skill: &skill::Skill,
-    target_oid: i32,
-    refusal: &Refusal,
-) {
+/// Tells the player why the cast was refused, then that the skill cannot be used (aCis).
+pub(crate) fn send_refusal(world: &World, client_id: u32, skill: &skill::Skill, refusal: &Refusal) {
     if let Some(message_id) = refusal.0 {
         helpers::send_sm_bare_to_client(world, client_id, message_id);
     }
-    if !(caster_oid == target_oid && skill.is_bad()) {
-        helpers::send_sm_to_client(
-            world,
-            client_id,
-            sm_ids::S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS,
-            &[server_packets::SmParam::SkillName {
-                id: skill.id,
-                level: skill.level,
-            }],
-        );
-    }
+    helpers::send_sm_to_client(
+        world,
+        client_id,
+        sm_ids::S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS,
+        &[server_packets::SmParam::SkillName {
+            id: skill.id,
+            level: skill.level,
+        }],
+    );
     helpers::send_action_failed(world, client_id);
 }
 
