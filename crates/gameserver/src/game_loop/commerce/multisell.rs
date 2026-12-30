@@ -182,290 +182,26 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
     // C4 `RequestMultiSellChoose` gives up the open trade and goes on.
     crate::game_loop::commerce::trade::cancel_open_trade(world, player);
 
-    // `(_amount < 1) || (_amount > MULTISELL_AMOUNT_LIMIT)`: the open list is
-    // dropped, nothing is sent.
-    if pkt.amount < 1 || pkt.amount > MULTISELL_AMOUNT_LIMIT {
-        world.objects.remove_component::<ActiveMultisell>(&player);
-        return;
-    }
-
-    // The open list must match the one the client claims.
-    let active = world
-        .objects
-        .get_component::<ActiveMultisell>(&player)
-        .cloned();
-    let Some(active) = active.filter(|a| a.list_id == pkt.list_id) else {
+    let Some(exchange) = chosen_exchange(world, player, &pkt) else {
         world.objects.remove_component::<ActiveMultisell>(&player);
         return;
     };
-    if !npc_still_serves(world, player, &active) {
-        world.objects.remove_component::<ActiveMultisell>(&player);
+
+    // Check everything before taking anything.
+    if !can_receive_products(world, client_id, &exchange) {
         return;
     }
-
-    let maintain = world
-        .data
-        .multisells
-        .get(active.list_id)
-        .is_some_and(|l| l.maintain_enchantment);
-    let Some(&row) = active
-        .rows
-        .iter()
-        .find(|row| row.entry_id(maintain) == pkt.entry_id)
-    else {
-        warn!(
-            "Multisell: player {player} chose out-of-range entry {} in list {}.",
-            pkt.entry_id, pkt.list_id
-        );
-        world.objects.remove_component::<ActiveMultisell>(&player);
+    let Some(cost) = affordable_cost(world, client_id, &exchange) else {
         return;
     };
-    // Snapshot the entry (clone so we can drop the `world.data` borrow before
-    // mutating the inventory).
-    let Some(entry) = world
-        .data
-        .multisells
-        .get(active.list_id)
-        .and_then(|l| l.entries.get(row.entry_index))
-    else {
-        world.objects.remove_component::<ActiveMultisell>(&player);
-        return;
-    };
-    let tax_per_exchange = entry.tax_amount(active.tax_rate);
-    let entry: MultisellEntry = entry.priced(active.tax_rate);
-    let (ing_mult, prod_mult, maintain_enchantment, no_augmented) = world
-        .data
-        .multisells
-        .get(active.list_id)
-        .map(|l| {
-            (
-                l.ingredient_multiplier,
-                l.product_multiplier,
-                l.maintain_enchantment,
-                l.no_augmented,
-            )
-        })
-        .unwrap_or((1.0, 1.0, false, false));
 
-    if !entry.stackable && pkt.amount > 1 {
-        warn!(
-            "Multisell: player {player} set amount > 1 on non-stackable entry (list {}).",
-            pkt.list_id
-        );
-        world.objects.remove_component::<ActiveMultisell>(&player);
-        return;
-    }
-
-    // Check the products: they must exist, and the player must be able to carry them. Every
-    // product that needs a new slot counts as one slot, whatever its count. Game masters
-    // have no exception here.
-    let (mut weight, mut slots): (i64, i64) = (0, 0);
-    for product in &entry.products {
-        if product.id < 0 {
-            // A special product, with a negative id. No list has one.
-            warn!(
-                "Multisell: list {} has an unported special product {}.",
-                pkt.list_id, product.id
-            );
-            return;
-        }
-        if world.data.item_data.get(product.id).is_none() {
-            world.objects.remove_component::<ActiveMultisell>(&player);
-            return;
-        }
-        let count = mul(product_count(product.count, prod_mult), pkt.amount);
-        let Some(count) = count.filter(|&c| (1..=i32::MAX as i64).contains(&c)) else {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED,
-                &[],
-            );
-            return;
-        };
-        let template_weight = world
-            .data
-            .item_data
-            .get(product.id)
-            .map_or(0, |t| i64::from(t.weight));
-        let stackable = world
-            .data
-            .item_data
-            .get(product.id)
-            .is_some_and(|t| t.is_stackable);
-        let holds_none = world
-            .objects
-            .get_component::<Inventory>(&player)
-            .is_none_or(|i| i.count_of(product.id) == 0);
-        if !stackable || holds_none {
-            slots += 1;
-        }
-        weight = weight.saturating_add(count.saturating_mul(template_weight));
-        if !crate::game_loop::stats::weight::validate_weight(world, player, weight) {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT,
-                &[],
-            );
-            return;
-        }
-        if slots > 0 && !crate::game_loop::stats::weight::validate_capacity(world, player, slots) {
-            send_sm(world, client_id, sm_ids::YOUR_INVENTORY_IS_FULL, &[]);
-            return;
-        }
-    }
-
-    // Check all ingredients before taking any.
-    let uses_recipes = world.cfg.character.alt_blacksmith_use_recipes;
-    let mut special_costs: Vec<(i32, i64)> = Vec::new();
-    let mut needed: Vec<NeededItem> = Vec::new();
-    for ing in &entry.ingredients {
-        // A negative id is a special ingredient. Only clan reputation is supported.
-        if ing.id < 0 {
-            let Some(total) = mul(ingredient_count(ing.count, ing_mult), pkt.amount) else {
-                return;
-            };
-            if !has_special_ingredient(world, client_id, player, ing.id, total) {
-                return;
-            }
-            special_costs.push((ing.id, total));
-            continue;
-        }
-        if ing.enchant_level > 0 {
-            // No list needs this.
-            warn!(
-                "Multisell: list {} has an unported enchanted ingredient {}.",
-                pkt.list_id, ing.id
-            );
-            return;
-        }
-        let is_consumed = uses_recipes || !ing.maintain;
-        let amount = if is_consumed { pkt.amount } else { 1 };
-        let Some(total) = mul(ingredient_count(ing.count, ing_mult), amount) else {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED,
-                &[],
-            );
-            return;
-        };
-        if let Some(line) = needed
-            .iter_mut()
-            .find(|line| line.item_id == ing.id && line.is_consumed == is_consumed)
-        {
-            line.total = line.total.saturating_add(total);
-        } else {
-            needed.push(NeededItem {
-                item_id: ing.id,
-                total,
-                is_consumed,
-                exact_enchant: maintain_enchantment.then(|| {
-                    if is_weapon_or_armor(world, ing.id) {
-                        row.enchant_level
-                    } else {
-                        0
-                    }
-                }),
-            });
-        }
-    }
-    for line in &needed {
-        let available: i64 = world
-            .objects
-            .get_component::<Inventory>(&player)
-            .map(|inv| {
-                line.usable_copies(inv, no_augmented)
-                    .map(|item| item.count)
-                    .sum()
-            })
-            .unwrap_or(0);
-        if available < line.total {
-            let name = world
-                .data
-                .item_data
-                .get(line.item_id)
-                .map(|t| t.name.clone())
-                .unwrap_or_default();
-            let text = format!("{} unit(s) of the item {name} is/are required.", line.total);
-            crate::game_loop::helpers::send_message(world, client_id, &text);
-            return;
-        }
-    }
-
-    // --- Commit: take ingredients, then give products (all validated). ---
-    for (_, total) in special_costs {
+    for total in cost.clan_reputation {
         take_clan_reputation(world, client_id, player, total);
     }
-    // Under `maintainEnchantment` the product inherits the augmentations of the
-    // consumed items, in order.
-    let mut inherited_augmentations: Vec<i32> = Vec::new();
-    for line in needed.iter().filter(|line| line.is_consumed) {
-        let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) else {
-            return;
-        };
-        let mut remaining = line.total;
-        while remaining > 0 {
-            let Some(copy) = line
-                .usable_copies(inv, no_augmented)
-                .min_by_key(|item| item.enchant_level)
-                .copied()
-            else {
-                break;
-            };
-            if maintain_enchantment && copy.is_augmented() {
-                inherited_augmentations.push(copy.augmentation_id);
-            }
-            let taken = copy.count.min(remaining);
-            inv.remove_by_object_id(copy.object_id, taken);
-            remaining -= taken;
-        }
-    }
-
-    for product in &entry.products {
-        let total = product_count(product.count, prod_mult) * pkt.amount;
-        let added =
-            inventory::add_inventory_item(world, player, product.id, total).unwrap_or_default();
-        // The enchant level shown in the message.
-        let mut shown_enchant = i32::from(product.enchant_level);
-        if maintain_enchantment && is_weapon_or_armor(world, product.id) {
-            shown_enchant = row.enchant_level;
-            if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player) {
-                for (index, oid) in added.iter().enumerate() {
-                    inv.set_item_enchant(*oid, row.enchant_level);
-                    if let Some(&augmentation_id) = inherited_augmentations.get(index) {
-                        inv.set_augmentation(*oid, augmentation_id);
-                    }
-                }
-            }
-        }
-        if total > 1 {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::YOU_HAVE_EARNED_S2_S1_S,
-                &[SmParam::ItemName(product.id), SmParam::Long(total)],
-            );
-        } else if maintain_enchantment && shown_enchant > 0 {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::ACQUIRED_S1_S2,
-                &[
-                    SmParam::Long(shown_enchant as i64),
-                    SmParam::ItemName(product.id),
-                ],
-            );
-        } else {
-            send_sm(
-                world,
-                client_id,
-                sm_ids::YOU_HAVE_EARNED_S1,
-                &[SmParam::ItemName(product.id)],
-            );
-        }
-    }
+    let Some(inherited_augmentations) = take_needed_items(world, &exchange, &cost.items) else {
+        return;
+    };
+    give_products(world, client_id, &exchange, &inherited_augmentations);
 
     // After an exchange the client gets the whole item list, not only the changes.
     inventory::send_inventory_item_list(world, player);
@@ -473,10 +209,318 @@ pub(crate) fn handle_multi_sell_choose(world: &mut World, client_id: u32, body: 
         send_to_client(world, client_id, load);
     }
 
-    if tax_per_exchange > 0 {
-        let tax_paid = tax_per_exchange.saturating_mul(pkt.amount);
-        crate::game_loop::siege::treasury::pay_castle_of_npc(world, active.npc_oid, tax_paid);
+    if exchange.tax_per_exchange > 0 {
+        let tax_paid = exchange.tax_per_exchange.saturating_mul(exchange.amount);
+        crate::game_loop::siege::treasury::pay_castle_of_npc(world, exchange.npc_oid, tax_paid);
     }
+}
+
+/// The entry a player chose from the open list, and how often they want it.
+struct Exchange {
+    player: i32,
+    list_id: i32,
+    npc_oid: i32,
+    amount: i64,
+    /// The entry with the castle tax already in its price.
+    entry: MultisellEntry,
+    tax_per_exchange: i64,
+    /// The enchant level of the row the player clicked.
+    enchant_level: i32,
+    ingredient_multiplier: f64,
+    product_multiplier: f64,
+    maintain_enchantment: bool,
+    no_augmented: bool,
+}
+
+/// `None` if the request does not fit the list that the player has open.
+fn chosen_exchange(
+    world: &World,
+    player: i32,
+    pkt: &cp::items::MultiSellChoose,
+) -> Option<Exchange> {
+    if pkt.amount < 1 || pkt.amount > MULTISELL_AMOUNT_LIMIT {
+        return None;
+    }
+    let active = world
+        .objects
+        .get_component::<ActiveMultisell>(&player)
+        .filter(|active| active.list_id == pkt.list_id)?;
+    if !npc_still_serves(world, player, active) {
+        return None;
+    }
+    let list = world.data.multisells.get(active.list_id)?;
+    let Some(row) = active
+        .rows
+        .iter()
+        .find(|row| row.entry_id(list.maintain_enchantment) == pkt.entry_id)
+    else {
+        warn!(
+            "Multisell: player {player} chose out-of-range entry {} in list {}.",
+            pkt.entry_id, pkt.list_id
+        );
+        return None;
+    };
+    let untaxed_entry = list.entries.get(row.entry_index)?;
+    let entry = untaxed_entry.priced(active.tax_rate);
+    if !entry.stackable && pkt.amount > 1 {
+        warn!(
+            "Multisell: player {player} set amount > 1 on non-stackable entry (list {}).",
+            pkt.list_id
+        );
+        return None;
+    }
+    Some(Exchange {
+        player,
+        list_id: active.list_id,
+        npc_oid: active.npc_oid,
+        amount: pkt.amount,
+        entry,
+        tax_per_exchange: untaxed_entry.tax_amount(active.tax_rate),
+        enchant_level: row.enchant_level,
+        ingredient_multiplier: list.ingredient_multiplier,
+        product_multiplier: list.product_multiplier,
+        maintain_enchantment: list.maintain_enchantment,
+        no_augmented: list.no_augmented,
+    })
+}
+
+/// The products must exist, and the player must be able to carry them. Tells the player if
+/// not. Every product that needs a new slot counts as one slot, whatever its count. Game
+/// masters have no exception here.
+fn can_receive_products(world: &mut World, client_id: u32, exchange: &Exchange) -> bool {
+    use crate::game_loop::stats::weight::{validate_capacity, validate_weight};
+
+    let player = exchange.player;
+    let (mut weight, mut slots): (i64, i64) = (0, 0);
+    for product in &exchange.entry.products {
+        if product.id < 0 {
+            // A special product, with a negative id. No list has one.
+            warn!(
+                "Multisell: list {} has an unported special product {}.",
+                exchange.list_id, product.id
+            );
+            return false;
+        }
+        let Some(template) = world.data.item_data.get(product.id) else {
+            world.objects.remove_component::<ActiveMultisell>(&player);
+            return false;
+        };
+        let count = mul(
+            multiplied_count(product.count, exchange.product_multiplier),
+            exchange.amount,
+        );
+        let Some(count) = count.filter(|&c| (1..=i32::MAX as i64).contains(&c)) else {
+            send_quantity_exceeded(world, client_id);
+            return false;
+        };
+        let holds_none = world
+            .objects
+            .get_component::<Inventory>(&player)
+            .is_none_or(|i| i.count_of(product.id) == 0);
+        if !template.is_stackable || holds_none {
+            slots += 1;
+        }
+        weight = weight.saturating_add(count.saturating_mul(i64::from(template.weight)));
+        if !validate_weight(world, player, weight) {
+            send_sm(
+                world,
+                client_id,
+                sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT,
+                &[],
+            );
+            return false;
+        }
+        if slots > 0 && !validate_capacity(world, player, slots) {
+            send_sm(world, client_id, sm_ids::YOUR_INVENTORY_IS_FULL, &[]);
+            return false;
+        }
+    }
+    true
+}
+
+/// What an exchange takes from the player.
+struct ExchangeCost {
+    clan_reputation: Vec<i64>,
+    items: Vec<NeededItem>,
+}
+
+/// The cost of the exchange, or `None` if the player cannot pay it. Tells the player what is
+/// missing. Nothing is taken here.
+fn affordable_cost(world: &World, client_id: u32, exchange: &Exchange) -> Option<ExchangeCost> {
+    let mut cost = ExchangeCost {
+        clan_reputation: Vec::new(),
+        items: Vec::new(),
+    };
+    for ingredient in &exchange.entry.ingredients {
+        let count = multiplied_count(ingredient.count, exchange.ingredient_multiplier);
+        // A negative id is a special ingredient. Only clan reputation is supported.
+        if ingredient.id < 0 {
+            let total = mul(count, exchange.amount)?;
+            if !has_special_ingredient(world, client_id, exchange.player, ingredient.id, total) {
+                return None;
+            }
+            cost.clan_reputation.push(total);
+            continue;
+        }
+        if ingredient.enchant_level > 0 {
+            // No list needs this.
+            warn!(
+                "Multisell: list {} has an unported enchanted ingredient {}.",
+                exchange.list_id, ingredient.id
+            );
+            return None;
+        }
+        let is_consumed = world.cfg.character.alt_blacksmith_use_recipes || !ingredient.maintain;
+        let amount = if is_consumed { exchange.amount } else { 1 };
+        let Some(total) = mul(count, amount) else {
+            send_quantity_exceeded(world, client_id);
+            return None;
+        };
+        add_needed_item(
+            &mut cost.items,
+            NeededItem {
+                item_id: ingredient.id,
+                total,
+                is_consumed,
+                exact_enchant: exchange
+                    .maintain_enchantment
+                    .then(|| enchant_kept_by(world, ingredient.id, exchange.enchant_level)),
+            },
+        );
+    }
+    has_needed_items(world, client_id, exchange, &cost.items).then_some(cost)
+}
+
+/// Adds the total to the line of the same item, if there is one already.
+fn add_needed_item(needed: &mut Vec<NeededItem>, new: NeededItem) {
+    let same_item = needed
+        .iter_mut()
+        .find(|line| line.item_id == new.item_id && line.is_consumed == new.is_consumed);
+    match same_item {
+        Some(line) => line.total = line.total.saturating_add(new.total),
+        None => needed.push(new),
+    }
+}
+
+/// Only weapons and armor can be enchanted. Any other item has level 0.
+fn enchant_kept_by(world: &World, item_id: i32, enchant_level: i32) -> i32 {
+    if is_weapon_or_armor(world, item_id) {
+        enchant_level
+    } else {
+        0
+    }
+}
+
+/// Tells the player which item is missing, if one is.
+fn has_needed_items(
+    world: &World,
+    client_id: u32,
+    exchange: &Exchange,
+    needed: &[NeededItem],
+) -> bool {
+    let inventory = world.objects.get_component::<Inventory>(&exchange.player);
+    for line in needed {
+        let available: i64 = inventory.map_or(0, |inv| {
+            line.usable_copies(inv, exchange.no_augmented)
+                .map(|item| item.count)
+                .sum()
+        });
+        if available < line.total {
+            let name = world
+                .data
+                .item_data
+                .get(line.item_id)
+                .map_or("", |t| t.name.as_str());
+            let text = format!("{} unit(s) of the item {name} is/are required.", line.total);
+            crate::game_loop::helpers::send_message(world, client_id, &text);
+            return false;
+        }
+    }
+    true
+}
+
+/// Takes the consumed items, the least enchanted copies first. Returns their augmentations in
+/// order, because on a `maintainEnchantment` list the products inherit them.
+fn take_needed_items(
+    world: &mut World,
+    exchange: &Exchange,
+    needed: &[NeededItem],
+) -> Option<Vec<i32>> {
+    let mut inherited_augmentations = Vec::new();
+    for line in needed.iter().filter(|line| line.is_consumed) {
+        let inv = world
+            .objects
+            .get_component_mut::<Inventory>(&exchange.player)?;
+        let mut remaining = line.total;
+        while remaining > 0 {
+            let Some(copy) = line
+                .usable_copies(inv, exchange.no_augmented)
+                .min_by_key(|item| item.enchant_level)
+                .copied()
+            else {
+                break;
+            };
+            if exchange.maintain_enchantment && copy.is_augmented() {
+                inherited_augmentations.push(copy.augmentation_id);
+            }
+            let taken = copy.count.min(remaining);
+            inv.remove_by_object_id(copy.object_id, taken);
+            remaining -= taken;
+        }
+    }
+    Some(inherited_augmentations)
+}
+
+fn give_products(
+    world: &mut World,
+    client_id: u32,
+    exchange: &Exchange,
+    inherited_augmentations: &[i32],
+) {
+    for product in &exchange.entry.products {
+        let total = multiplied_count(product.count, exchange.product_multiplier) * exchange.amount;
+        let added = inventory::add_inventory_item(world, exchange.player, product.id, total)
+            .unwrap_or_default();
+        let mut shown_enchant = i32::from(product.enchant_level);
+        if exchange.maintain_enchantment && is_weapon_or_armor(world, product.id) {
+            shown_enchant = exchange.enchant_level;
+            if let Some(inv) = world
+                .objects
+                .get_component_mut::<Inventory>(&exchange.player)
+            {
+                for (index, oid) in added.iter().enumerate() {
+                    inv.set_item_enchant(*oid, exchange.enchant_level);
+                    if let Some(&augmentation_id) = inherited_augmentations.get(index) {
+                        inv.set_augmentation(*oid, augmentation_id);
+                    }
+                }
+            }
+        }
+        let name = SmParam::ItemName(product.id);
+        let (message, params) = if total > 1 {
+            (
+                sm_ids::YOU_HAVE_EARNED_S2_S1_S,
+                vec![name, SmParam::Long(total)],
+            )
+        } else if exchange.maintain_enchantment && shown_enchant > 0 {
+            (
+                sm_ids::ACQUIRED_S1_S2,
+                vec![SmParam::Long(i64::from(shown_enchant)), name],
+            )
+        } else {
+            (sm_ids::YOU_HAVE_EARNED_S1, vec![name])
+        };
+        send_sm(world, client_id, message, &params);
+    }
+}
+
+fn send_quantity_exceeded(world: &World, client_id: u32) {
+    send_sm(
+        world,
+        client_id,
+        sm_ids::YOU_HAVE_EXCEEDED_THE_QUANTITY_THAT_CAN_BE_INPUTTED,
+        &[],
+    );
 }
 
 /// One item an exchange needs, summed over the entry's ingredients.
@@ -586,11 +630,7 @@ fn take_clan_reputation(world: &mut World, client_id: u32, player: i32, total: i
     );
 }
 
-fn ingredient_count(count: i64, multiplier: f64) -> i64 {
-    (count as f64 * multiplier).round() as i64
-}
-
-fn product_count(count: i64, multiplier: f64) -> i64 {
+fn multiplied_count(count: i64, multiplier: f64) -> i64 {
     (count as f64 * multiplier).round() as i64
 }
 
