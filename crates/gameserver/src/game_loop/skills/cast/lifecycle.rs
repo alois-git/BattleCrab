@@ -18,7 +18,6 @@ use crate::game_loop::skills::effects::{
 };
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
-use crate::game_loop::space::sight::can_see;
 use crate::model::CastState;
 use crate::model::components::combat::{Casting, Intent, QueuedAction};
 use crate::model::components::space::Position;
@@ -88,10 +87,7 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
     // The target may have gone behind a wall during the cast.
     if super::target::needs_sight(skill.target_type)
         && cast.target_object_id != player_object_id
-        && !world
-            .objects
-            .has_component::<crate::model::door::Door>(&cast.target_object_id)
-        && !can_see(world, player_object_id, cast.target_object_id)
+        && !super::target::sees_target(world, player_object_id, cast.target_object_id)
     {
         helpers::send_sm_bare_to_player(
             world,

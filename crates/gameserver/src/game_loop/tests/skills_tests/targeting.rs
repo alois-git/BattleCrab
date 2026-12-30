@@ -352,6 +352,23 @@ fn cast_out_of_range_walks_into_range_then_casts() {
     );
 }
 
+#[test]
+fn a_caster_walks_to_a_hidden_target_that_is_out_of_range() {
+    let (mut world, ..) = cast_test_world();
+    install_wall_region(&mut world);
+    let mut a_rx = ingame_caster(&mut world, 1, 3001, 8, 8);
+    let _b_rx = ingame_caster(&mut world, 2, 3002, 1500, 8);
+    handle_action(&mut world, 1, &action_body(3002, 0));
+    pvp_flag(&mut world, 3002);
+    drain(&mut a_rx);
+
+    handle_request_magic_skill_use(&mut world, 1, &magic_skill_use_body(1177, true));
+    assert!(matches!(
+        world.objects.get_component::<Intent>(&3001),
+        Some(Intent(model::PlayerIntent::Cast { .. }))
+    ));
+}
+
 /// Sweeper has a range of 20, so its user nearly always walks to the corpse first.
 #[test]
 fn a_skill_for_corpses_walks_to_a_dead_target() {

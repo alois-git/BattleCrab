@@ -6,6 +6,7 @@ use crate::game_loop::helpers;
 use crate::game_loop::npc::is_chest;
 use crate::game_loop::npc::npc_template;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::space::sight::can_see;
 use crate::game_loop::space::zones::has_zone_flag;
 use crate::model::Player;
 use crate::model::components::space::Collision;
@@ -300,8 +301,8 @@ pub(super) fn needs_sight(target_type: TargetType) -> bool {
 
 /// The last checks of a target, for players and NPCs:
 ///
-/// - the target must be in sight, except a door, because a closed gate hides its own
-///   middle;
+/// - a target in range must be in sight. The caster walks to one out of range first,
+///   perhaps round the corner that hides it;
 /// - a harmful skill cannot be used across a peace zone.
 ///
 /// The error is the system message for a player.
@@ -312,18 +313,12 @@ pub(crate) fn finalize_target(
     skill: &Skill,
 ) -> Result<i32, i16> {
     use server_packets::sm_ids;
-    let (Some(from), Some(to)) = (
-        maybe_position(world, caster_oid),
-        maybe_position(world, resolved),
-    ) else {
+    let Some(from) = maybe_position(world, caster_oid) else {
         return Err(sm_ids::CANNOT_SEE_TARGET);
     };
-    let target_is_door = world.objects.has_component::<Door>(&resolved);
-    if !target_is_door
-        && !world
-            .geo
-            .can_see_target(from.x, from.y, from.z, to.x, to.y, to.z)
-    {
+    let caster_walks_first = skill.cast_range > 0
+        && !in_cast_range(world, caster_oid, &from, resolved, skill.cast_range, false);
+    if !caster_walks_first && !sees_target(world, caster_oid, resolved) {
         return Err(sm_ids::CANNOT_SEE_TARGET);
     }
     // A harmful skill is refused across a peace zone, whatever its target type. The
@@ -345,6 +340,12 @@ pub(crate) fn finalize_target(
         return Err(sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
     }
     Ok(resolved)
+}
+
+/// Whether nothing stands between the caster and the target. A door is always in sight,
+/// because a closed gate hides its own middle.
+pub(super) fn sees_target(world: &World, caster_oid: i32, target_oid: i32) -> bool {
+    world.objects.has_component::<Door>(&target_oid) || can_see(world, caster_oid, target_oid)
 }
 
 /// Where a target stands and whether it is dead: `(x, y, z, is_dead)`.

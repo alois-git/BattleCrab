@@ -93,6 +93,11 @@ pub(crate) fn handle_channeling_tick(world: &mut World, player_object_id: i32, c
             Err(_) => return, // quiet: skip this tick, keep channeling
         }
     };
+    if super::target::needs_sight(skill.target_type)
+        && !super::target::sees_target(world, player_object_id, target_oid)
+    {
+        return;
+    }
     let affected = crate::game_loop::skills::affect::targets_affected(
         world,
         player_object_id,
