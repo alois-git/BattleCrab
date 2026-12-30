@@ -5,7 +5,7 @@ use crate::data::xml;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use quick_xml::events::Event;
+use quick_xml::events::{BytesEnd, BytesStart, Event};
 use tracing::info;
 
 pub const NPCS_DIR: &str = "data/stats/npcs";
@@ -579,361 +579,359 @@ fn parse_file(path: &std::path::Path, out: &mut HashMap<i32, NpcTemplate>) {
     let Ok(content) = std::fs::read_to_string(path) else {
         return;
     };
-
-    let mut cur: Option<NpcTemplate> = None;
-    // `<attack>` and `<defence>` are used twice: under `<stats>`, which is what we want,
-    // and under `<attribute>`, where they are elements.
-    let mut in_attribute = false;
-    // `<dropLists>` scope: which list `<item>` lines belong to.
-    #[derive(PartialEq)]
-    enum DropScope {
-        None,
-        Death,
-        Spoil,
-    }
-    let mut drop_scope = DropScope::None;
-    let mut cur_group: Option<DropGroup> = None;
-    // `<corpseTime>` carries its value as element text.
-    let mut in_corpse_time = false;
-    let mut in_hit_time = false;
-    let mut in_ex_crt_effect = false;
-    let mut in_clan = false;
-    let mut in_ignore_npc_id = false;
-    // `<parameters>` can contain `<minions><npc …/></minions>`. These `<npc>` tags refer to
-    // other templates and must not start a new one, or the rest of the leader's data would
-    // be lost.
-    let mut in_parameters = false;
-    // Only the skills inside `<skillList>` are the NPC's own. Those in `<parameters>` are
-    // for the AI.
-    let mut in_skill_list = false;
-    // `<parameters>` also has other `<npc>` rows, so the minions need a flag of their own.
-    let mut in_minions = false;
-    let mut minion_group = String::new();
-    let mut in_race = false;
-
+    let mut reader = NpcFileReader::new(out);
     for event in xml::events(&content) {
-        let (e, self_closing) = match event {
-            Event::Start(e) => (e, false),
-            Event::Empty(e) => (e, true),
-            Event::Text(text) => {
-                if in_ex_crt_effect {
-                    if let Some(t) = cur.as_mut() {
-                        t.ex_crt_effect = text.trim().eq_ignore_ascii_case("true");
-                    }
-                } else if in_corpse_time {
-                    if let Some(t) = cur.as_mut()
-                        && let Ok(v) = text.trim().parse()
-                    {
-                        t.corpse_time = Some(v);
-                    }
-                } else if in_hit_time {
-                    if let Some(t) = cur.as_mut()
-                        && let Ok(per_mille) = text.trim().parse::<f64>()
-                        && per_mille > 0.0
-                    {
-                        t.hit_time_factor = Some(per_mille / 1000.0);
-                    }
-                } else if in_clan {
-                    if let Some(t) = cur.as_mut() {
-                        let name = text.trim().to_string();
-                        if !name.is_empty() {
-                            t.clans.push(name);
-                        }
-                    }
-                } else if in_ignore_npc_id {
-                    if let Some(t) = cur.as_mut()
-                        && let Ok(v) = text.trim().parse()
-                    {
-                        t.ignore_clan_npc_ids.push(v);
-                    }
-                } else if in_race && let Some(t) = cur.as_mut() {
-                    t.race = parse_race(text.trim());
-                }
-                continue;
-            }
-            Event::End(e) => {
-                match e.name().as_ref().to_ascii_lowercase().as_str() {
-                    "parameters" => in_parameters = false,
-                    "minions" => in_minions = false,
-                    "skilllist" => in_skill_list = false,
-                    // A minion's `</npc>` inside `<parameters>` must not flush
-                    // the parent template.
-                    "npc" if !in_parameters => {
-                        if let Some(t) = cur.take() {
-                            finish_template(t, out);
-                        }
-                    }
-                    "attribute" => in_attribute = false,
-                    "corpsetime" => in_corpse_time = false,
-                    "hittime" => in_hit_time = false,
-                    "excrteffect" => in_ex_crt_effect = false,
-                    "race" => in_race = false,
-                    "clan" => in_clan = false,
-                    "ignorenpcid" => in_ignore_npc_id = false,
-                    "drop" | "spoil" => drop_scope = DropScope::None,
-                    "group" => {
-                        if let (Some(t), Some(g)) = (cur.as_mut(), cur_group.take()) {
-                            t.drop_groups.push(g);
-                        }
-                    }
-                    _ => {}
-                }
-                continue;
-            }
-            _ => continue,
-        };
-        let name = e.name().as_ref().to_ascii_lowercase();
-        match name.as_str() {
-            "parameters" => in_parameters = !self_closing,
-            "skilllist" => in_skill_list = !self_closing,
-            // A skill of the NPC. The `<skill>` rows of `<parameters>` are handled below.
-            "skill" if in_skill_list => {
-                if let (Some(t), Some(id)) = (cur.as_mut(), attr_i32(&e, "id")) {
-                    let level = attr_i32(&e, "level").unwrap_or(1);
-                    t.skill_list.push((id, level));
-                }
-            }
-            // A skill that an AI script asks for by its `name`. It is not one of the NPC's
-            // normal skills.
-            "skill" if in_parameters => {
-                if let (Some(t), Some(pname), Some(id)) =
-                    (cur.as_mut(), attr_str(&e, "name"), attr_i32(&e, "id"))
-                {
-                    let level = attr_i32(&e, "level").unwrap_or(1);
-                    t.ai_skill_params.insert(pname, (id, level));
-                }
-            }
-            // A number or text for the AI script, such as `despawn_time`.
-            "param" if in_parameters => {
-                if let (Some(t), Some(pname), Some(v)) =
-                    (cur.as_mut(), attr_str(&e, "name"), attr_str(&e, "value"))
-                {
-                    t.ai_params.insert(pname, v);
-                }
-            }
-            // An `<npc>` in `<parameters>` is not a new NPC but a minion of this one.
-            "npc" if in_parameters => {
-                if in_minions && let (Some(t), Some(id)) = (cur.as_mut(), attr_i32(&e, "id")) {
-                    t.minions.push(MinionHolder {
-                        npc_id: id,
-                        count: attr_i32(&e, "count").unwrap_or(1),
-                        respawn_secs: attr_i32(&e, "respawnTime").unwrap_or(0),
-                        group: minion_group.clone(),
-                    });
-                }
-                continue;
-            }
-            "npc" => {
-                let Some(id) = attr_i32(&e, "id") else {
-                    continue;
-                };
-                let mut t = default_template(id);
-                if let Some(v) = attr_i32(&e, "displayId") {
-                    t.display_id = v;
-                }
-                if let Some(v) = attr_i32(&e, "level") {
-                    t.level = v;
-                }
-                if let Some(v) = attr_str(&e, "type") {
-                    t.type_name = v;
-                }
-                t.name = attr_str(&e, "name").unwrap_or_default();
-                t.title = attr_str(&e, "title").unwrap_or_default();
-                // All NPCs except guards walk around by default.
-                t.random_walk = t.type_name != "Guard";
-                // Monsters attack on sight unless the file says otherwise.
-                t.is_aggressive = t.is_monster();
-                t.server_side_name = attr_bool(&e, "usingServerSideName").unwrap_or(false);
-                t.server_side_title = attr_bool(&e, "usingServerSideTitle").unwrap_or(false);
-                cur = Some(t);
-            }
-            "attribute" => in_attribute = true,
-            "stats" => {
-                if let Some(t) = cur.as_mut() {
-                    set_i32(&e, "str", &mut t.base_str);
-                    set_i32(&e, "int", &mut t.base_int);
-                    set_i32(&e, "dex", &mut t.base_dex);
-                    set_i32(&e, "wit", &mut t.base_wit);
-                    set_i32(&e, "con", &mut t.base_con);
-                    set_i32(&e, "men", &mut t.base_men);
-                }
-            }
-            "vitals" => {
-                if let Some(t) = cur.as_mut() {
-                    set_f64(&e, "hp", &mut t.base_hp_max);
-                    set_f64(&e, "mp", &mut t.base_mp_max);
-                    set_f64(&e, "hpRegen", &mut t.base_hp_reg);
-                    set_f64(&e, "mpRegen", &mut t.base_mp_reg);
-                }
-            }
-            // The base resistance to the six elements.
-            "defence" if in_attribute => {
-                if let Some(t) = cur.as_mut() {
-                    for (i, key) in ["fire" as &str, "water", "wind", "earth", "holy", "dark"]
-                        .iter()
-                        .enumerate()
-                    {
-                        if let Some(v) = attr_f64(&e, key) {
-                            t.base_element_res[i] = v as i32;
-                        }
-                    }
-                }
-            }
-            // The element of the attack. If there are several rows, the last one counts.
-            "attack" if in_attribute => {
-                if let (Some(t), Some(ty)) = (cur.as_mut(), attr_str(&e, "type"))
-                    && let Some(el) = crate::model::stats::Element::from_xml(&ty)
-                {
-                    let v = attr_f64(&e, "value").unwrap_or(0.0) as i32;
-                    t.base_attack_element = Some((el, v));
-                }
-            }
-            "attack" if !in_attribute => {
-                if let Some(t) = cur.as_mut() {
-                    set_f64(&e, "physical", &mut t.base_p_atk);
-                    set_f64(&e, "magical", &mut t.base_m_atk);
-                    if let Some(v) = attr_f64(&e, "attackSpeed") {
-                        t.base_p_atk_spd = v as i32;
-                    }
-                    set_i32(&e, "range", &mut t.base_atk_range);
-                    if let Some(attack_type) = attr_str(&e, "type") {
-                        t.base_attack_type = attack_type;
-                    }
-                    set_i32(&e, "random", &mut t.base_rnd_dam);
-                    set_f64(&e, "critical", &mut t.base_crit_rate);
-                    set_f64(&e, "accuracy", &mut t.accuracy_bonus);
-                    set_i32(&e, "reuseDelay", &mut t.base_reuse_delay_ms);
-                }
-            }
-            "defence" if !in_attribute => {
-                if let Some(t) = cur.as_mut() {
-                    set_f64(&e, "physical", &mut t.base_p_def);
-                    set_f64(&e, "magical", &mut t.base_m_def);
-                    set_f64(&e, "shield", &mut t.base_shield_defence);
-                    set_f64(&e, "shieldRate", &mut t.base_shield_rate_percent);
-                }
-            }
-            "walk" => {
-                if let Some(t) = cur.as_mut()
-                    && let Some(v) = attr_f64(&e, "ground")
-                {
-                    t.base_walk_spd = if v <= 0.0 { 0.1 } else { v };
-                }
-            }
-            "run" => {
-                if let Some(t) = cur.as_mut()
-                    && let Some(v) = attr_f64(&e, "ground")
-                {
-                    t.base_run_spd = if v <= 0.0 { 0.1 } else { v };
-                }
-            }
-            "acquire" => {
-                if let Some(t) = cur.as_mut() {
-                    set_f64(&e, "exp", &mut t.exp);
-                    set_f64(&e, "sp", &mut t.sp);
-                    set_i32(&e, "raidPoints", &mut t.raid_points);
-                }
-            }
-            "equipment" => {
-                if let Some(t) = cur.as_mut() {
-                    set_i32(&e, "rhand", &mut t.rhand);
-                    set_i32(&e, "lhand", &mut t.lhand);
-                    set_i32(&e, "weaponEnchant", &mut t.weapon_enchant);
-                }
-            }
-            "status" => {
-                if let Some(t) = cur.as_mut() {
-                    t.attackable = attr_bool(&e, "attackable").unwrap_or(true);
-                    t.targetable = attr_bool(&e, "targetable").unwrap_or(true);
-                    t.talkable = attr_bool(&e, "talkable").unwrap_or(true);
-                    t.show_name = attr_bool(&e, "showName").unwrap_or(true);
-                    t.can_move = attr_bool(&e, "canMove").unwrap_or(true);
-                    t.can_be_sown = attr_bool(&e, "canBeSown").unwrap_or(false);
-                    t.undying = attr_bool(&e, "undying").unwrap_or(false);
-                    t.flying = attr_bool(&e, "flying").unwrap_or(false);
-                    if let Some(v) = attr_bool(&e, "randomWalk") {
-                        t.random_walk = v;
-                    }
-                    if let Some(v) = attr_bool(&e, "randomAnimation") {
-                        t.random_animation = v;
-                    }
-                }
-            }
-            "ai" => {
-                if let Some(t) = cur.as_mut() {
-                    if let Some(v) = attr_bool(&e, "isAggressive") {
-                        t.is_aggressive = v;
-                    }
-                    set_i32(&e, "aggroRange", &mut t.aggro_range);
-                    set_i32(&e, "clanHelpRange", &mut t.clan_help_range);
-                    if let Some(v) = attr_str(&e, "type") {
-                        t.ai_type = AiType::parse(&v);
-                    }
-                    set_i32(&e, "minSkillChance", &mut t.min_skill_chance);
-                    set_i32(&e, "maxSkillChance", &mut t.max_skill_chance);
-                }
-            }
-            "corpsetime" => in_corpse_time = !self_closing,
-            "hittime" => in_hit_time = !self_closing,
-            "excrteffect" => in_ex_crt_effect = !self_closing,
-            "race" => in_race = !self_closing,
+        match event {
+            Event::Start(e) => reader.open_tag(&e, false),
+            Event::Empty(e) => reader.open_tag(&e, true),
+            Event::Text(text) => reader.read_text(text.trim()),
+            Event::End(e) => reader.close_tag(&e),
+            _ => {}
+        }
+    }
+}
+
+/// The list that an `<item>` line belongs to, unless it is in a `<group>`.
+#[derive(Clone, Copy)]
+enum DropList {
+    Death,
+    Spoil,
+}
+
+/// The tags whose value is their text.
+#[derive(Clone, Copy)]
+enum TextTag {
+    CorpseTime,
+    HitTime,
+    ExCrtEffect,
+    Race,
+    Clan,
+    IgnoreNpcId,
+}
+
+struct NpcFileReader<'a> {
+    out: &'a mut HashMap<i32, NpcTemplate>,
+    npc: Option<NpcTemplate>,
+    text_tag: Option<TextTag>,
+    /// `<attack>` and `<defence>` are used twice: under `<stats>`, and under `<attribute>`,
+    /// where they are elements.
+    in_attribute: bool,
+    /// `<parameters>` can contain `<minions><npc …/></minions>`. These `<npc>` tags refer to
+    /// other templates and must not start a new one, or the rest of the leader's data would
+    /// be lost.
+    in_parameters: bool,
+    /// Only the skills inside `<skillList>` are the NPC's own. Those in `<parameters>` are
+    /// for the AI.
+    in_skill_list: bool,
+    /// `<parameters>` also has other `<npc>` rows, so the minions need a flag of their own.
+    in_minions: bool,
+    minion_group: String,
+    drop_list: Option<DropList>,
+    drop_group: Option<DropGroup>,
+}
+
+impl<'a> NpcFileReader<'a> {
+    fn new(out: &'a mut HashMap<i32, NpcTemplate>) -> Self {
+        Self {
+            out,
+            npc: None,
+            text_tag: None,
+            in_attribute: false,
+            in_parameters: false,
+            in_skill_list: false,
+            in_minions: false,
+            minion_group: String::new(),
+            drop_list: None,
+            drop_group: None,
+        }
+    }
+
+    /// A self-closing tag has no text and no end tag.
+    fn open_tag(&mut self, e: &BytesStart, self_closing: bool) {
+        let text_tag = |tag| (!self_closing).then_some(tag);
+        match e.name().as_ref().to_ascii_lowercase().as_str() {
+            "npc" if self.in_parameters => self.read_minion(e),
+            "npc" => self.open_npc(e, self_closing),
+
+            "parameters" => self.in_parameters = !self_closing,
+            "skilllist" => self.in_skill_list = !self_closing,
+            "attribute" => self.in_attribute = true,
             "minions" => {
-                in_minions = !self_closing;
-                if in_minions {
-                    minion_group = attr_str(&e, "name").unwrap_or_else(|| "Privates".to_string());
+                self.in_minions = !self_closing;
+                if self.in_minions {
+                    self.minion_group =
+                        attr_str(e, "name").unwrap_or_else(|| "Privates".to_string());
                 }
             }
-            "clan" => in_clan = !self_closing,
-            "ignorenpcid" => in_ignore_npc_id = !self_closing,
-            "drop" => drop_scope = DropScope::Death,
-            "spoil" => drop_scope = DropScope::Spoil,
+
+            "corpsetime" => self.text_tag = text_tag(TextTag::CorpseTime),
+            "hittime" => self.text_tag = text_tag(TextTag::HitTime),
+            "excrteffect" => self.text_tag = text_tag(TextTag::ExCrtEffect),
+            "race" => self.text_tag = text_tag(TextTag::Race),
+            "clan" => self.text_tag = text_tag(TextTag::Clan),
+            "ignorenpcid" => self.text_tag = text_tag(TextTag::IgnoreNpcId),
+
+            "drop" => self.drop_list = Some(DropList::Death),
+            "spoil" => self.drop_list = Some(DropList::Spoil),
             "group" => {
-                cur_group = Some(DropGroup {
-                    chance: attr_f64(&e, "chance").unwrap_or(0.0),
+                self.drop_group = Some(DropGroup {
+                    chance: attr_f64(e, "chance").unwrap_or(0.0),
                     items: Vec::new(),
                 });
             }
-            "item" if drop_scope != DropScope::None || cur_group.is_some() => {
-                let holder = DropHolder {
-                    item_id: attr_i32(&e, "id").unwrap_or(0),
-                    min: attr_i32(&e, "min").unwrap_or(1) as i64,
-                    max: attr_i32(&e, "max").unwrap_or(1) as i64,
-                    chance: attr_f64(&e, "chance").unwrap_or(0.0),
-                };
-                if let Some(g) = cur_group.as_mut() {
-                    g.items.push(holder);
-                } else if drop_scope == DropScope::Death {
-                    if let Some(t) = cur.as_mut() {
-                        t.drop_list_death.push(holder);
-                    }
-                } else if drop_scope == DropScope::Spoil
-                    && let Some(t) = cur.as_mut()
-                {
-                    t.drop_list_spoil.push(holder);
+            "item" => self.read_drop(e),
+
+            tag => self.read_npc_values(tag, e),
+        }
+    }
+
+    fn close_tag(&mut self, e: &BytesEnd) {
+        match e.name().as_ref().to_ascii_lowercase().as_str() {
+            // The `</npc>` of a minion does not end its leader.
+            "npc" if !self.in_parameters => {
+                if let Some(npc) = self.npc.take() {
+                    finish_template(npc, self.out);
                 }
             }
-            "radius" => {
-                if let Some(t) = cur.as_mut() {
-                    set_f64(&e, "normal", &mut t.collision_radius);
-                    set_f64(&e, "grown", &mut t.collision_radius_grown);
-                }
+            "parameters" => self.in_parameters = false,
+            "skilllist" => self.in_skill_list = false,
+            "attribute" => self.in_attribute = false,
+            "minions" => self.in_minions = false,
+            "corpsetime" | "hittime" | "excrteffect" | "race" | "clan" | "ignorenpcid" => {
+                self.text_tag = None;
             }
-            "height" => {
-                if let Some(t) = cur.as_mut() {
-                    set_f64(&e, "normal", &mut t.collision_height);
-                    set_f64(&e, "grown", &mut t.collision_height_grown);
+            "drop" | "spoil" => self.drop_list = None,
+            "group" => {
+                if let (Some(npc), Some(group)) = (self.npc.as_mut(), self.drop_group.take()) {
+                    npc.drop_groups.push(group);
                 }
             }
             _ => {}
         }
-        // A tag without content has no end tag.
-        if self_closing
-            && name.as_str() == "npc"
-            && let Some(t) = cur.take()
-        {
-            finish_template(t, out);
+    }
+
+    fn read_text(&mut self, text: &str) {
+        let (Some(tag), Some(npc)) = (self.text_tag, self.npc.as_mut()) else {
+            return;
+        };
+        match tag {
+            TextTag::CorpseTime => {
+                if let Ok(seconds) = text.parse() {
+                    npc.corpse_time = Some(seconds);
+                }
+            }
+            TextTag::HitTime => {
+                if let Ok(per_mille) = text.parse::<f64>()
+                    && per_mille > 0.0
+                {
+                    npc.hit_time_factor = Some(per_mille / 1000.0);
+                }
+            }
+            TextTag::ExCrtEffect => npc.ex_crt_effect = text.eq_ignore_ascii_case("true"),
+            TextTag::Race => npc.race = parse_race(text),
+            TextTag::Clan => {
+                if !text.is_empty() {
+                    npc.clans.push(text.to_string());
+                }
+            }
+            TextTag::IgnoreNpcId => {
+                if let Ok(npc_id) = text.parse() {
+                    npc.ignore_clan_npc_ids.push(npc_id);
+                }
+            }
         }
     }
+
+    fn open_npc(&mut self, e: &BytesStart, self_closing: bool) {
+        let Some(id) = attr_i32(e, "id") else {
+            return;
+        };
+        let mut npc = default_template(id);
+        set_i32(e, "displayId", &mut npc.display_id);
+        set_i32(e, "level", &mut npc.level);
+        if let Some(type_name) = attr_str(e, "type") {
+            npc.type_name = type_name;
+        }
+        npc.name = attr_str(e, "name").unwrap_or_default();
+        npc.title = attr_str(e, "title").unwrap_or_default();
+        // All NPCs except guards walk around by default.
+        npc.random_walk = npc.type_name != "Guard";
+        // Monsters attack on sight unless the file says otherwise.
+        npc.is_aggressive = npc.is_monster();
+        set_bool(e, "usingServerSideName", &mut npc.server_side_name);
+        set_bool(e, "usingServerSideTitle", &mut npc.server_side_title);
+        if self_closing {
+            finish_template(npc, self.out);
+            self.npc = None;
+        } else {
+            self.npc = Some(npc);
+        }
+    }
+
+    fn read_minion(&mut self, e: &BytesStart) {
+        if self.in_minions
+            && let (Some(leader), Some(npc_id)) = (self.npc.as_mut(), attr_i32(e, "id"))
+        {
+            leader.minions.push(MinionHolder {
+                npc_id,
+                count: attr_i32(e, "count").unwrap_or(1),
+                respawn_secs: attr_i32(e, "respawnTime").unwrap_or(0),
+                group: self.minion_group.clone(),
+            });
+        }
+    }
+
+    fn read_drop(&mut self, e: &BytesStart) {
+        let drop = DropHolder {
+            item_id: attr_i32(e, "id").unwrap_or(0),
+            min: attr_i32(e, "min").unwrap_or(1) as i64,
+            max: attr_i32(e, "max").unwrap_or(1) as i64,
+            chance: attr_f64(e, "chance").unwrap_or(0.0),
+        };
+        if let Some(group) = self.drop_group.as_mut() {
+            group.items.push(drop);
+        } else if let (Some(list), Some(npc)) = (self.drop_list, self.npc.as_mut()) {
+            match list {
+                DropList::Death => npc.drop_list_death.push(drop),
+                DropList::Spoil => npc.drop_list_spoil.push(drop),
+            }
+        }
+    }
+
+    fn read_npc_values(&mut self, tag: &str, e: &BytesStart) {
+        let Some(npc) = self.npc.as_mut() else {
+            return;
+        };
+        match tag {
+            "skill" if self.in_skill_list => {
+                if let Some(skill) = skill_and_level(e) {
+                    npc.skill_list.push(skill);
+                }
+            }
+            // A skill that an AI script asks for by its `name`. It is not one of the NPC's
+            // normal skills.
+            "skill" if self.in_parameters => {
+                if let (Some(name), Some(skill)) = (attr_str(e, "name"), skill_and_level(e)) {
+                    npc.ai_skill_params.insert(name, skill);
+                }
+            }
+            // A number or text for the AI script, such as `despawn_time`.
+            "param" if self.in_parameters => {
+                if let (Some(name), Some(value)) = (attr_str(e, "name"), attr_str(e, "value")) {
+                    npc.ai_params.insert(name, value);
+                }
+            }
+            "attack" if self.in_attribute => read_attack_element(npc, e),
+            "defence" if self.in_attribute => read_element_resistances(npc, e),
+            "attack" => read_attack(npc, e),
+            "defence" => {
+                set_f64(e, "physical", &mut npc.base_p_def);
+                set_f64(e, "magical", &mut npc.base_m_def);
+                set_f64(e, "shield", &mut npc.base_shield_defence);
+                set_f64(e, "shieldRate", &mut npc.base_shield_rate_percent);
+            }
+            "stats" => {
+                set_i32(e, "str", &mut npc.base_str);
+                set_i32(e, "int", &mut npc.base_int);
+                set_i32(e, "dex", &mut npc.base_dex);
+                set_i32(e, "wit", &mut npc.base_wit);
+                set_i32(e, "con", &mut npc.base_con);
+                set_i32(e, "men", &mut npc.base_men);
+            }
+            "vitals" => {
+                set_f64(e, "hp", &mut npc.base_hp_max);
+                set_f64(e, "mp", &mut npc.base_mp_max);
+                set_f64(e, "hpRegen", &mut npc.base_hp_reg);
+                set_f64(e, "mpRegen", &mut npc.base_mp_reg);
+            }
+            "walk" => set_speed(e, &mut npc.base_walk_spd),
+            "run" => set_speed(e, &mut npc.base_run_spd),
+            "acquire" => {
+                set_f64(e, "exp", &mut npc.exp);
+                set_f64(e, "sp", &mut npc.sp);
+                set_i32(e, "raidPoints", &mut npc.raid_points);
+            }
+            "equipment" => {
+                set_i32(e, "rhand", &mut npc.rhand);
+                set_i32(e, "lhand", &mut npc.lhand);
+                set_i32(e, "weaponEnchant", &mut npc.weapon_enchant);
+            }
+            "status" => read_status(npc, e),
+            "ai" => read_ai(npc, e),
+            "radius" => {
+                set_f64(e, "normal", &mut npc.collision_radius);
+                set_f64(e, "grown", &mut npc.collision_radius_grown);
+            }
+            "height" => {
+                set_f64(e, "normal", &mut npc.collision_height);
+                set_f64(e, "grown", &mut npc.collision_height_grown);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn skill_and_level(e: &BytesStart) -> Option<(i32, i32)> {
+    Some((attr_i32(e, "id")?, attr_i32(e, "level").unwrap_or(1)))
+}
+
+fn read_attack(npc: &mut NpcTemplate, e: &BytesStart) {
+    set_f64(e, "physical", &mut npc.base_p_atk);
+    set_f64(e, "magical", &mut npc.base_m_atk);
+    if let Some(attack_speed) = attr_f64(e, "attackSpeed") {
+        npc.base_p_atk_spd = attack_speed as i32;
+    }
+    set_i32(e, "range", &mut npc.base_atk_range);
+    if let Some(attack_type) = attr_str(e, "type") {
+        npc.base_attack_type = attack_type;
+    }
+    set_i32(e, "random", &mut npc.base_rnd_dam);
+    set_f64(e, "critical", &mut npc.base_crit_rate);
+    set_f64(e, "accuracy", &mut npc.accuracy_bonus);
+    set_i32(e, "reuseDelay", &mut npc.base_reuse_delay_ms);
+}
+
+/// If there are several rows, the last one counts.
+fn read_attack_element(npc: &mut NpcTemplate, e: &BytesStart) {
+    let element =
+        attr_str(e, "type").and_then(|name| crate::model::stats::Element::from_xml(&name));
+    if let Some(element) = element {
+        let value = attr_f64(e, "value").unwrap_or(0.0) as i32;
+        npc.base_attack_element = Some((element, value));
+    }
+}
+
+fn read_element_resistances(npc: &mut NpcTemplate, e: &BytesStart) {
+    const ELEMENTS: [&str; 6] = ["fire", "water", "wind", "earth", "holy", "dark"];
+    for (resistance, element) in npc.base_element_res.iter_mut().zip(ELEMENTS) {
+        if let Some(v) = attr_f64(e, element) {
+            *resistance = v as i32;
+        }
+    }
+}
+
+fn read_status(npc: &mut NpcTemplate, e: &BytesStart) {
+    npc.attackable = attr_bool(e, "attackable").unwrap_or(true);
+    npc.targetable = attr_bool(e, "targetable").unwrap_or(true);
+    npc.talkable = attr_bool(e, "talkable").unwrap_or(true);
+    npc.show_name = attr_bool(e, "showName").unwrap_or(true);
+    npc.can_move = attr_bool(e, "canMove").unwrap_or(true);
+    npc.can_be_sown = attr_bool(e, "canBeSown").unwrap_or(false);
+    npc.undying = attr_bool(e, "undying").unwrap_or(false);
+    npc.flying = attr_bool(e, "flying").unwrap_or(false);
+    set_bool(e, "randomWalk", &mut npc.random_walk);
+    set_bool(e, "randomAnimation", &mut npc.random_animation);
+}
+
+fn read_ai(npc: &mut NpcTemplate, e: &BytesStart) {
+    set_bool(e, "isAggressive", &mut npc.is_aggressive);
+    set_i32(e, "aggroRange", &mut npc.aggro_range);
+    set_i32(e, "clanHelpRange", &mut npc.clan_help_range);
+    if let Some(ai_type) = attr_str(e, "type") {
+        npc.ai_type = AiType::parse(&ai_type);
+    }
+    set_i32(e, "minSkillChance", &mut npc.min_skill_chance);
+    set_i32(e, "maxSkillChance", &mut npc.max_skill_chance);
 }
 
 fn finish_template(mut t: NpcTemplate, out: &mut HashMap<i32, NpcTemplate>) {
@@ -966,7 +964,7 @@ fn parse_race(text: &str) -> Option<i32> {
 
 /// The value of an attribute with its XML entities resolved. For example, the file has
 /// `Singer &amp; Dancer Agathion`, and players must see "Singer & Dancer Agathion".
-fn attr_str(e: &quick_xml::events::BytesStart, key: &str) -> Option<String> {
+fn attr_str(e: &BytesStart, key: &str) -> Option<String> {
     e.attributes()
         .flatten()
         .find(|a| a.key.as_ref() == key)
@@ -977,27 +975,40 @@ fn attr_str(e: &quick_xml::events::BytesStart, key: &str) -> Option<String> {
         })
 }
 
-fn attr_i32(e: &quick_xml::events::BytesStart, key: &str) -> Option<i32> {
+fn attr_i32(e: &BytesStart, key: &str) -> Option<i32> {
     attr_str(e, key).and_then(|v| v.parse().ok())
 }
 
-fn attr_f64(e: &quick_xml::events::BytesStart, key: &str) -> Option<f64> {
+fn attr_f64(e: &BytesStart, key: &str) -> Option<f64> {
     attr_str(e, key).and_then(|v| v.parse().ok())
 }
 
-fn attr_bool(e: &quick_xml::events::BytesStart, key: &str) -> Option<bool> {
+fn attr_bool(e: &BytesStart, key: &str) -> Option<bool> {
     attr_str(e, key).map(|v| v == "true")
 }
 
-fn set_i32(e: &quick_xml::events::BytesStart, key: &str, dst: &mut i32) {
+fn set_i32(e: &BytesStart, key: &str, dst: &mut i32) {
     if let Some(v) = attr_i32(e, key) {
         *dst = v;
     }
 }
 
-fn set_f64(e: &quick_xml::events::BytesStart, key: &str, dst: &mut f64) {
+fn set_f64(e: &BytesStart, key: &str, dst: &mut f64) {
     if let Some(v) = attr_f64(e, key) {
         *dst = v;
+    }
+}
+
+fn set_bool(e: &BytesStart, key: &str, dst: &mut bool) {
+    if let Some(v) = attr_bool(e, key) {
+        *dst = v;
+    }
+}
+
+/// `<walk ground="…"/>` and `<run ground="…"/>`.
+fn set_speed(e: &BytesStart, dst: &mut f64) {
+    if let Some(speed) = attr_f64(e, "ground") {
+        *dst = if speed <= 0.0 { 0.1 } else { speed };
     }
 }
 
