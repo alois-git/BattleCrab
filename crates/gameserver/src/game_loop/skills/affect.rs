@@ -60,23 +60,18 @@ pub(crate) fn targets_affected(
         AffectScope::Party => {
             sweep_group(world, caster_oid, target_oid, skill, limit, Group::Party)
         }
-        AffectScope::Pledge => {
-            sweep_group(world, caster_oid, target_oid, skill, limit, Group::Clan)
-        }
         AffectScope::Fan => sweep_fan(world, caster_oid, target_oid, skill, limit),
         AffectScope::Square | AffectScope::SquarePointBlank => {
             sweep_square(world, caster_oid, target_oid, skill, limit)
         }
-        AffectScope::DeadPledge => {
-            sweep_dead_group(world, caster_oid, target_oid, skill, limit, Group::Clan)
-        }
-        AffectScope::PartyPledge => sweep_group(
+        AffectScope::DeadPledge => sweep_dead_clan(world, caster_oid, target_oid, skill, limit),
+        AffectScope::Alliance => sweep_group(
             world,
             caster_oid,
             target_oid,
             skill,
             limit,
-            Group::PartyOrClan,
+            Group::ClanOrAlly,
         ),
         AffectScope::PartyPledgeAlly => sweep_group(
             world,
@@ -103,9 +98,8 @@ enum Centre {
 #[derive(Clone, Copy, PartialEq)]
 enum Group {
     Party,
-    Clan,
-    /// The target's clan or party.
-    PartyOrClan,
+    /// The target's clan or alliance.
+    ClanOrAlly,
     /// The target's party, clan or alliance.
     PartyClanOrAlly,
 }
@@ -209,22 +203,11 @@ fn sweep_group(
     };
     let range = skill.affect_range;
 
-    let members: Vec<i32> = match group {
-        // As on official C4, the summons of the party count as members.
-        Group::Party => crate::game_loop::party::group_or_self(world, target_oid)
-            .into_iter()
-            .flat_map(|member| {
-                [
-                    Some(member),
-                    crate::game_loop::servitor::servitor_of(world, member),
-                    crate::game_loop::servitor::pet_of(world, member),
-                ]
-            })
-            .flatten()
-            .collect(),
-        Group::PartyOrClan => world
+    let players: Vec<i32> = match group {
+        Group::Party => crate::game_loop::party::group_or_self(world, target_oid),
+        Group::ClanOrAlly => world
             .in_game_player_oids()
-            .filter(|&oid| same_clan(world, oid, target_oid) || same_party(world, oid, target_oid))
+            .filter(|&oid| same_clan(world, oid, target_oid) || same_ally(world, oid, target_oid))
             .collect(),
         Group::PartyClanOrAlly => world
             .in_game_player_oids()
@@ -234,23 +217,17 @@ fn sweep_group(
                     || same_party(world, oid, target_oid)
             })
             .collect(),
-        Group::Clan => {
-            let clan_id = clan_of_or_zero(world, target_oid);
-            if clan_id <= 0 {
-                vec![target_oid]
-            } else {
-                world
-                    .in_game_player_oids()
-                    .filter(|&oid| {
-                        world
-                            .objects
-                            .get_component::<Player>(&oid)
-                            .is_some_and(|p| p.clan_id == clan_id)
-                    })
-                    .collect()
-            }
-        }
     };
+    // As in aCis and on official C4, the summons of the members count too.
+    let members = players.into_iter().flat_map(|member| {
+        [
+            Some(member),
+            crate::game_loop::servitor::servitor_of(world, member),
+            crate::game_loop::servitor::pet_of(world, member),
+        ]
+        .into_iter()
+        .flatten()
+    });
 
     let mut affected = 1;
     for member in members {
@@ -278,40 +255,21 @@ fn sweep_group(
     out
 }
 
-/// The dead members of the target's group within `affect_range`, for mass resurrection.
+/// The dead members of the target's clan within `affect_range`, for mass resurrection.
 ///
 /// The target itself must also be dead to be included. Mass Resurrection targets its living
 /// caster, who is therefore left out.
-fn sweep_dead_group(
+fn sweep_dead_clan(
     world: &World,
     caster_oid: i32,
     target_oid: i32,
     skill: &Skill,
     limit: i32,
-    group: Group,
 ) -> Vec<i32> {
     let Some(origin) = maybe_position(world, target_oid) else {
         return Vec::new();
     };
     let range = skill.affect_range;
-
-    let same_group = |oid: i32| -> bool {
-        if oid == target_oid {
-            return true;
-        }
-        match group {
-            Group::Clan => same_clan(world, oid, target_oid),
-            Group::Party => same_party(world, oid, target_oid),
-            Group::PartyOrClan => {
-                same_clan(world, oid, target_oid) || same_party(world, oid, target_oid)
-            }
-            Group::PartyClanOrAlly => {
-                same_clan(world, oid, target_oid)
-                    || same_ally(world, oid, target_oid)
-                    || same_party(world, oid, target_oid)
-            }
-        }
-    };
 
     let mut out = Vec::new();
     let mut affected = 0;
@@ -319,7 +277,8 @@ fn sweep_dead_group(
         if limit > 0 && affected >= limit {
             break;
         }
-        if !is_dead(world, oid) || !same_group(oid) {
+        let is_member = oid == target_oid || same_clan(world, oid, target_oid);
+        if !is_dead(world, oid) || !is_member {
             continue;
         }
         let Some(pos) = maybe_position(world, oid) else {
@@ -656,7 +615,11 @@ pub(crate) fn passes_affect_object(
         AffectObject::All | AffectObject::Other => true,
         AffectObject::NotFriend => not_friend(world, caster_oid, candidate),
         AffectObject::Friend => is_friend(world, caster_oid, candidate),
-        AffectObject::Clan => same_clan(world, caster_oid, candidate),
+        AffectObject::Clan => {
+            caster_oid == candidate
+                || same_clan(world, caster_oid, candidate)
+                || same_npc_clan(world, caster_oid, candidate)
+        }
         // Players are never undead.
         AffectObject::UndeadRealEnemy => {
             caster_oid != candidate
@@ -806,8 +769,8 @@ fn mutual_clan_war(world: &World, a: i32, b: i32) -> bool {
     clans::wars::mutual_war_between(world, x, y)
 }
 
-/// Whether the candidate is the caster, a member of the caster's party or a member of the
-/// caster's clan. Monsters have no friends.
+/// Whether the candidate is the caster or belongs to the caster's party, clan or alliance.
+/// Monsters have no friends.
 fn is_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     // A summon counts as its owner. Day of Doom therefore never curses the player who
     // placed the totem, or their party and clan.
@@ -821,10 +784,9 @@ fn is_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if !both_players {
         return false;
     }
-    if same_party(world, caster_oid, candidate) {
-        return true;
-    }
-    same_clan(world, caster_oid, candidate)
+    same_party(world, caster_oid, candidate)
+        || same_clan(world, caster_oid, candidate)
+        || same_ally(world, caster_oid, candidate)
 }
 
 fn same_party(world: &World, a: i32, b: i32) -> bool {
@@ -845,4 +807,12 @@ fn same_clan(world: &World, a: i32, b: i32) -> bool {
     let ca = clan_of_or_zero(world, a);
     let cb = clan_of_or_zero(world, b);
     ca > 0 && ca == cb
+}
+
+/// Whether two NPCs belong to the same group of monsters, such as Giselle and her guards.
+fn same_npc_clan(world: &World, a: i32, b: i32) -> bool {
+    matches!(
+        (npc_template(world, a), npc_template(world, b)),
+        (Some(x), Some(y)) if x.shares_clan_with(y)
+    )
 }

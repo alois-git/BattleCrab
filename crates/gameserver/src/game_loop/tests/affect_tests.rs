@@ -494,7 +494,7 @@ fn dead_npc_body_point_blank_sweeps_only_corpses() {
 // ---------------------------------------------------------------------------
 
 /// Caster partied with `mate`, clanned with `clannie`, and a `stranger` who is
-/// neither — the fixture both PARTY_PLEDGE scopes read.
+/// neither.
 fn party_and_clan(world: &mut World) -> (i32, i32, i32) {
     let (mate, clannie, stranger) = (2002, 2003, 2004);
     for (cid, oid, x) in [(2, mate, 50), (3, clannie, 100), (4, stranger, 150)] {
@@ -510,24 +510,6 @@ fn party_and_clan(world: &mut World) -> (i32, i32, i32) {
             .clan_id = 88;
     }
     (mate, clannie, stranger)
-}
-
-/// `PARTY_PLEDGE` rejects a candidate only when it shares neither the clan
-/// nor the party.
-#[test]
-fn party_pledge_scope_covers_the_party_and_the_clan() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (mate, clannie, stranger) = party_and_clan(&mut world);
-
-    let mut skill = aoe_skill(1534, AffectScope::PartyPledge, AffectObject::All, 1000);
-    skill.target_type = TargetType::Self_;
-
-    let mut hit = targets_affected(&mut world, CASTER, CASTER, &skill);
-    assert_eq!(hit.first(), Some(&CASTER));
-    hit.sort_unstable();
-    assert_eq!(hit, vec![CASTER, mate, clannie]);
-    assert!(!hit.contains(&stranger));
 }
 
 #[test]
@@ -558,6 +540,62 @@ fn party_pledge_ally_scope_adds_the_alliance() {
     hit.sort_unstable();
     assert_eq!(hit, vec![CASTER, mate, clannie, ally]);
     assert!(!hit.contains(&stranger) && !hit.contains(&outsider));
+
+    // Allies are friends, and `ALLIANCE` leaves out party members of other clans.
+    skill.affect_scope = AffectScope::Alliance;
+    skill.affect_object = AffectObject::Friend;
+    let mut hit = targets_affected(&mut world, CASTER, CASTER, &skill);
+    hit.sort_unstable();
+    assert_eq!(hit, vec![CASTER, clannie, ally]);
+}
+
+/// Seal of Disease hits the target and the clan and allies of the target, not the caster's.
+#[test]
+fn seal_of_disease_spreads_to_the_clan_of_the_target() {
+    let (mut world, _db, _l) = cast_test_world();
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let (target, clan_mate, bystander) = (2002, 2003, 2004);
+    for (cid, oid, x) in [(2, target, 50), (3, clan_mate, 100), (4, bystander, 120)] {
+        let _ = ingame_caster(&mut world, cid, oid, x, 0);
+        crate::game_loop::combat::pvp::update_pvp_flag(&mut world, oid, 1);
+    }
+    for oid in [target, clan_mate] {
+        world
+            .objects
+            .get_component_mut::<Player>(&oid)
+            .unwrap()
+            .clan_id = 88;
+    }
+    let seal = skill_from_dist(1367);
+    let hit = targets_affected(&mut world, CASTER, target, &seal);
+    assert_eq!(hit, vec![target, clan_mate]);
+}
+
+/// Mighty Haste of a monster helps the monsters of its own clan.
+#[test]
+fn a_monster_buff_for_the_clan_reaches_monsters_of_the_same_clan() {
+    let (mut world, _db, _l) = cast_test_world();
+    let (caster, same_clan, other_clan) = (9101, 9102, 9103);
+    for (oid, npc_id, x) in [
+        (caster, 29101, 0),
+        (same_clan, 29102, 50),
+        (other_clan, 29103, 60),
+    ] {
+        add_test_npc(&mut world, oid, npc_id, "Monster", 40, x, 0, 0);
+    }
+    for (npc_id, clan) in [(29101, "orc"), (29102, "orc"), (29103, "elf")] {
+        let mut template = world.data.npc_data.get(npc_id).unwrap().clone();
+        template.clans = vec![clan.into()];
+        world.data.npc_data.insert_for_test(template);
+    }
+    let haste = skill_from_dist(5080);
+    let hit = targets_affected(&mut world, caster, caster, &haste);
+    assert_eq!(hit, vec![caster, same_clan]);
+}
+
+fn skill_from_dist(skill_id: i32) -> Skill {
+    let skills = crate::data::SkillData::load_from(crate::data::DIST_GAME);
+    skills.get(skill_id, 1).unwrap().clone()
 }
 
 /// Ten meteors fall 350 to 850 from Valakas, more than 400 apart, and hit what

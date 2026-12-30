@@ -10290,7 +10290,7 @@
 		<icon>icon.skill0286</icon>
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>9-10</affectLimit>
 		<affectRange>

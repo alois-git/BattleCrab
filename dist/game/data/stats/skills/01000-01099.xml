@@ -302,7 +302,8 @@
 		<icon>icon.skill1003</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PARTY_PLEDGE</affectScope>
+		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -310,7 +311,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>PA_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">285</value>
 			<value level="2">379</value>
@@ -477,6 +478,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -484,7 +486,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>CASTING_TIME_DOWN</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">379</value>
 			<value level="2">457</value>
@@ -648,6 +650,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -655,7 +658,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>PD_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">331</value>
 			<value level="2">418</value>
@@ -1184,6 +1187,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -1191,7 +1195,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>MD_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">379</value>
 			<value level="2">457</value>

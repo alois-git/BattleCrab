@@ -538,7 +538,8 @@
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
-		<affectRange>750</affectRange>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>1000</affectRange>
 		<effectPoint>
 			<value level="1">66</value>
 			<value level="2">76</value>
@@ -1014,11 +1015,12 @@
 		<icon>icon.skill1414</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
 		<abnormalType>MULTI_BUFF</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>597</effectPoint>
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1096,11 +1098,12 @@
 		<icon>icon.skill1415</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
 		<abnormalType>RESIST_DEBUFF_DISPEL</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>597</effectPoint>
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1126,11 +1129,12 @@
 		<icon>icon.skill1416</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
 		<abnormalType>CP_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1000</affectRange>
 		<effectPoint>597</effectPoint>
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1222,7 +1226,8 @@
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>200</affectRange>
+		<affectLimit>6-12</affectLimit>
+		<affectRange>230</affectRange>
 		<effectPoint>
 			<value level="1">-288</value>
 			<value level="2">-303</value>
@@ -1370,7 +1375,7 @@
 		<icon>icon.skill1419</icon>
 		<operateType>CA1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
+		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>15-25</affectLimit>
 		<affectRange>200</affectRange>
@@ -1415,7 +1420,7 @@
 		<icon>icon.skill1420</icon>
 		<operateType>CA1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
+		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>15-25</affectLimit>
 		<affectRange>200</affectRange>
@@ -1460,7 +1465,7 @@
 		<icon>icon.skill1421</icon>
 		<operateType>CA1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
+		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>15-25</affectLimit>
 		<affectRange>200</affectRange>
@@ -1534,7 +1539,7 @@
 		<icon>icon.skill1423</icon>
 		<operateType>CA1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
+		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>15-25</affectLimit>
 		<affectRange>200</affectRange>
@@ -1609,8 +1614,9 @@
 		<icon>icon.skill1425</icon>
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
-		<affectRange>900</affectRange>
+		<affectScope>ALLIANCE</affectScope>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>1000</affectRange>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<hitTime>5000</hitTime> <!-- Epilogue Modification -->
@@ -1641,8 +1647,9 @@
 		<icon>icon.skill1426</icon>
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
-		<affectRange>900</affectRange>
+		<affectScope>ALLIANCE</affectScope>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>1000</affectRange>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1670,12 +1677,13 @@
 		<icon>icon.skill1427</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>ALLIANCE</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>INVINCIBILITY</abnormalType>
 		<abnormalVisualEffect>INVINCIBILITY</abnormalVisualEffect>
-		<affectRange>450</affectRange>
+		<affectRange>1000</affectRange>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->

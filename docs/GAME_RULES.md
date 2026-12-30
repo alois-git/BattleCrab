@@ -363,8 +363,10 @@ Each point says where this server differs from CT_0.
 - **Wyvern Breath (4289)** can only be aimed at another player. It also hits hostile players
   and their summons near the target.
 
-- **Range of the Seals** (aCis, chosen by the owner) — Seal of Chaos, Winter, Flame, Poison,
-  Gloom and Mirage reach 200 around the caster, like the other Seals. Official C4 has 450.
+- **Who an area skill reaches** (aCis, chosen by the owner) — wherever aCis and official C4
+  differ, aCis decides. Examples: the Seals reach 200, Heroic Dread and Heroic Grandeur 1000,
+  and Heroic Valor and Miracle also reach the alliance. Mass Resurrection only reaches the
+  own clan, although its description speaks of the alliance.
 
 ### Buffs, PvP, death and servitors
 

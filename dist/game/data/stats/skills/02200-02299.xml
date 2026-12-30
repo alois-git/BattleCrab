@@ -1953,8 +1953,8 @@
 		<!-- Turns target to stone. -->
 		<icon>icon.ect_piece_of_paper_white_i00</icon>
 		<operateType>A2</operateType>
-		<targetType>SELF</targetType>
-		<affectScope>PARTY</affectScope>
+		<targetType>TARGET</targetType>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
 		<abnormalType>TURN_STONE</abnormalType>

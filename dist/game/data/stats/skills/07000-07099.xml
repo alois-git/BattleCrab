@@ -99,7 +99,10 @@
 	<skill id="7006" toLevel="13" name="The Love of Pa'agrio">
 		<!-- Greatly enhances alliance members' HP restoration. Effect 6. -->
 		<operateType>A2</operateType>
-		<targetType>SELF</targetType>
+		<targetType>TARGET</targetType>
+		<affectScope>ALLIANCE</affectScope>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>6</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>LIFE_FORCE_OTHERS</abnormalType>
@@ -117,7 +120,10 @@
 	<skill id="7007" toLevel="4" name="Greater Seal of Flame">
 		<!-- A protective ring of fire that continuously reduces HP of surrounding enemies and their alliance members. Effect 8. -->
 		<operateType>A2</operateType>
-		<targetType>SELF</targetType>
+		<targetType>TARGET</targetType>
+		<affectScope>ALLIANCE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>8</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>DOT_ATTR</abnormalType>

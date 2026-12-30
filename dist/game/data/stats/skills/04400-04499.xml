@@ -3006,10 +3006,10 @@
 	</skill>
 	<skill id="4477" toLevel="12" name="NPC Frost Wall">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>FAN</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>200</affectRange>
+		<affectLimit>5-12</affectLimit>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
 		<castRange>40</castRange>
@@ -3102,7 +3102,11 @@
 		<!-- Increases resistance to cold attacks. Effect 4. -->
 		<icon>icon.skill1182</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectLimit>10-10</affectLimit>
+		<affectRange>1500</affectRange>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>1800</abnormalTime>
 		<abnormalType>ARMOR_WATER</abnormalType>
@@ -3527,7 +3531,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>150</affectRange>
+		<affectRange>300</affectRange>
 		<effectPoint>-100</effectPoint>
 		<magicLevel>
 			<value level="1">10</value>
@@ -3576,137 +3580,12 @@
 		</effects>
 	</skill>
 	<skill id="4490" toLevel="12" name="NPC Holy Wall">
-		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>200</affectRange>
-		<attributeType>HOLY</attributeType>
-		<attributeValue>20</attributeValue>
-		<castRange>40</castRange>
-		<effectPoint>-100</effectPoint>
-		<effectRange>400</effectRange>
-		<fanRange>0;0;200;180</fanRange>
-		<hitTime>5000</hitTime>
-		<isMagic>1</isMagic> <!-- Magic Skill -->
-		<magicLevel>
-			<value level="1">10</value>
-			<value level="2">20</value>
-			<value level="3">30</value>
-			<value level="4">40</value>
-			<value level="5">50</value>
-			<value level="6">60</value>
-			<value level="7">70</value>
-			<value level="8">75</value>
-			<value level="9">80</value>
-			<value level="10">85</value>
-			<value level="11">90</value>
-			<value level="12">95</value>
-		</magicLevel>
-		<mpConsume>
-			<value level="1">14</value>
-			<value level="2">23</value>
-			<value level="3">32</value>
-			<value level="4">42</value>
-			<value level="5">54</value>
-			<value level="6">66</value>
-			<value level="7">78</value>
-			<value level="8">83</value>
-			<value level="9">87</value>
-			<value level="10">90</value>
-			<value level="11">92</value>
-			<value level="12">93</value>
-		</mpConsume>
-		<mpInitialConsume>
-			<value level="1">4</value>
-			<value level="2">6</value>
-			<value level="3">8</value>
-			<value level="4">11</value>
-			<value level="5">14</value>
-			<value level="6">17</value>
-			<value level="7">20</value>
-			<value level="8">21</value>
-			<value level="9">22</value>
-			<value level="10">23</value>
-			<value level="11">23</value>
-			<value level="12">24</value>
-		</mpInitialConsume>
-		<power>
-			<value level="1">18</value>
-			<value level="2">26</value>
-			<value level="3">38</value>
-			<value level="4">52</value>
-			<value level="5">68</value>
-			<value level="6">85</value>
-			<value level="7">102</value>
-			<value level="8">110</value>
-			<value level="9">116</value>
-			<value level="10">122</value>
-			<value level="11">126</value>
-			<value level="12">129</value>
-		</power>
-		<reuseDelay>15000</reuseDelay>
-		<effects>
-			<effect name="MagicalDamage" />
-		</effects>
+		<operateType>P</operateType>
+		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="4491" toLevel="12" name="Holy Weapon">
-		<!-- Makes sacred attacks. -->
-		<icon>icon.skill1043</icon>
-		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
-		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
-		<abnormalType>HOLY_ATTACK</abnormalType>
-		<activateRate>40</activateRate>
-		<affectRange>150</affectRange>
-		<basicProperty>MEN</basicProperty>
-		<castRange>500</castRange>
-		<coolTime>800</coolTime>
-		<effectPoint>-100</effectPoint>
-		<effectRange>1000</effectRange>
-		<hitTime>3200</hitTime>
-		<lvlBonusRate>1</lvlBonusRate>
-		<magicLevel>-1</magicLevel>
-		<mpConsume>
-			<value level="1">41</value>
-			<value level="2">66</value>
-			<value level="3">93</value>
-			<value level="4">127</value>
-			<value level="5">164</value>
-			<value level="6">202</value>
-			<value level="7">236</value>
-			<value level="8">252</value>
-			<value level="9">265</value>
-			<value level="10">274</value>
-			<value level="11">280</value>
-			<value level="12">283</value>
-		</mpConsume>
-		<power>
-			<value level="1">31</value>
-			<value level="2">70</value>
-			<value level="3">146</value>
-			<value level="4">278</value>
-			<value level="5">481</value>
-			<value level="6">758</value>
-			<value level="7">1084</value>
-			<value level="8">1251</value>
-			<value level="9">1408</value>
-			<value level="10">1547</value>
-			<value level="11">1658</value>
-			<value level="12">1745</value>
-		</power>
-		<reuseDelay>25000</reuseDelay>
-		<effects>
-			<effect name="PhysicalDamage" />
-			<effect name="StatModify">
-				<stat>holyPower</stat>
-				<amount>20</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
+		<operateType>P</operateType>
+		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="4492" toLevel="12" name="Enlarging Head Curse">
 		<!-- Temporarily enlarges the head. -->

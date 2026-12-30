@@ -499,7 +499,8 @@
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
-		<affectRange>900</affectRange>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">689</value>
 			<value level="2">722</value>
@@ -2930,7 +2931,8 @@
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
-		<affectRange>750</affectRange>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>1000</affectRange>
 		<effectPoint>398</effectPoint>
 		<hitTime>5000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -4173,10 +4175,11 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>CRITICAL_DMG_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>666</effectPoint>
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -4198,10 +4201,11 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>MA_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>666</effectPoint>
 		<hitTime>2500</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -4283,8 +4287,8 @@
 		<!-- Temporarily decreases enemy's alliance members' healing from heal spells and increases chance of buffs being removed. -->
 		<icon>icon.skill1367</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY_ONLY</targetType>
+		<affectScope>ALLIANCE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -4523,11 +4527,12 @@
 		<icon>icon.skill1374</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>ALLIANCE</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>HERO_BUFF</abnormalType>
-		<affectRange>600</affectRange>
+		<affectRange>1000</affectRange>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<effectPoint>331</effectPoint>
 		<hitTime>2500</hitTime>
@@ -4566,8 +4571,7 @@
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>HERO_DEBUFF</abnormalType>
 		<activateRate>80</activateRate>
-		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>1000</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<canBeDispelled>false</canBeDispelled>
@@ -4625,8 +4629,7 @@
 		<abnormalType>HERO_DEBUFF</abnormalType>
 		<abnormalVisualEffect>TURN_FLEE</abnormalVisualEffect>
 		<activateRate>80</activateRate>
-		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>1000</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<canBeDispelled>false</canBeDispelled>

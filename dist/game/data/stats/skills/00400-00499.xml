@@ -3967,12 +3967,13 @@
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
+		<affectLimit>10-10</affectLimit>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
 		<activateRate>50</activateRate>
-		<affectRange>200</affectRange>
+		<affectRange>150</affectRange>
 		<basicProperty>CON</basicProperty>
 		<coolTime>720</coolTime>
 		<effectPoint>-203</effectPoint>

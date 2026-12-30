@@ -201,17 +201,17 @@ fn loads_real_dist_files() {
     assert_eq!(sonic_storm.affect_limit, (5, 12));
 
     // Sonic Buster (9) hits a fan of 180° up to 200 units away, and Daemon Charge (5015) of
-    // Frintezza has `0;0;400;380`. All values are 0 without `<fanRange>`.
+    // Frintezza a strip that grows with each level. All values are 0 without `<fanRange>`.
     let sonic_buster = sd.get(9, 1).expect("Sonic Buster lvl 1");
     assert_eq!(sonic_buster.affect_scope, skill::target::AffectScope::Fan);
     assert_eq!(sonic_buster.fan_range, [0, 0, 200, 180]);
     assert_eq!(
         sd.get(5015, 1).expect("Daemon Charge 1").fan_range,
-        [0, 0, 400, 380]
+        [0, 0, 400, 150]
     );
     assert_eq!(
         sd.get(5015, 3).expect("Daemon Charge 3").fan_range,
-        [0, 0, 400, 380]
+        [0, 0, 700, 200]
     );
     assert_eq!(tempest.fan_range, [0; 4]);
 

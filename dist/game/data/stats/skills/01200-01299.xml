@@ -8905,6 +8905,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -8912,7 +8913,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>HIT_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">418</value>
 			<value level="2">495</value>
@@ -9076,6 +9077,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -9083,7 +9085,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>SHIELD_PROB_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">379</value>
 			<value level="2">457</value>
@@ -9696,7 +9698,8 @@
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>DEAD_PLEDGE</affectScope>
-		<affectRange>750</affectRange>
+		<affectObject>FRIEND</affectObject>
+		<affectRange>900</affectRange>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<effectPoint>
 			<value level="1">290</value>
@@ -9875,6 +9878,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">6</value>
 			<value level="2">7</value>
@@ -9892,7 +9896,7 @@
 		</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>LIFE_FORCE_ORC</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">418</value>
 			<value level="2">457</value>
@@ -10509,6 +10513,7 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -10516,7 +10521,7 @@
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>AVOID_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">379</value>
 			<value level="2">457</value>
@@ -10679,13 +10684,14 @@
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>BERSERKER</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">418</value>
 			<value level="2">495</value>
@@ -13419,14 +13425,15 @@
 		<icon>icon.skill1282</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PARTY_PLEDGE</affectScope>
+		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
 		</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>SPEED_UP</abnormalType>
-		<affectRange>900</affectRange>
+		<affectRange>1100</affectRange>
 		<effectPoint>
 			<value level="1">549</value>
 			<value level="2">597</value>
@@ -14393,11 +14400,11 @@
 		<!-- Level 170 (+30 Cost): By sending out a gigantic explosion, attacks multiple enemies. Enchant Cost: MP consumption is decreased. Power 54. -->
 		<icon>icon.skill1296</icon>
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>5-12</affectLimit>
-		<affectRange>100</affectRange>
+		<affectRange>200</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
 		<castRange>500</castRange>

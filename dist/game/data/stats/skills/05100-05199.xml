@@ -232,7 +232,7 @@
 		<!-- Temporarily immobilized and in a state of shock. -->
 		<icon>icon.skill0100</icon>
 		<operateType>A2</operateType>
-		<targetType>SELF</targetType>
+		<targetType>TARGET</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
@@ -240,7 +240,7 @@
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
 		<activateRate>30</activateRate>
-		<affectRange>200</affectRange>
+		<affectRange>150</affectRange>
 		<basicProperty>CON</basicProperty>
 		<coolTime>800</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -338,7 +338,7 @@
 		<abnormalType>ROOT_MAGICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>80</activateRate>
-		<affectRange>200</affectRange>
+		<affectRange>150</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>2500</hitTime>
@@ -481,10 +481,9 @@
 	<skill id="5119" toLevel="1" name="Bleed">
 		<icon>icon.skill0245</icon>
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>FAN</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>80</affectRange>
 		<castRange>40</castRange>
 		<coolTime>720</coolTime>
 		<effectPoint>-351</effectPoint>
@@ -504,7 +503,9 @@
 		<!-- Temporarily immobilized and in a state of shock. -->
 		<icon>icon.skill0100</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectRange>100</affectRange>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3</abnormalTime>
 		<abnormalType>STUN</abnormalType>
@@ -673,7 +674,9 @@
 		<!-- Maximizes archery ability. -->
 		<icon>icon.skill0459</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>7</abnormalTime>
 		<abnormalType>COMBINATION</abnormalType>
@@ -707,7 +710,9 @@
 		<!-- Maximizes Evasion and assassination skill. -->
 		<icon>icon.skill0460</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>7</abnormalTime>
 		<abnormalType>COMBINATION</abnormalType>
@@ -732,7 +737,9 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>300</affectRange>
 		<magicLevel>80</magicLevel>
 		<power>300</power>
@@ -745,7 +752,9 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>300</affectRange>
 		<magicLevel>80</magicLevel>
 		<power>300</power>
@@ -758,7 +767,9 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>300</affectRange>
 		<magicLevel>80</magicLevel>
 		<power>300</power>
@@ -771,7 +782,9 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>300</affectRange>
 		<magicLevel>80</magicLevel>
 		<power>300</power>
@@ -782,7 +795,9 @@
 	<skill id="5134" toLevel="1" name="Anti-Summoning Field">
 		<icon>icon.skill1424</icon>
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalTime>15</abnormalTime>
 		<affectRange>200</affectRange>
 		<attribute>5</attribute>
@@ -1014,7 +1029,9 @@
 		<!-- Decreases P. Atk./P. Def./Speed/HP recovery rate/type M. Def., and increases skill/magic MP consumption. Prevents from receiving buff. -->
 		<icon>icon.skill1422</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>MULTI_DEBUFF</abnormalType>
@@ -2458,10 +2475,9 @@
 	</skill>
 	<skill id="5184" toLevel="1" name="Production: Valakas Dragon Breath">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>FAN</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>1200</affectRange>
 		<castRange>600</castRange>
 		<coolTime>2000</coolTime>
 		<effectPoint>-100</effectPoint>

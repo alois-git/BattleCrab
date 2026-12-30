@@ -77,8 +77,6 @@ pub enum AffectScope {
     PointBlank,
     /// `PARTY`: the target's party (or the target alone when unpartied).
     Party,
-    /// `PLEDGE`: the target's clan mates in range.
-    Pledge,
     /// `FAN`: an arc of `fan_range[3]` degrees in front of the caster, opening
     /// towards the main target (rotated by `fan_range[1]`), radius
     /// `fan_range[2]`. The main target is always hit.
@@ -91,8 +89,8 @@ pub enum AffectScope {
     /// The dead members of the target's clan in reach. Mass
     /// resurrections use it.
     DeadPledge,
-    /// The clan and the party of the target.
-    PartyPledge,
+    /// The clan and the alliance of the target.
+    Alliance,
     /// The clan, the party and the alliance of the target.
     PartyPledgeAlly,
     /// `BALAKAS_SCOPE` (Valakas Meteor Storm 4690): ten meteors around the caster.
@@ -112,7 +110,7 @@ pub enum AffectObject {
     NotFriend,
     /// `FRIEND` (463) / `FRIEND_PC`: only the caster's own side.
     Friend,
-    /// `CLAN`: clan mates only.
+    /// `CLAN`: the caster and its clan. Monsters have clans too, which are groups of monsters.
     Clan,
     /// Undead monsters that the caster can attack (Holy Aura 107).
     UndeadRealEnemy,

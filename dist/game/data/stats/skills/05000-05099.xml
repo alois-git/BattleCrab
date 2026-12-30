@@ -35,10 +35,12 @@
 	<skill id="5002" toLevel="1" name="Giselle - Vampiric Rage">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>VAMPIRIC_ATTACK</abnormalType>
-		<affectRange>300</affectRange>
+		<affectRange>900</affectRange>
 		<effectPoint>200</effectPoint>
 		<hitTime>2000</hitTime>
 		<magicLevel>70</magicLevel>
@@ -54,11 +56,10 @@
 	</skill>
 	<skill id="5003" toLevel="1" name="Giselle - Tempest">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectLimit>5-12</affectLimit>
-		<affectRange>300</affectRange>
+		<affectRange>200</affectRange>
 		<attributeType>WIND</attributeType>
 		<castRange>500</castRange>
 		<effectPoint>-100</effectPoint>
@@ -314,9 +315,10 @@
 	<skill id="5009" toLevel="1" name="Frintezza's Ghostly Fighter">
 		<!-- A portrait ghost that can make physical attacks. -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>150</affectRange>
 		<attributeType>DARK</attributeType>
 		<castRange>150</castRange>
 		<effectPoint>-666</effectPoint>
@@ -332,9 +334,10 @@
 	<skill id="5010" toLevel="1" name="Frintezza's Ghostly Mage">
 		<!-- A portrait ghost that can make magical attacks. -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>150</affectRange>
 		<attributeType>DARK</attributeType>
 		<castRange>500</castRange>
 		<effectPoint>-666</effectPoint>
@@ -354,8 +357,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectLimit>5-12</affectLimit>
-		<affectRange>300</affectRange>
+		<affectRange>150</affectRange>
 		<effectPoint>-666</effectPoint>
 		<hitTime>1000</hitTime>
 		<isSuicideAttack>true</isSuicideAttack>
@@ -441,21 +443,21 @@
 		<!-- Level 5: Demon 2 slow charge. -->
 		<!-- Level 6: Demon 3 slow charge. -->
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectLimit>5-12</affectLimit>
-		<affectRange>
-			<value level="1">300</value>
-			<value level="2">300</value>
-			<value level="3">300</value>
-			<value level="4">400</value>
-			<value level="5">400</value>
-			<value level="6">400</value>
-		</affectRange>
+		<targetType>ENEMY</targetType>
+		<affectScope>SQUARE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<attributeType>DARK</attributeType>
 		<castRange>150</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>925</effectRange>
-		<fanRange>0;0;400;380</fanRange>
+		<fanRange>
+			<value level="1">0;0;400;150</value>
+			<value level="2">0;0;500;170</value>
+			<value level="3">0;0;700;200</value>
+			<value level="4">0;0;400;150</value>
+			<value level="5">0;0;500;170</value>
+			<value level="6">0;0;700;200</value>
+		</fanRange>
 		<hitTime>1500</hitTime>
 		<magicLevel>85</magicLevel>
 		<power>14397</power>
@@ -607,7 +609,10 @@
 			<value level="12">78</value>
 		</mpConsume>
 		<operateType>A2</operateType>
-		<targetType>NONE</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>150</affectRange>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>HOLY_ATTACK</abnormalType>
@@ -838,7 +843,10 @@
 		<!-- Level 3: Instantly reduces Casting Speed. Effect 3. -->
 		<icon>icon.skill1206</icon>
 		<operateType>A2</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -1297,7 +1305,10 @@
 	</skill>
 	<skill id="5047" toLevel="12" name="Castle Spinning Slash">
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>150</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>2000</hitTime>
 		<magicLevel>40</magicLevel>
@@ -1625,7 +1636,10 @@
 	<skill id="5054" toLevel="12" name="Castle Self AE Water">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1662,7 +1676,10 @@
 	<skill id="5055" toLevel="12" name="Castle Long AE Water">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1769,7 +1786,10 @@
 	<skill id="5057" toLevel="12" name="Castle Self AE Wind">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1806,7 +1826,10 @@
 	<skill id="5058" toLevel="12" name="Castle Long AE Wind">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1880,7 +1903,10 @@
 	<skill id="5060" toLevel="12" name="Castle Self AE Earth">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1917,7 +1943,10 @@
 	<skill id="5061" toLevel="12" name="Castle Long AE Earth">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1991,7 +2020,10 @@
 	<skill id="5063" toLevel="12" name="Castle Self AE Holy">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2028,7 +2060,10 @@
 	<skill id="5064" toLevel="12" name="Castle Long AE Holy">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2135,7 +2170,10 @@
 	<skill id="5066" toLevel="12" name="Castle Self AE Unholy">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2172,7 +2210,10 @@
 	<skill id="5067" toLevel="12" name="Castle Long AE Unholy">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
-		<targetType>NONE</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2691,7 +2732,8 @@
 		<icon>icon.skill0100</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>ATTACK_TIME_DOWN</abnormalType>
@@ -2718,11 +2760,12 @@
 		<icon>icon.skill0100</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>PA_UP</abnormalType>
-		<affectRange>1000</affectRange>
+		<affectRange>900</affectRange>
 		<effectPoint>100</effectPoint>
 		<hitTime>3000</hitTime>
 		<magicLevel>80</magicLevel>
@@ -2886,8 +2929,8 @@
 		<!-- Temporarily stunned and immobilized. -->
 		<icon>icon.skill5085</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3055,8 +3098,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectLimit>5-12</affectLimit>
-		<affectRange>300</affectRange>
+		<affectRange>250</affectRange>
 		<effectPoint>0</effectPoint>
 		<hitTime>100</hitTime>
 		<isSuicideAttack>true</isSuicideAttack>
@@ -3103,8 +3145,7 @@
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectLimit>5-12</affectLimit>
-		<affectRange>300</affectRange>
+		<affectRange>150</affectRange>
 		<effectPoint>0</effectPoint>
 		<hitTime>100</hitTime>
 		<isSuicideAttack>true</isSuicideAttack>
