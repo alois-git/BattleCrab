@@ -668,7 +668,7 @@ fn chase_pawn(
     let Some(attacker) = combatant(world, object_id) else {
         return;
     };
-    let Some((mut dest_x, mut dest_y, dest_z, heading)) =
+    let Some((mut dest_x, mut dest_y, mut dest_z, heading)) =
         pawn_destination(&attacker, target, offset as f64)
     else {
         return;
@@ -698,11 +698,13 @@ fn chase_pawn(
     {
         (dest_x, dest_y) = position::walk_end_before_door(world, start, (dest_x, dest_y));
     }
-    let (wanted_x, wanted_y) = (dest_x, dest_y);
+    let (wanted_x, wanted_y, wanted_z) = (dest_x, dest_y, dest_z);
     let wanted_distance =
         (((dest_x - start.0) as f64).powi(2) + ((dest_y - start.1) as f64).powi(2)).sqrt();
     if world.path_finding > 0 && !position::is_flying_or_swimming(world, object_id) {
-        (dest_x, dest_y, _) = world
+        // The height comes from the reachable point too. With the height of the target, clients
+        // would show the walker up on the rock that stopped it.
+        (dest_x, dest_y, dest_z) = world
             .geo
             .get_valid_location(start.0, start.1, start.2, dest_x, dest_y, dest_z);
     }
@@ -742,7 +744,7 @@ fn chase_pawn(
             client_id,
             object_id,
             start,
-            (wanted_x, wanted_y, dest_z),
+            (wanted_x, wanted_y, wanted_z),
         );
         return;
     }

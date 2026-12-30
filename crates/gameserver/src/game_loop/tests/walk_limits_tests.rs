@@ -562,3 +562,43 @@ fn a_scattered_teleport_does_not_land_behind_the_wall() {
     let (landed_x, landed_y, _) = place(&world, WALKER);
     assert_eq!((landed_x, landed_y), (x, y), "the walls are unknown there");
 }
+
+/// The monster stands on a plateau. The player below runs up to its foot, and the clients
+/// must not hear of the height of the plateau: they would show the player up there.
+#[test]
+fn a_chase_stopped_by_a_rock_stays_on_the_ground() {
+    let (mut world, _db, _l) = combat_test_world();
+    let mut engine = crate::geo::GeoEngine::empty();
+    engine.set_region(
+        11,
+        10,
+        crate::geo::synthetic_region(|x, y| {
+            if x > 10 {
+                (200, crate::geo::NSWE_ALL)
+            } else {
+                crate::geo::wall_column(x, y)
+            }
+        }),
+    );
+    world.geo = Arc::new(engine);
+    world.path_finding = 1;
+    let (x, y, _) = cell(&world, 1, 5);
+    let (monster_x, monster_y, _) = cell(&world, 40, 5);
+    let mut rx = ingame_player(&mut world, CLIENT, WALKER, x, y, 0);
+    add_test_npc(
+        &mut world, MOB_ID, MOB_ID, "Monster", 20, monster_x, monster_y, 200,
+    );
+    drain(&mut rx);
+
+    crate::game_loop::combat::start_attack_intent(&mut world, CLIENT, WALKER, MOB_ID);
+
+    let walk = drain(&mut rx)
+        .into_iter()
+        .find(|p| p[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION)
+        .expect("the player runs to the rock");
+    let coordinate = |at: usize| i32::from_le_bytes(walk[at..at + 4].try_into().unwrap());
+    let (foot_x, _, _) = cell(&world, 9, 5);
+    assert_eq!((coordinate(5), coordinate(13)), (foot_x, 0));
+    advance_world(&mut world, 20);
+    assert_eq!(maybe_position(&world, WALKER).unwrap().z, 0);
+}
