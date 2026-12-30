@@ -928,3 +928,35 @@ fn a_hungry_mount_is_slow_and_the_mount_button_keeps_it() {
             .is_mounted()
     );
 }
+
+/// A hungry mount eats from the rider's bag. It takes any food of its list, not only the
+/// first one.
+#[test]
+fn a_hungry_mount_eats_carried_food() {
+    const SECOND_FOOD: i32 = 5168;
+    let (mut world, _tx, _db, _l) = test_world();
+    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .level = 55;
+    register_strider_with_feed(&mut world, 100, 10, 20);
+    let mut strider = world.data.pet_data.get(12526).unwrap().clone();
+    strider.food_item_ids = vec![5169, SECOND_FOOD];
+    world.data.pet_data.insert_for_test(strider);
+    give_item(&mut world, 3001, 7001, SECOND_FOOD, 3);
+    crate::game_loop::admin::mounts::mount_player(&mut world, 3001, 12526, 1);
+    let food_count = |w: &World| {
+        w.objects
+            .get_component::<Inventory>(&3001)
+            .unwrap()
+            .count_of(SECOND_FOOD)
+    };
+
+    crate::game_loop::admin::mounts::handle_mount_feed_tick(&mut world, 3001);
+    assert_eq!(food_count(&world), 3, "90 % is not hungry");
+    crate::game_loop::admin::mounts::set_current_feed(&mut world, 3001, 60);
+    crate::game_loop::admin::mounts::handle_mount_feed_tick(&mut world, 3001);
+    assert_eq!(food_count(&world), 2);
+}

@@ -83,7 +83,7 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
         }
         ItemHandler::Book => read_book(world, client_id, object_id, item_object_id),
         ItemHandler::RollingDice => roll_dice(world, client_id, object_id, item_object_id),
-        ItemHandler::PetFood => feed_mount(world, client_id, object_id, item_object_id),
+        ItemHandler::PetFood => feed_mount(world, object_id, item_object_id),
         ItemHandler::MercTicket => {
             if let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) {
                 crate::game_loop::siege::use_mercenary_ticket(
@@ -222,7 +222,7 @@ fn roll_dice(world: &mut World, client_id: u32, object_id: i32, item_object_id: 
 
 /// A rider eats the food of the mount, which feeds the mount. Pets eat through
 /// `servitor::handle_pet_use_item`.
-fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id: i32) {
+pub(crate) fn feed_mount(world: &mut World, object_id: i32, item_object_id: i32) {
     use crate::network::server_packets::sm_ids;
     let Some(item_id) = inventory::item_id_of(world, object_id, item_object_id) else {
         return;
@@ -238,7 +238,7 @@ fn feed_mount(world: &mut World, _client_id: u32, object_id: i32, item_object_id
             .data
             .pet_data
             .get(mount_npc_id)
-            .is_some_and(|t| t.food_item_id == item_id);
+            .is_some_and(|t| t.food_item_ids.contains(&item_id));
     if !eats {
         helpers::send_sm_to_player(
             world,

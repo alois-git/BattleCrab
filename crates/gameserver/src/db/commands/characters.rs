@@ -275,6 +275,16 @@ pub(super) async fn clear_recommends(db: &DatabaseConnection, char_id: i32) {
     );
 }
 
+pub(super) async fn mark_all_characters_offline(db: &DatabaseConnection) {
+    warn_err(
+        entity::characters::Entity::update_many()
+            .col_expr(entity::characters::Column::Online, 0.into())
+            .filter(entity::characters::Column::Online.ne(0))
+            .exec(db)
+            .await,
+    );
+}
+
 pub(super) async fn repair_character(db: &DatabaseConnection, char_name: String) {
     // Each statement runs on its own, so a failed one does not stop the others.
     warn_err(

@@ -111,7 +111,7 @@ fn give_collar(world: &mut World) -> i32 {
         .insert_for_test(crate::data::pet_data::PetTemplate {
             npc_id: WOLF_NPC,
             item_id: WOLF_COLLAR,
-            food_item_id: 2515,
+            food_item_ids: vec![2515],
             hungry_limit: 55,
             load: 54_510,
             levels: [(

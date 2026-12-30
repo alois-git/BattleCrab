@@ -16,6 +16,9 @@ use crate::scheduler::ScheduledTask;
 use crate::world::World;
 /// Prepares the world before anyone can log in: NPCs, doors and the regular tasks.
 pub(super) fn boot(world: &mut World) {
+    let _ = world
+        .db
+        .send(crate::db::DbCommand::MarkAllCharactersOffline);
     crate::game_loop::npc::spawn_all(world);
     // DoorData's boot spawn (entities + BY_TIME cycles; the collision grid
     // was registered into the GeoEngine in main.rs, before it was shared).
@@ -47,6 +50,9 @@ pub(super) fn boot(world: &mut World) {
 /// database thread is told to stop, so it still handles all these commands.
 pub(super) fn shutdown_flush(world: &mut World) {
     net::save_all_players(world);
+    let _ = world
+        .db
+        .send(crate::db::DbCommand::MarkAllCharactersOffline);
     // Only needed if the offline shops are not saved during play. Otherwise the rows are
     // already up to date.
     offline_trade::store_offliners(world);

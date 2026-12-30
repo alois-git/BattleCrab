@@ -262,7 +262,7 @@ fn add_wind_pets(world: &mut World) {
             .insert_for_test(crate::data::pet_data::PetTemplate {
                 npc_id,
                 item_id,
-                food_item_id: 4038,
+                food_item_ids: vec![4038],
                 hungry_limit: 55,
                 load: 54_510,
                 levels: [(

@@ -259,9 +259,9 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_serverinfo" => admin_serverinfo(world, client_id),
         "admin_manor" => admin_manor(world, client_id),
         "admin_instance" | "admin_instances" => admin_instance_panel(world, client_id),
-        // The button "Show me all templates" sends `admin_listinstances`, which is missing
-        // in `AdminCommands.xml`.
-        "admin_instancelist" => admin_instance_list(world, client_id, &args),
+        "admin_instancelist" | "admin_listinstances" => {
+            admin_instance_list(world, client_id, &args)
+        }
         "admin_instancecreate" => admin_instance_create(world, client_id, object_id, &args),
         "admin_instanceteleport" => admin_instance_teleport(world, client_id, object_id, &args),
         "admin_instancedestroy" => admin_instance_destroy(world, client_id, &args),

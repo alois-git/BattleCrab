@@ -7,7 +7,7 @@ mod conditions;
 pub(crate) mod cursed_weapon;
 pub mod enchant;
 mod equip;
-mod etc_item;
+pub(crate) mod etc_item;
 pub(crate) mod ground_items;
 mod handlers;
 pub(crate) mod item_mana;

@@ -1,5 +1,5 @@
 //! The names and object ids of all characters, also of those who are offline. Loaded at
-//! boot and updated when a character is created or deleted.
+//! boot and updated when a character is created, renamed or deleted.
 
 use crate::model::Player;
 use crate::world::World;

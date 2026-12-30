@@ -314,8 +314,7 @@ pub(crate) async fn write_player(
     let b = &s.base;
     let char_id = b.object_id;
 
-    // `online` is always 0, because nothing reads it. Columns that are not set keep their
-    // stored value.
+    // Columns that are not set keep their stored value.
     entity::characters::ActiveModel {
         char_id: Unchanged(char_id),
         level: Set(Some(b.level)),
@@ -349,7 +348,6 @@ pub(crate) async fn write_player(
         onlinetime: Set(Some(i32::try_from(b.online_seconds).unwrap_or(i32::MAX))),
         rec_have: Set(b.rec_have),
         rec_left: Set(b.rec_left),
-        online: Set(Some(0)),
         last_access: Set(now_millis()),
         ..Default::default()
     }

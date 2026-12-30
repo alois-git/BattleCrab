@@ -1510,6 +1510,18 @@ price named (CT_0 looks at the first line of the item only).
 - **Online time:** the total time in the game is saved with the character, and the dashboard
   shows it.
 
+- **Seven Signs areas** (aCis) — in the festival halls, the Dimensional Rift and the Four
+  Sepulchers everyone outside the own party can be attacked without Ctrl. A player who dies
+  there drops no items, and nobody can be summoned. aCis also gives no HP and MP for a level
+  gained there; this server still does.
+- **Clan skills** (aCis) — they work only while the clan has more than 0 reputation. The clan
+  window shows the clan's place by reputation, for the first 99 clans. aCis computes the
+  places once a day, this server at once.
+- **Mounts** (aCis) — a hungry mount is half as fast, and the mount button does not work while
+  it is hungry. It eats food from the rider's bag. A wyvern without food brings its rider to
+  town.
+- **Taking items off** (aCis) — not possible while casting, fishing, stunned or dead.
+
 ### Recommendations
 
 - **Give** — `RequestEvaluate` refuses a character already recommended today

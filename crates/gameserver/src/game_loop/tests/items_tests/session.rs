@@ -29,6 +29,13 @@ fn restart_stores_player_and_returns_to_lobby() {
         (save.base.object_id, save.base.exp, save.base.x),
         (5001, 1234, 777)
     );
+    assert!(matches!(
+        db_rx.try_recv(),
+        Ok(db::DbCommand::SetCharacterOnline {
+            char_id: 5001,
+            is_online: false
+        })
+    ));
     match db_rx.try_recv() {
         Ok(db::DbCommand::LoadCharacters { client_id, account }) => {
             assert_eq!((client_id, account.as_str()), (1, "bob"));

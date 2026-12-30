@@ -267,18 +267,25 @@ pub(super) fn admin_clan_info(world: &mut World, client_id: u32, object_id: i32)
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
     };
-    // Castle, reputation and alliance are not filled in. The page always shows "No", 0 and
-    // "Not in ally".
+    let castle = world
+        .castles
+        .iter()
+        .find(|c| c.id == clan.castle_id)
+        .map_or("No".into(), |c| c.name.clone());
+    let alliance = if clan.ally_id != 0 {
+        clan.ally_name.clone()
+    } else {
+        "Not in ally".into()
+    };
     let r: Vec<(&str, String)> = vec![
         ("clan_name", clan.name.clone()),
         ("clan_leader", clan.leader_name().to_string()),
         ("clan_level", clan.level.to_string()),
-        ("clan_has_castle", "No".into()),
+        ("clan_has_castle", castle),
         ("clan_has_clanhall", clan_hall),
-        ("clan_has_fortress", "No".into()),
-        ("clan_points", "0".into()),
+        ("clan_points", clan.reputation_score.to_string()),
         ("clan_players_count", clan.members.len().to_string()),
-        ("clan_ally", "Not in ally".into()),
+        ("clan_ally", alliance),
         ("current_player_objectId", target.to_string()),
         ("current_player_name", name),
     ];

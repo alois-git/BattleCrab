@@ -3,6 +3,7 @@
 
 use crate::game_loop::admin::find_online_player;
 use crate::game_loop::helpers::{send_message, send_sm_bare_to_client};
+use crate::game_loop::social::char_names;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
 use crate::model::components;
@@ -393,8 +394,7 @@ pub(super) fn admin_edit_character(world: &mut World, client_id: u32, object_id:
     super::menu::show_admin_html_replace(world, client_id, "charedit.htm", &r);
 }
 
-/// `//changename <newname>`: renames the selected player. Only the names of online players
-/// are checked, so the new name can already belong to an offline character.
+/// `//changename <newname>`: renames the selected player.
 pub(super) fn admin_changename(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     let Some(new_name) = args.first().map(|s| s.to_string()) else {
         send_message(world, client_id, "Usage: //changename <new_name>");
@@ -404,7 +404,7 @@ pub(super) fn admin_changename(world: &mut World, client_id: u32, object_id: i32
         send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return;
     };
-    if find_online_player(world, &new_name).is_some() {
+    if char_names::char_id_by_name(world, &new_name).is_some() {
         send_message(
             world,
             client_id,
@@ -412,9 +412,21 @@ pub(super) fn admin_changename(world: &mut World, client_id: u32, object_id: i32
         );
         return;
     }
+    let old_name = helpers::player_name_or_empty(world, target);
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.name = new_name.clone();
     }
+    char_names::on_character_deleted(world, &old_name);
+    char_names::on_character_created(world, &new_name, target);
+    for clan in world.clans.values_mut() {
+        if let Some(member) = clan.members.iter_mut().find(|m| m.char_id == target) {
+            member.name = new_name.clone();
+        }
+    }
+    let _ = world.db.send(crate::db::DbCommand::RenameCharacter {
+        char_id: target,
+        name: new_name.clone(),
+    });
     crate::game_loop::character::player_info::broadcast_user_info(world, target);
     super::visibility::update_region(world, target);
     send_message(world, client_id, &format!("Changed name to {new_name}"));

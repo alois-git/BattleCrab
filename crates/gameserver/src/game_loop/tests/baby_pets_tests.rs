@@ -29,7 +29,7 @@ fn baby_pet_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
         .insert_for_test(crate::data::pet_data::PetTemplate {
             npc_id: BABY_BUFFALO,
             item_id: BUFFALO_COLLAR,
-            food_item_id: 2515,
+            food_item_ids: vec![2515],
             hungry_limit: 55,
             load: 54_510,
             levels: [(

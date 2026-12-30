@@ -763,6 +763,27 @@ pub(crate) async fn run(
             DbCommand::ClearRecommends { char_id } => {
                 characters::clear_recommends(&db, char_id).await
             }
+            DbCommand::SetCharacterOnline { char_id, is_online } => {
+                set_char_col(
+                    &db,
+                    char_id,
+                    entity::characters::Column::Online,
+                    i32::from(is_online).into(),
+                )
+                .await
+            }
+            DbCommand::MarkAllCharactersOffline => {
+                characters::mark_all_characters_offline(&db).await
+            }
+            DbCommand::RenameCharacter { char_id, name } => {
+                set_char_col(
+                    &db,
+                    char_id,
+                    entity::characters::Column::CharName,
+                    name.into(),
+                )
+                .await
+            }
             DbCommand::RepairCharacter { char_name } => {
                 characters::repair_character(&db, char_name).await
             }

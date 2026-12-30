@@ -604,17 +604,28 @@ fn admin_remove_exp_sp_reduces() {
     assert_eq!(p.sp, 300, "sp reduced");
 }
 
-/// `//changename` renames the targeted player; a collision with an online name
-/// is rejected.
+/// `//changename` renames the targeted player and saves the name. The name of an offline
+/// character is refused.
 #[test]
 fn admin_changename_renames_target() {
-    let (mut world, ..) = admin_world();
+    let (mut world, _db_tx, mut db_rx, _link_rx) = admin_world();
+    world.char_ids_by_name.insert("offline".into(), 9999);
     let mut gm_rx = ingame_player_access(&mut world, 1, 8903, 100);
     let mut victim_rx = ingame_player_access(&mut world, 2, 8904, 0);
     drain(&mut gm_rx);
     drain(&mut victim_rx);
     world.objects.add_components(&8903, TargetRef(Some(8904)));
     on_packet(&mut world, 1, build_admin("changename Renamed"));
+    assert_eq!(
+        world.objects.get_component::<Player>(&8904).unwrap().name,
+        "Renamed"
+    );
+    assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
+        c,
+        db::DbCommand::RenameCharacter { char_id: 8904, name } if name == "Renamed"
+    )));
+
+    on_packet(&mut world, 1, build_admin("changename Offline"));
     assert_eq!(
         world.objects.get_component::<Player>(&8904).unwrap().name,
         "Renamed"

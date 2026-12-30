@@ -758,6 +758,17 @@ pub enum DbCommand {
     ClearRecommends {
         char_id: i32,
     },
+    /// Marks a character as playing or not. The dashboard counts these marks.
+    SetCharacterOnline {
+        char_id: i32,
+        is_online: bool,
+    },
+    /// Removes the marks that a crash has left behind.
+    MarkAllCharactersOffline,
+    RenameCharacter {
+        char_id: i32,
+        name: String,
+    },
     /// Repairs a broken character who is offline (`//repair`): it moves to a safe place,
     /// loses its shortcuts and has all its items put back into the inventory.
     RepairCharacter {

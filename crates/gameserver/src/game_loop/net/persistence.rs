@@ -52,6 +52,10 @@ pub(crate) fn store_and_remove_player(world: &mut World, player_object_id: i32) 
         let _ = world.db.send(db::DbCommand::StorePlayer {
             save: Box::new(save),
         });
+        let _ = world.db.send(db::DbCommand::SetCharacterOnline {
+            char_id: player_object_id,
+            is_online: false,
+        });
     }
 }
 

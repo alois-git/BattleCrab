@@ -19,6 +19,8 @@ use crate::model::skill::target::OperateType;
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
+const WYVERN_MOUNT_TYPE: u8 = 2;
+
 /// The mount types of the client.
 pub(crate) const STRIDER: u8 = 1;
 pub(crate) const WYVERN: u8 = 2;
@@ -467,8 +469,17 @@ pub(crate) fn handle_mount_feed_tick(world: &mut World, target: i32) {
         .map_or(0, |p| p.mount_feed);
     if feed > consume {
         set_current_feed(world, target, feed - consume);
+        eat_carried_food(world, target);
     } else {
         set_current_feed(world, target, 0);
+        // A rider in the air cannot get off, so a wyvern first brings its rider to town.
+        let is_flying = world
+            .objects
+            .get_component::<Player>(&target)
+            .is_some_and(|p| p.mount_type == WYVERN_MOUNT_TYPE);
+        if is_flying {
+            crate::game_loop::npc::bosses::common::send_to_town(world, target);
+        }
         dismount(world, target);
         send_sm_bare_to_client(
             world,
@@ -480,6 +491,35 @@ pub(crate) fn handle_mount_feed_tick(world: &mut World, target: i32) {
     world.scheduler.schedule(
         world.tick + FEED_TICK_SECS * TICKS_PER_SECOND,
         crate::scheduler::ScheduledTask::MountFeedTick { player_oid: target },
+    );
+}
+
+/// A hungry mount eats food from the rider's inventory.
+fn eat_carried_food(world: &mut World, rider: i32) {
+    if !is_mount_hungry(world, rider) {
+        return;
+    }
+    let mount_npc_id = world
+        .objects
+        .get_component::<Player>(&rider)
+        .map_or(0, |p| p.mount_npc_id);
+    let carried_food = world.data.pet_data.get(mount_npc_id).and_then(|mount| {
+        let inventory = world.objects.get_component::<Inventory>(&rider)?;
+        mount
+            .food_item_ids
+            .iter()
+            .find_map(|&food_id| inventory.first_of_item(food_id))
+            .map(|item| (item.object_id, item.item_id))
+    });
+    let Some((food_object_id, food_id)) = carried_food else {
+        return;
+    };
+    crate::game_loop::items::etc_item::feed_mount(world, rider, food_object_id);
+    super::helpers::send_sm_to_player(
+        world,
+        rider,
+        sm_ids::YOUR_PET_WAS_HUNGRY_SO_IT_ATE_S1,
+        &[server_packets::SmParam::ItemName(food_id)],
     );
 }
 

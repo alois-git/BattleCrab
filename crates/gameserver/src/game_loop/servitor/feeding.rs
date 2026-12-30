@@ -129,11 +129,10 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
         );
     } else {
         // Auto-eat: the food lives in the *pet's* inventory, not the owner's.
-        let food_id = npc_template_id(world, pet_oid)
+        let eaten_foods: &[i32] = npc_template_id(world, pet_oid)
             .and_then(|id| world.data.pet_data.get(id))
-            .map(|t| t.food_item_id)
-            .unwrap_or(0);
-        if food_id == 0 {
+            .map_or(&[], |t| &t.food_item_ids);
+        if eaten_foods.is_empty() {
             // No food defined for the species: only the warning.
             if is_hungry(world, pet_oid) {
                 notify_owner(
@@ -144,11 +143,16 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
                 );
             }
         } else {
-            let has_food = world
+            let carried_food = world
                 .objects
                 .get_component::<crate::model::inventory::PetInventory>(&owner)
-                .is_some_and(|pi| pi.0.count_of(food_id) > 0);
-            if has_food && is_hungry(world, pet_oid) {
+                .and_then(|pi| {
+                    eaten_foods
+                        .iter()
+                        .copied()
+                        .find(|&id| pi.0.count_of(id) > 0)
+                });
+            if let Some(food_id) = carried_food.filter(|_| is_hungry(world, pet_oid)) {
                 notify_owner(
                     world,
                     owner,
@@ -563,7 +567,7 @@ pub(crate) fn handle_pet_use_item(world: &mut World, client_id: u32, body: &[u8]
 
     let eats = npc_template_id(world, pet_oid)
         .and_then(|id| world.data.pet_data.get(id))
-        .is_some_and(|t| t.food_item_id == item_id);
+        .is_some_and(|t| t.food_item_ids.contains(&item_id));
     if !eats {
         notify_owner(world, owner, sm_ids::THIS_PET_CANNOT_USE_THIS_ITEM, &[]);
         return;

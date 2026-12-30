@@ -67,8 +67,8 @@ pub struct PetTemplate {
     /// the *object id* of one such item, which is how two collars of the same
     /// kind stay two different pets.
     pub item_id: i32,
-    /// The food item this pet eats (`PetFood` handler checks it).
-    pub food_item_id: i32,
+    /// The items this pet eats.
+    pub food_item_ids: Vec<i32>,
     pub hungry_limit: i32,
     /// Inventory weight limit.
     pub load: i32,
@@ -292,13 +292,12 @@ fn parse_str(
                         if !in_stats {
                             match key.as_str() {
                                 // The food can be a list, such as `5169;5168;6316` for
-                                // striders. Only the first one is kept.
+                                // striders.
                                 "food" => {
-                                    t.food_item_id = val
+                                    t.food_item_ids = val
                                         .split(';')
-                                        .next()
-                                        .and_then(|v| v.trim().parse().ok())
-                                        .unwrap_or(0)
+                                        .filter_map(|v| v.trim().parse().ok())
+                                        .collect()
                                 }
                                 "hungry_limit" => t.hungry_limit = val.parse().unwrap_or(0),
                                 "load" => t.load = val.parse().unwrap_or(0),
@@ -374,13 +373,12 @@ mod tests {
         let d = dist::pets();
         assert_eq!(d.len(), 12, "pet species");
 
-        // Wind Strider (12526) lists three foods (`5169;5168;6316`); the
-        // first must survive the parse instead of the whole value failing.
-        assert_eq!(d.get(12526).expect("Wind Strider").food_item_id, 5169);
+        let strider = d.get(12526).expect("Wind Strider");
+        assert_eq!(strider.food_item_ids, [5169, 5168, 6316]);
 
         let wolf = d.get(12077).expect("Wolf 12077 loads");
         assert_eq!(wolf.item_id, 2375, "summoned by the Wolf Collar");
-        assert_eq!(wolf.food_item_id, 2515, "eats Pet Food");
+        assert_eq!(wolf.food_item_ids, [2515], "eats Pet Food");
         assert_eq!(wolf.hungry_limit, 55);
 
         let l1 = wolf.levels.get(&1).expect("Wolf level 1");

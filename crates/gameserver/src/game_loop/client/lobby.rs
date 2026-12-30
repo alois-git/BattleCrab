@@ -606,6 +606,10 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // A character who still has a cursed weapon is cursed again. Cursed weapons in the bag
     // of anyone else are removed.
     crate::game_loop::items::cursed_weapon::on_enter_world(world, client_id, object_id);
+    let _ = world.db.send(crate::db::DbCommand::SetCharacterOnline {
+        char_id: object_id,
+        is_online: true,
+    });
     // Schedules the first autosave.
     let due = world.tick + world.cfg.character.character_data_store_interval_ticks;
     world.player_autosave_due.insert(object_id, due);
