@@ -2036,7 +2036,7 @@
 				<chance>80</chance>
 			</effect>
 			<effect name="TargetCancel">
-				<chance>70</chance>
+				<chance>80</chance>
 			</effect>
 		</effects>
 	</skill>

@@ -51,14 +51,6 @@ pub(crate) fn confusion_victim(world: &mut World, confused_oid: i32) -> Option<i
     pick_one(world, &candidates)
 }
 
-/// Whom `RandomizeHate` turns its victim on: anybody it sees except the caster and monsters
-/// of its own faction.
-pub(crate) fn random_bystander(world: &mut World, victim_oid: i32, caster_oid: i32) -> Option<i32> {
-    let mut candidates = crate::game_loop::space::visibility::visible_creatures(world, victim_oid);
-    candidates.retain(|&oid| oid != caster_oid && !same_npc_faction(world, victim_oid, oid));
-    pick_one(world, &candidates)
-}
-
 fn pick_one(world: &World, candidates: &[i32]) -> Option<i32> {
     if candidates.is_empty() {
         return None;
@@ -66,15 +58,6 @@ fn pick_one(world: &World, candidates: &[i32]) -> Option<i32> {
     candidates
         .get(world.roll(candidates.len() as i32) as usize)
         .copied()
-}
-
-/// Whether two NPCs belong to the same faction. Players are in none.
-fn same_npc_faction(world: &World, a_oid: i32, b_oid: i32) -> bool {
-    let clan_of = |oid: i32| npc::npc_template(world, oid).map(|t| t.clans.clone());
-    match (clan_of(a_oid), clan_of(b_oid)) {
-        (Some(a), Some(b)) => a.iter().any(|c| b.contains(c)),
-        _ => false,
-    }
 }
 
 /// Makes a monster attack the new target. For a player only the selected target changes.

@@ -3,6 +3,7 @@
 //! fixed limits.
 
 use super::hate::{forget_hate_of_everyone, stop_hating};
+use super::perception::{check_target, notices_target};
 use super::set_active;
 use crate::game_loop::helpers::instance_of;
 use crate::game_loop::npc::minions::MinionOf;
@@ -60,6 +61,39 @@ pub(super) fn most_hated(world: &World, npc_oid: i32) -> Option<i32> {
         .objects
         .get_component::<AggroList>(&npc_oid)
         .and_then(AggroList::most_hated)
+}
+
+/// The NPC turns from the creature it hates most to a random other one it already hates:
+/// the two swap their hate. Nothing happens when it hates nobody else within reach.
+pub(crate) fn swap_top_hate_with_random_enemy(world: &mut World, npc_oid: i32) {
+    const MAX_DISTANCE_OF_NEW_TARGET: f64 = 1500.0;
+    let Some(current) = most_hated(world, npc_oid) else {
+        return;
+    };
+    let Some(aggro) = world.objects.get_component::<AggroList>(&npc_oid) else {
+        return;
+    };
+    let mut others: Vec<i32> = aggro
+        .0
+        .iter()
+        .filter(|&(&oid, info)| oid != current && info.hate > 0.0)
+        .map(|(&oid, _)| oid)
+        .collect();
+    others.retain(|&oid| {
+        within_3d(world, npc_oid, oid, MAX_DISTANCE_OF_NEW_TARGET)
+            && notices_target(world, npc_oid, oid)
+            && check_target(world, npc_oid, oid)
+    });
+    if others.is_empty() {
+        return;
+    }
+    let new_target = others[world.roll(others.len() as i32) as usize];
+    if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
+        let hate_of = |oid: i32| aggro.0.get(&oid).map_or(0.0, |info| info.hate);
+        let (top_hate, lower_hate) = (hate_of(current), hate_of(new_target));
+        aggro.0.entry(current).or_default().hate = lower_hate;
+        aggro.0.entry(new_target).or_default().hate = top_hate;
+    }
 }
 
 fn is_too_far_to_chase(world: &World, npc_oid: i32, target: i32) -> bool {

@@ -310,6 +310,7 @@ use perception::{
 };
 pub(crate) use tactics::raid_target_chaos;
 use tactics::{ai_type_of, archer_backs_off, movement_disabled, shuffle_off_a_stacked_mob};
+pub(crate) use target_choice::swap_top_hate_with_random_enemy;
 pub(crate) use think::seed_attack;
 use think::think;
 

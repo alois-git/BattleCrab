@@ -1,12 +1,12 @@
 //! Effects on the hate of an NPC: adding, clearing and redirecting it.
 
-use super::control::{confuse_chance_passes, random_bystander};
+use super::control::confuse_chance_passes;
 use crate::game_loop::helpers;
 use crate::model::skill::Skill;
+use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
-/// Moves a monster's hate for the caster to a random creature nearby, so that it attacks
-/// that one instead (Confusion 2, Switch 12).
+/// May turn a monster on somebody else it already hates (Confusion 2, Switch 12).
 pub(crate) fn randomize_hate(
     world: &mut World,
     caster_oid: i32,
@@ -18,21 +18,10 @@ pub(crate) fn randomize_hate(
         return;
     }
     if !confuse_chance_passes(world, caster_oid, target_oid, skill, chance) {
+        helpers::send_sm_bare_to_player(world, caster_oid, sm_ids::FAILED_TO_CHANGE_ATTACK_TARGET);
         return;
     }
-    // Never the caster and never a monster of the same faction.
-    let Some(victim) = random_bystander(world, target_oid, caster_oid) else {
-        return;
-    };
-    if let Some(aggro) = world
-        .objects
-        .get_component_mut::<crate::model::npc::AggroList>(&target_oid)
-    {
-        // The hate is moved to the victim, not copied.
-        let hate = aggro.0.get(&caster_oid).map(|i| i.hate).unwrap_or(0.0);
-        aggro.0.remove(&caster_oid);
-        aggro.0.entry(victim).or_default().hate += hate;
-    }
+    crate::game_loop::npc::ai::swap_top_hate_with_random_enemy(world, target_oid);
 }
 
 /// Makes a player or a summon target the caster. It does nothing to monsters.

@@ -1,5 +1,5 @@
-//! `Confuse` turns a monster on someone nearby. `RandomizeHate` moves its hate to someone
-//! nearby.
+//! `Confuse` turns a monster on someone nearby. `RandomizeHate` turns it on someone else it
+//! already hates.
 
 use super::*;
 
@@ -10,36 +10,22 @@ use crate::model::skill::effects::SkillEffect;
 const CASTER: i32 = 7001;
 const CID: u32 = 1;
 const MOB_ID: i32 = 47000;
-const ORC_A: i32 = 47001;
-const ORC_B: i32 = 47002;
 const VICTIM_OID: i32 = NPC_OID;
 const BYSTANDER_OID: i32 = NPC_OID + 1;
 
-fn mob_template(id: i32, clans: &[&str]) -> crate::data::npc_data::NpcTemplate {
+fn mob_template(id: i32) -> crate::data::npc_data::NpcTemplate {
     let mut t = crate::data::npc_data::default_template(id);
     t.type_name = "Monster".into();
     t.name = format!("Mob {id}");
     t.level = 5;
     t.base_hp_max = 500.0;
     t.collision_radius = 10.0;
-    t.clans = clans.iter().map(|s| s.to_string()).collect();
     t
 }
 
 fn confuse_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) {
     let (mut world, db, l) = combat_test_world();
-    world
-        .data
-        .npc_data
-        .insert_for_test(mob_template(MOB_ID, &[]));
-    world
-        .data
-        .npc_data
-        .insert_for_test(mob_template(ORC_A, &["ORC"]));
-    world
-        .data
-        .npc_data
-        .insert_for_test(mob_template(ORC_B, &["ORC"]));
+    world.data.npc_data.insert_for_test(mob_template(MOB_ID));
     (world, db, l)
 }
 
@@ -131,7 +117,7 @@ fn calc_probability_scales_by_the_attribute_and_trait_bonuses() {
 #[test]
 fn a_far_higher_level_target_is_never_confused() {
     let (mut world, _db, _l) = confuse_world();
-    let mut victim = mob_template(MOB_ID, &[]);
+    let mut victim = mob_template(MOB_ID);
     victim.level = 80;
     world.data.npc_data.insert_for_test(victim);
     let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
@@ -225,7 +211,7 @@ fn a_confusion_reaches_five_hundred_units_and_reports_a_failure() {
     assert!(drain(&mut rx).contains(&packet));
 }
 
-/// `Confuse` adds a new target and keeps the old hate, while `RandomizeHate` moves it.
+/// `Confuse` adds a new target and keeps the old hate, while `RandomizeHate` swaps it.
 #[test]
 fn confuse_adds_a_target_without_erasing_the_old_hate() {
     let (mut world, _db, _l) = confuse_world();
@@ -293,64 +279,81 @@ fn confuse_with_no_bystanders_does_nothing() {
 // RandomizeHate
 // ---------------------------------------------------------------------------
 
-/// The caster disappears from the hate list, and the bystander gets the whole amount.
+const FRIEND: i32 = 7002;
+
+fn cast_randomize_hate(world: &mut World, chance: i32) {
+    cast(
+        world,
+        9810,
+        vec![SkillEffect::RandomizeHate { chance }],
+        80,
+        VICTIM_OID,
+    );
+}
+
 #[test]
-fn randomize_hate_moves_the_casters_hate_to_a_bystander() {
+fn randomize_hate_swaps_the_hate_of_the_caster_and_another_attacker() {
     let (mut world, _db, _l) = confuse_world();
     let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let _f = ingame_caster(&mut world, 2, FRIEND, 200, 0);
+    add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 5, 100, 0, 0);
+    set_hate(&mut world, VICTIM_OID, CASTER, 500.0);
+    set_hate(&mut world, VICTIM_OID, FRIEND, 20.0);
+
+    cast_randomize_hate(&mut world, 100);
+
+    assert_eq!(hate_on(&world, VICTIM_OID, CASTER), 20.0);
+    assert_eq!(hate_on(&world, VICTIM_OID, FRIEND), 500.0);
+}
+
+#[test]
+fn randomize_hate_never_picks_somebody_the_monster_does_not_hate() {
+    let (mut world, _db, _l) = confuse_world();
+    let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let _stranger = ingame_caster(&mut world, 2, FRIEND, 200, 0);
     add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 5, 100, 0, 0);
     add_test_npc(&mut world, BYSTANDER_OID, MOB_ID, "Monster", 5, 150, 0, 0);
     set_hate(&mut world, VICTIM_OID, CASTER, 500.0);
 
-    cast(
-        &mut world,
-        9810,
-        vec![SkillEffect::RandomizeHate { chance: 100 }],
-        80,
-        VICTIM_OID,
-    );
+    cast_randomize_hate(&mut world, 100);
 
-    assert_eq!(
-        hate_on(&world, VICTIM_OID, CASTER),
-        0.0,
-        "the caster is off the list entirely"
-    );
-    assert_eq!(
-        hate_on(&world, VICTIM_OID, BYSTANDER_OID),
-        500.0,
-        "and the bystander inherited all of it"
-    );
+    assert_eq!(hate_on(&world, VICTIM_OID, CASTER), 500.0);
+    assert_eq!(hate_on(&world, VICTIM_OID, FRIEND), 0.0);
+    assert_eq!(hate_on(&world, VICTIM_OID, BYSTANDER_OID), 0.0);
 }
 
-/// "Aggro cannot be transfered to a mob of the same faction" — with the only
-/// bystander being a clan-mate, there is no valid recipient and the hate stays
-/// put. This is the exclusion `Confuse` does *not* have.
 #[test]
-fn randomize_hate_refuses_to_pass_aggro_to_a_clan_mate() {
+fn randomize_hate_skips_an_attacker_more_than_1500_away() {
     let (mut world, _db, _l) = confuse_world();
     let _c = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    add_test_npc(&mut world, VICTIM_OID, ORC_A, "Monster", 5, 100, 0, 0);
-    add_test_npc(&mut world, BYSTANDER_OID, ORC_B, "Monster", 5, 150, 0, 0);
+    let _f = ingame_caster(&mut world, 2, FRIEND, 1700, 0);
+    add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 5, 100, 0, 0);
     set_hate(&mut world, VICTIM_OID, CASTER, 500.0);
+    set_hate(&mut world, VICTIM_OID, FRIEND, 20.0);
 
-    cast(
-        &mut world,
-        9811,
-        vec![SkillEffect::RandomizeHate { chance: 100 }],
-        80,
-        VICTIM_OID,
-    );
+    cast_randomize_hate(&mut world, 100);
 
-    assert_eq!(
-        hate_on(&world, VICTIM_OID, CASTER),
-        500.0,
-        "no valid recipient, so nothing moved"
+    assert_eq!(hate_on(&world, VICTIM_OID, CASTER), 500.0);
+}
+
+#[test]
+fn a_failed_randomize_hate_tells_the_caster() {
+    let (mut world, _db, _l) = confuse_world();
+    let mut rx = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let _f = ingame_caster(&mut world, 2, FRIEND, 200, 0);
+    add_test_npc(&mut world, VICTIM_OID, MOB_ID, "Monster", 5, 100, 0, 0);
+    set_hate(&mut world, VICTIM_OID, CASTER, 500.0);
+    set_hate(&mut world, VICTIM_OID, FRIEND, 20.0);
+    drain(&mut rx);
+
+    cast_randomize_hate(&mut world, -1000);
+
+    assert_eq!(hate_on(&world, VICTIM_OID, CASTER), 500.0);
+    let message = server_packets::system_message_with(
+        server_packets::sm_ids::FAILED_TO_CHANGE_ATTACK_TARGET,
+        &[],
     );
-    assert_eq!(
-        hate_on(&world, VICTIM_OID, BYSTANDER_OID),
-        0.0,
-        "the clan-mate is never handed the aggro"
-    );
+    assert!(drain(&mut rx).contains(&message));
 }
 
 #[test]
@@ -426,7 +429,7 @@ fn real_dist_skills_parse_with_their_chances() {
         switch
             .effects
             .iter()
-            .any(|e| matches!(e, SkillEffect::TargetCancel { .. })),
+            .any(|e| matches!(e, SkillEffect::TargetCancel { chance: 80 })),
         "TargetCancel survives"
     );
 }

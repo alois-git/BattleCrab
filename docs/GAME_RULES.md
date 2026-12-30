@@ -14,6 +14,10 @@ For every rule, read both:
 
 C4 is official but older than Interlude. aCis is made for Interlude but not official.
 
+C4 means the original executables (`L2Server.exe`, `L2NPC.exe`) and the original C4 data. The
+Vanganth pack adds Interlude to them with its own DLLs (`IlExt.dll`, `NpcExt.dll`) and its own
+`SkillData.txt`. That part is not official: it is one more Interlude emulator, like L2J Mobius.
+
 **CT_0** below means L2J Mobius CT_0 Interlude. The first version of the code, the datapack
 and the settings came from it. It is only the fallback for what neither aCis nor C4 answers.
 
@@ -528,6 +532,9 @@ rules.
   far away; this is left out. NPCs 22000 to 22999 keep the CT_0 skill choice.
 - **Seeing a cast**: every NPC within 1000 units of the caster, with the height,
   sees it. In aCis only NPCs that hate a player among the targets do.
+- **Confusion, Switch** and the Potion of Critical Escape turn a monster only on
+  somebody it already hates, at most 1500 units away: the two swap their hate, as
+  in aCis. C4 shuffles the hate of all of them, so the target may stay the same.
 - **Clan help**: every hit gives the clan mates in range 30 % of the hate of a
   hit, also when they already fight, without a wall check. A monster helps from
   its eighth second on. The minions of a living leader do not. CT_0 makes one

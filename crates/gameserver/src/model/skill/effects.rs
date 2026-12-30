@@ -290,8 +290,7 @@ pub enum SkillEffect {
         chance: i32,
         seconds: i32,
     },
-    /// May move the monster's hate for the caster to a random creature nearby (Confusion 2,
-    /// Switch 12).
+    /// May turn a monster on somebody else it already hates (Confusion 2, Switch 12).
     RandomizeHate {
         chance: i32,
     },
