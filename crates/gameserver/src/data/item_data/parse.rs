@@ -13,222 +13,35 @@ use crate::data::item_cond::{self, CondBuilder, ItemCondition};
 use crate::data::xml;
 use crate::data::xml::{attr_f64, attr_i32, attr_pairs, attr_str};
 use crate::model::stats::Stat;
-use quick_xml::events::Event;
+use quick_xml::events::{BytesEnd, BytesStart, Event};
 use std::collections::HashMap;
 
-/// Reads one part of `damage_range`, which is `a;b;radius;angle`. Without four valid parts
-/// it returns `fallback`.
-fn damage_range_part(raw: Option<&String>, index: usize, fallback: i32) -> i32 {
-    let Some(raw) = raw else { return fallback };
-    let parts: Vec<&str> = raw.split(';').collect();
-    if parts.len() < 4 {
-        return fallback;
-    }
-    parts
-        .get(index)
-        .and_then(|v| v.trim().parse().ok())
-        .unwrap_or(fallback)
+/// Everything read from the item files, by item id. All maps except `templates` only list the
+/// items that have such a value.
+#[derive(Default)]
+pub(super) struct ParsedItems {
+    pub(super) templates: HashMap<i32, ItemTemplate>,
+    pub(super) stats: HashMap<i32, ItemStats>,
+    pub(super) armor_types: HashMap<i32, ArmorType>,
+    pub(super) weapon_types: HashMap<i32, WeaponType>,
+    pub(super) weapon_shots: HashMap<i32, (i32, i32)>,
+    pub(super) icons: HashMap<i32, String>,
+    pub(super) worn_skills: HashMap<i32, WornItemSkills>,
 }
 
-pub(super) fn parse_file(
-    path: &std::path::Path,
-    out: &mut HashMap<i32, ItemTemplate>,
-    stats_out: &mut HashMap<i32, ItemStats>,
-    armor_out: &mut HashMap<i32, ArmorType>,
-    weapon_out: &mut HashMap<i32, WeaponType>,
-    weapon_shots_out: &mut HashMap<i32, (i32, i32)>,
-    icons_out: &mut HashMap<i32, String>,
-    worn_skills_out: &mut HashMap<i32, WornItemSkills>,
-) {
+pub(super) fn parse_file(path: &std::path::Path, out: &mut ParsedItems) {
     let Ok(content) = std::fs::read_to_string(path) else {
         return;
     };
-
-    let mut cur_id: Option<i32> = None;
-    let mut cur_name = String::new();
-    let mut cur_kind = ItemKind::Etc;
-    let mut attrs: HashMap<String, String> = HashMap::new();
-    let mut in_skills = false;
-    let mut cur_item_skills: Vec<(i32, i32)> = Vec::new();
-    let mut cur_worn_skills = WornItemSkills::default();
-    let mut in_stats = false;
-    let mut cur_stat_type: Option<String> = None;
-    let mut cur_stats = ItemStats::default();
-    let mut cur_conditions: Vec<ItemCondition> = Vec::new();
-    let mut conds = CondBuilder::default();
-
+    let mut reader = ItemFileReader::default();
     for event in xml::events(&content) {
         match event {
-            Event::Start(e) if e.name().as_ref() == "item" => {
-                cur_id = attr_i32(&e, "id");
-                cur_name = attr_str(&e, "name").unwrap_or_default();
-                cur_kind = match attr_str(&e, "type").as_deref() {
-                    Some("Weapon") => ItemKind::Weapon,
-                    Some("Armor") => ItemKind::Armor,
-                    _ => ItemKind::Etc,
-                };
-                attrs.clear();
-                cur_item_skills.clear();
-                cur_worn_skills = WornItemSkills::default();
-                cur_conditions.clear();
-                cur_stats = ItemStats::default();
-            }
-            Event::Start(e) if e.name().as_ref() == "stats" => {
-                in_stats = true;
-            }
-            Event::End(e) if e.name().as_ref() == "stats" => {
-                in_stats = false;
-            }
-            Event::Start(e) if in_stats && e.name().as_ref() == "stat" => {
-                cur_stat_type = attr_str(&e, "type");
-            }
-            Event::End(e) if in_stats && e.name().as_ref() == "stat" => {
-                cur_stat_type = None;
-            }
-            Event::Text(t) if in_stats && cur_stat_type.is_some() => {
-                let ty = cur_stat_type.as_deref().unwrap();
-                if let Ok(val) = t.trim().parse::<f64>() {
-                    match ty {
-                        "pAtkRange" => cur_stats.atk_range = Some(val as i32),
-                        "randomDamage" => cur_stats.random_damage = Some(val as i32),
-                        "sDef" => cur_stats.shield_def = Some(val as i32),
-                        "rShld" => cur_stats.shield_rate = Some(val as i32),
-                        _ => {
-                            if let Some(stat) = stat_from_xml(ty) {
-                                cur_stats.bonuses.push((stat, val));
-                            }
-                        }
-                    }
-                }
-            }
-            Event::Empty(e) if e.name().as_ref() == "set" => {
-                if cur_id.is_none() {
-                    continue;
-                }
-                if let (Some(name), Some(val)) = (attr_str(&e, "name"), attr_str(&e, "val")) {
-                    attrs.insert(name, val);
-                }
-            }
-            Event::Start(e) if e.name().as_ref() == "skills" => {
-                in_skills = true;
-            }
-            Event::End(e) if e.name().as_ref() == "skills" => {
-                in_skills = false;
-            }
-            Event::Empty(e) if in_skills && e.name().as_ref() == "skill" => {
-                if let (Some(id), Some(level)) = (attr_i32(&e, "id"), attr_i32(&e, "level")) {
-                    match attr_str(&e, "type").as_deref() {
-                        Some("ON_ENCHANT_4") => cur_worn_skills.on_enchant_4 = Some((id, level)),
-                        Some("ON_CRITICAL_SKILL") => {
-                            cur_worn_skills.on_critical = Some((id, level));
-                        }
-                        Some("ON_MAGIC_SKILL") => {
-                            cur_worn_skills.on_magic = Some(MagicProcSkill {
-                                skill_id: id,
-                                skill_level: level,
-                                chance_percent: attr_f64(&e, "type_chance").unwrap_or(100.0),
-                            });
-                        }
-                        _ => cur_item_skills.push((id, level)),
-                    }
-                }
-            }
-            // `<conditions msgId="113" addName="1"><and><player …/></and></conditions>`.
-            // The message belongs to the block, and [`CondBuilder`] collects the
-            // conditions.
-            Event::Start(e) if matches!(e.name().as_ref(), "cond" | "conditions") => {
-                conds.begin(item_cond::message_from(
-                    attr_str(&e, "msg"),
-                    attr_str(&e, "msgId").as_deref(),
-                    attr_str(&e, "addName").as_deref(),
-                ));
-            }
-            Event::End(e) if matches!(e.name().as_ref(), "cond" | "conditions") => {
-                if let Some(condition) = conds.finish() {
-                    cur_conditions.push(condition);
-                }
-            }
-            Event::Start(e) if conds.is_open() => {
-                match e.name().as_ref() {
-                    // A `<player>` with an end tag of its own.
-                    "player" => conds.push_leaf(item_cond::player_condition(&attr_pairs(&e))),
-                    name => conds.open_group(name),
-                }
-            }
-            Event::Empty(e) if conds.is_open() => {
-                if e.name().as_ref() == "player" {
-                    conds.push_leaf(item_cond::player_condition(&attr_pairs(&e)));
-                }
-            }
-            Event::End(e) if conds.is_open() => {
-                if e.name().as_ref() != "player" {
-                    conds.close_group(e.name().as_ref());
-                }
-            }
-            Event::End(e) if e.name().as_ref() == "item" => {
-                if let Some(item_id) = cur_id.take() {
-                    out.insert(
-                        item_id,
-                        make_template(
-                            item_id,
-                            std::mem::take(&mut cur_name),
-                            cur_kind,
-                            &attrs,
-                            std::mem::take(&mut cur_item_skills),
-                            std::mem::take(&mut cur_conditions),
-                        ),
-                    );
-                    let stats = std::mem::take(&mut cur_stats);
-                    if !stats.bonuses.is_empty()
-                        || stats.atk_range.is_some()
-                        || stats.random_damage.is_some()
-                    {
-                        stats_out.insert(item_id, stats);
-                    }
-                    // An armor without `armor_type` in the left hand is a shield.
-                    let at = attrs
-                        .get("armor_type")
-                        .map(|s| ArmorType::from_name(s))
-                        .unwrap_or(ArmorType::None);
-                    let at = if at == ArmorType::None
-                        && cur_kind == ItemKind::Armor
-                        && attrs.get("bodypart").map(String::as_str) == Some("lhand")
-                    {
-                        ArmorType::Shield
-                    } else {
-                        at
-                    };
-                    if at != ArmorType::None {
-                        armor_out.insert(item_id, at);
-                    }
-                    if let Some(wt) = attrs.get("weapon_type").map(|s| WeaponType::from_name(s))
-                        && wt != WeaponType::None
-                    {
-                        weapon_out.insert(item_id, wt);
-                    }
-                    // Only a weapon with a count above 0 can be charged with that kind of
-                    // shot.
-                    let ss = attrs
-                        .get("soulshots")
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(0);
-                    let sps = attrs
-                        .get("spiritshots")
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(0);
-                    if ss != 0 || sps != 0 {
-                        weapon_shots_out.insert(item_id, (ss, sps));
-                    }
-                    let mut worn_skills = std::mem::take(&mut cur_worn_skills);
-                    if let Some(delay) = attrs.get("equip_reuse_delay") {
-                        worn_skills.equip_reuse_delay_seconds = delay.parse().unwrap_or(0);
-                    }
-                    if worn_skills != WornItemSkills::default() {
-                        worn_skills_out.insert(item_id, worn_skills);
-                    }
-                    if let Some(icon) = attrs.get("icon") {
-                        icons_out.insert(item_id, icon.clone());
-                    }
+            Event::Start(e) => reader.open_tag(&e),
+            Event::Empty(e) => reader.read_empty_tag(&e),
+            Event::Text(text) => reader.read_stat_value(text.trim()),
+            Event::End(e) => {
+                if let Some(item) = reader.close_tag(&e) {
+                    out.add(item);
                 }
             }
             _ => {}
@@ -236,32 +49,296 @@ pub(super) fn parse_file(
     }
 }
 
-fn make_template(
-    item_id: i32,
+/// An `<item>` whose end tag has not come yet.
+#[derive(Default)]
+struct OpenItem {
+    id: i32,
     name: String,
     kind: ItemKind,
-    attrs: &HashMap<String, String>,
-    item_skills: Vec<(i32, i32)>,
-    pre_conditions: Vec<ItemCondition>,
-) -> ItemTemplate {
-    let weight = attrs
-        .get("weight")
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-    let is_stackable = attrs
-        .get("is_stackable")
-        .map(|v| v == "true")
-        .unwrap_or(false);
-    let is_quest_item = attrs
-        .get("is_questitem")
-        .map(|v| v == "true")
-        .unwrap_or(false);
-    let part = slot_mask(attrs.get("bodypart").map(|s| s.as_str()).unwrap_or("none"));
+    settings: ItemSettings,
+    skills: Vec<(i32, i32)>,
+    worn_skills: WornItemSkills,
+    stats: ItemStats,
+    conditions: Vec<ItemCondition>,
+}
 
-    let (type1, type2) = match kind {
+/// The `<set name="…" val="…"/>` rows of an item.
+#[derive(Default)]
+struct ItemSettings(HashMap<String, String>);
+
+impl ItemSettings {
+    fn text(&self, name: &str) -> Option<&str> {
+        self.0.get(name).map(String::as_str)
+    }
+
+    /// The default also replaces a value that is not a number.
+    fn number<T: std::str::FromStr>(&self, name: &str, default: T) -> T {
+        self.text(name)
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(default)
+    }
+
+    fn flag(&self, name: &str, default: bool) -> bool {
+        self.text(name).map_or(default, |v| v == "true")
+    }
+
+    /// Reads one part of `damage_range`, which is `a;b;radius;angle`. Without four valid
+    /// parts it returns `fallback`.
+    fn damage_range_part(&self, index: usize, fallback: i32) -> i32 {
+        let Some(raw) = self.text("damage_range") else {
+            return fallback;
+        };
+        let parts: Vec<&str> = raw.split(';').collect();
+        if parts.len() < 4 {
+            return fallback;
+        }
+        parts
+            .get(index)
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(fallback)
+    }
+}
+
+#[derive(Default)]
+struct ItemFileReader {
+    item: Option<OpenItem>,
+    in_skills: bool,
+    in_stats: bool,
+    /// The `type` of the open `<stat>`. Its value is the text of the tag.
+    stat_type: Option<String>,
+    conditions: CondBuilder,
+}
+
+impl ItemFileReader {
+    fn open_tag(&mut self, e: &BytesStart) {
+        match e.name().as_ref() {
+            "item" => self.item = open_item(e),
+            "stats" => self.in_stats = true,
+            "stat" if self.in_stats => self.stat_type = attr_str(e, "type"),
+            "skills" => self.in_skills = true,
+            // `<conditions msgId="113" addName="1"><and><player …/></and></conditions>`.
+            // The message belongs to the block, and [`CondBuilder`] collects the
+            // conditions.
+            "cond" | "conditions" => self.conditions.begin(item_cond::message_from(
+                attr_str(e, "msg"),
+                attr_str(e, "msgId").as_deref(),
+                attr_str(e, "addName").as_deref(),
+            )),
+            // A `<player>` with an end tag of its own.
+            "player" if self.conditions.is_open() => self
+                .conditions
+                .push_leaf(item_cond::player_condition(&attr_pairs(e))),
+            group if self.conditions.is_open() => self.conditions.open_group(group),
+            _ => {}
+        }
+    }
+
+    fn read_empty_tag(&mut self, e: &BytesStart) {
+        match e.name().as_ref() {
+            "set" => {
+                if let (Some(item), Some(name), Some(val)) =
+                    (self.item.as_mut(), attr_str(e, "name"), attr_str(e, "val"))
+                {
+                    item.settings.0.insert(name, val);
+                }
+            }
+            "skill" if self.in_skills => {
+                if let Some(item) = self.item.as_mut() {
+                    read_skill(item, e);
+                }
+            }
+            "player" if self.conditions.is_open() => self
+                .conditions
+                .push_leaf(item_cond::player_condition(&attr_pairs(e))),
+            _ => {}
+        }
+    }
+
+    fn read_stat_value(&mut self, text: &str) {
+        let (Some(item), Some(stat_type), Ok(value)) = (
+            self.item.as_mut(),
+            self.stat_type.as_deref().filter(|_| self.in_stats),
+            text.parse::<f64>(),
+        ) else {
+            return;
+        };
+        match stat_type {
+            "pAtkRange" => item.stats.atk_range = Some(value as i32),
+            "randomDamage" => item.stats.random_damage = Some(value as i32),
+            "sDef" => item.stats.shield_def = Some(value as i32),
+            "rShld" => item.stats.shield_rate = Some(value as i32),
+            _ => {
+                if let Some(stat) = stat_from_xml(stat_type) {
+                    item.stats.bonuses.push((stat, value));
+                }
+            }
+        }
+    }
+
+    /// Returns the item if this was its end tag.
+    fn close_tag(&mut self, e: &BytesEnd) -> Option<OpenItem> {
+        match e.name().as_ref() {
+            "item" => return self.item.take(),
+            "stats" => self.in_stats = false,
+            "stat" if self.in_stats => self.stat_type = None,
+            "skills" => self.in_skills = false,
+            "cond" | "conditions" => {
+                if let (Some(condition), Some(item)) =
+                    (self.conditions.finish(), self.item.as_mut())
+                {
+                    item.conditions.push(condition);
+                }
+            }
+            group if self.conditions.is_open() => self.conditions.close_group(group),
+            _ => {}
+        }
+        None
+    }
+}
+
+fn open_item(e: &BytesStart) -> Option<OpenItem> {
+    Some(OpenItem {
+        id: attr_i32(e, "id")?,
+        name: attr_str(e, "name").unwrap_or_default(),
+        kind: match attr_str(e, "type").as_deref() {
+            Some("Weapon") => ItemKind::Weapon,
+            Some("Armor") => ItemKind::Armor,
+            _ => ItemKind::Etc,
+        },
+        ..OpenItem::default()
+    })
+}
+
+fn read_skill(item: &mut OpenItem, e: &BytesStart) {
+    let (Some(id), Some(level)) = (attr_i32(e, "id"), attr_i32(e, "level")) else {
+        return;
+    };
+    match attr_str(e, "type").as_deref() {
+        Some("ON_ENCHANT_4") => item.worn_skills.on_enchant_4 = Some((id, level)),
+        Some("ON_CRITICAL_SKILL") => item.worn_skills.on_critical = Some((id, level)),
+        Some("ON_MAGIC_SKILL") => {
+            item.worn_skills.on_magic = Some(MagicProcSkill {
+                skill_id: id,
+                skill_level: level,
+                chance_percent: attr_f64(e, "type_chance").unwrap_or(100.0),
+            });
+        }
+        _ => item.skills.push((id, level)),
+    }
+}
+
+impl ParsedItems {
+    fn add(&mut self, mut item: OpenItem) {
+        let id = item.id;
+        let settings = &item.settings;
+
+        let armor_type = armor_type(item.kind, settings);
+        if armor_type != ArmorType::None {
+            self.armor_types.insert(id, armor_type);
+        }
+        let weapon_type = settings
+            .text("weapon_type")
+            .map_or(WeaponType::None, WeaponType::from_name);
+        if weapon_type != WeaponType::None {
+            self.weapon_types.insert(id, weapon_type);
+        }
+        // Only a weapon with a count above 0 can be charged with that kind of shot.
+        let shots = (
+            settings.number("soulshots", 0),
+            settings.number("spiritshots", 0),
+        );
+        if shots != (0, 0) {
+            self.weapon_shots.insert(id, shots);
+        }
+        if let Some(icon) = settings.text("icon") {
+            self.icons.insert(id, icon.to_string());
+        }
+
+        item.worn_skills.equip_reuse_delay_seconds = settings.number("equip_reuse_delay", 0);
+        if item.worn_skills != WornItemSkills::default() {
+            self.worn_skills
+                .insert(id, std::mem::take(&mut item.worn_skills));
+        }
+        let stats = std::mem::take(&mut item.stats);
+        if !stats.bonuses.is_empty() || stats.atk_range.is_some() || stats.random_damage.is_some() {
+            self.stats.insert(id, stats);
+        }
+        self.templates.insert(id, make_template(item));
+    }
+}
+
+/// An armor without `armor_type` in the left hand is a shield.
+fn armor_type(kind: ItemKind, settings: &ItemSettings) -> ArmorType {
+    let named_type = settings
+        .text("armor_type")
+        .map_or(ArmorType::None, ArmorType::from_name);
+    let is_shield = named_type == ArmorType::None
+        && kind == ItemKind::Armor
+        && settings.text("bodypart") == Some("lhand");
+    if is_shield {
+        ArmorType::Shield
+    } else {
+        named_type
+    }
+}
+
+fn make_template(item: OpenItem) -> ItemTemplate {
+    let settings = &item.settings;
+    let is_quest_item = settings.flag("is_questitem", false);
+    let body_part = slot_mask(settings.text("bodypart").unwrap_or("none"));
+    let (type1, type2) = client_types(&item, body_part, is_quest_item);
+
+    ItemTemplate {
+        item_id: item.id,
+        kind: item.kind,
+        crystal_type: CrystalType::from_name(settings.text("crystal_type")),
+        crystal_count: settings.number("crystal_count", 0),
+        attack_radius: settings.damage_range_part(2, 40),
+        attack_angle: settings.damage_range_part(3, 0),
+        mp_consume: settings.number("mp_consume", 0),
+        reduced_mp_consume: settings.number("reduced_mp_consume", 0),
+        reduced_mp_consume_chance: settings.number("reduced_mp_consume_chance", 0),
+        reuse_delay: settings.number("reuse_delay", 0),
+        body_part,
+        weight: settings.number("weight", 0),
+        is_stackable: settings.flag("is_stackable", false),
+        type1,
+        type2,
+        is_quest_item,
+        is_sellable: settings.flag("is_sellable", true),
+        trade_flags: TradeFlags {
+            dropable: settings.flag("is_dropable", true),
+            tradable: settings.flag("is_tradable", true),
+            destroyable: settings.flag("is_destroyable", true),
+            // Quest items can never be put into a warehouse.
+            depositable: !is_quest_item && settings.flag("is_depositable", true),
+        },
+        duration: settings.number("duration", -1),
+        price: settings.number("price", 0),
+        handler: item_handler(settings.text("handler")),
+        etc_item_type: EtcItemType::from_name(settings.text("etcitem_type")),
+        enchant_enabled: settings.flag("enchant_enabled", false),
+        is_magic_weapon: item.kind == ItemKind::Weapon && settings.flag("is_magic_weapon", false),
+        immediate_effect: settings.flag("immediate_effect", false),
+        ex_immediate_effect: settings.flag("ex_immediate_effect", false),
+        default_action: ActionType::from_name(settings.text("default_action")),
+        is_oly_restricted: settings.flag("is_oly_restricted", false),
+        for_npc: settings.flag("for_npc", false),
+        name: item.name,
+        item_skills: item.skills,
+        pre_conditions: item.conditions,
+    }
+}
+
+/// The two item types that the client gets in its item packets.
+fn client_types(item: &OpenItem, body_part: i32, is_quest_item: bool) -> (i32, i32) {
+    match item.kind {
         ItemKind::Weapon => (TYPE1_WEAPON_RING_EARRING_NECKLACE, TYPE2_WEAPON),
         ItemKind::Armor => {
-            if part == SLOT_NECK || (part & SLOT_L_EAR) != 0 || (part & SLOT_L_FINGER) != 0 {
+            let is_jewel = body_part == SLOT_NECK
+                || (body_part & SLOT_L_EAR) != 0
+                || (body_part & SLOT_L_FINGER) != 0;
+            if is_jewel {
                 (TYPE1_WEAPON_RING_EARRING_NECKLACE, TYPE2_ACCESSORY)
             } else {
                 (TYPE1_SHIELD_ARMOR, TYPE2_SHIELD_ARMOR)
@@ -270,16 +347,18 @@ fn make_template(
         ItemKind::Etc => {
             let type2 = if is_quest_item {
                 TYPE2_QUEST
-            } else if item_id == ADENA_ID || item_id == ANCIENT_ADENA_ID {
+            } else if item.id == ADENA_ID || item.id == ANCIENT_ADENA_ID {
                 TYPE2_MONEY
             } else {
                 TYPE2_OTHER
             };
             (TYPE1_ITEM_QUESTITEM_ADENA, type2)
         }
-    };
+    }
+}
 
-    let handler = match attrs.get("handler").map(|s| s.as_str()) {
+fn item_handler(name: Option<&str>) -> ItemHandler {
+    match name {
         Some("ItemSkills") | Some("ItemSkillsTemplate") => ItemHandler::ItemSkills,
         Some("CharmOfCourage") => ItemHandler::CharmOfCourage,
         Some("Seed") => ItemHandler::Seed,
@@ -303,97 +382,6 @@ fn make_template(
         // own items come here.
         Some("Elixir") => ItemHandler::ItemSkills,
         _ => ItemHandler::None,
-    };
-
-    ItemTemplate {
-        item_id,
-        name,
-        kind,
-        crystal_type: CrystalType::from_name(attrs.get("crystal_type").map(|s| s.as_str())),
-        attack_radius: damage_range_part(attrs.get("damage_range"), 2, 40),
-        attack_angle: damage_range_part(attrs.get("damage_range"), 3, 0),
-        mp_consume: attrs
-            .get("mp_consume")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
-        reduced_mp_consume: attrs
-            .get("reduced_mp_consume")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
-        reduced_mp_consume_chance: attrs
-            .get("reduced_mp_consume_chance")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
-        reuse_delay: attrs
-            .get("reuse_delay")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0),
-        crystal_count: attrs
-            .get("crystal_count")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(0),
-        body_part: part,
-        weight,
-        is_stackable,
-        type1,
-        type2,
-        is_quest_item,
-        is_sellable: attrs
-            .get("is_sellable")
-            .map(|v| v == "true")
-            .unwrap_or(true),
-        trade_flags: TradeFlags {
-            dropable: attrs
-                .get("is_dropable")
-                .map(|v| v == "true")
-                .unwrap_or(true),
-            tradable: attrs
-                .get("is_tradable")
-                .map(|v| v == "true")
-                .unwrap_or(true),
-            destroyable: attrs
-                .get("is_destroyable")
-                .map(|v| v == "true")
-                .unwrap_or(true),
-            // Quest items can never be put into a warehouse.
-            depositable: !is_quest_item
-                && attrs
-                    .get("is_depositable")
-                    .map(|v| v == "true")
-                    .unwrap_or(true),
-        },
-        duration: attrs
-            .get("duration")
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(-1),
-        price: attrs.get("price").and_then(|v| v.parse().ok()).unwrap_or(0),
-        handler,
-        item_skills,
-        etc_item_type: EtcItemType::from_name(attrs.get("etcitem_type").map(|s| s.as_str())),
-        enchant_enabled: attrs
-            .get("enchant_enabled")
-            .map(|v| v == "true")
-            .unwrap_or(false),
-        is_magic_weapon: kind == ItemKind::Weapon
-            && attrs
-                .get("is_magic_weapon")
-                .map(|v| v == "true")
-                .unwrap_or(false),
-        immediate_effect: attrs
-            .get("immediate_effect")
-            .map(|v| v == "true")
-            .unwrap_or(false),
-        ex_immediate_effect: attrs
-            .get("ex_immediate_effect")
-            .map(|v| v == "true")
-            .unwrap_or(false),
-        default_action: ActionType::from_name(attrs.get("default_action").map(|s| s.as_str())),
-        pre_conditions,
-        is_oly_restricted: attrs
-            .get("is_oly_restricted")
-            .map(|v| v == "true")
-            .unwrap_or(false),
-        for_npc: attrs.get("for_npc").map(|v| v == "true").unwrap_or(false),
     }
 }
 

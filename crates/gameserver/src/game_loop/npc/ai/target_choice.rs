@@ -35,7 +35,7 @@ pub(super) fn follows_c4_target_rules(world: &World, npc_oid: i32) -> bool {
     is_guard(world, npc_oid) || is_ordinary_monster(world, npc_oid)
 }
 
-fn is_guard(world: &World, npc_oid: i32) -> bool {
+pub(super) fn is_guard(world: &World, npc_oid: i32) -> bool {
     world
         .objects
         .get_component::<Npc>(&npc_oid)

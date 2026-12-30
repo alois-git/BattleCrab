@@ -38,10 +38,9 @@ fn is_door(world: &World, object_id: i32) -> bool {
 /// schedules the damage. A siege gate is hit like a creature, but it cannot dodge and has
 /// no shield.
 pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i32) {
-    let Some(attacker) = combatant(world, attacker_oid) else {
-        return;
-    };
-    let Some(target) = combatant(world, target_oid) else {
+    let (Some(attacker), Some(target)) =
+        (combatant(world, attacker_oid), combatant(world, target_oid))
+    else {
         return;
     };
     if attacker.dead || target.dead {
@@ -49,52 +48,31 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
     }
     // A stunned, sleeping or paralyzed attacker misses this swing. The intent stays, so the
     // attack goes on when the effect ends.
-    let is_summon = world
-        .objects
-        .has_component::<crate::model::components::summons::ServitorOf>(&attacker_oid)
-        || world
-            .objects
-            .has_component::<crate::model::components::summons::PetOf>(&attacker_oid);
+    let is_summon = is_summon(world, attacker_oid);
     if !is_summon && crate::game_loop::abnormal::is_blocked_from_actions(world, attacker_oid) {
         return;
     }
-
     // Either side may have entered a peace zone since the attack started, so every swing
     // checks it.
     if crate::game_loop::space::zones::peace_zone_forbids_attack(world, attacker_oid, target_oid) {
-        if is_summon {
-            npc::ai::clear_aggro(world, attacker_oid);
-            npc::ai::set_active_intention(world, attacker_oid);
-        } else {
-            world.objects.remove_component::<Intent>(&attacker_oid);
-        }
-        let player_oid = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
-        if let Some(client_id) = helpers::client_for_player(world, player_oid) {
-            helpers::send_action_failed(world, client_id);
-        }
+        give_up_attack_in_peace_zone(world, attacker_oid, is_summon);
         return;
     }
-
     if !can_see(world, attacker_oid, target_oid) {
         if let Some(client_id) = helpers::client_for_player(world, attacker_oid) {
-            crate::game_loop::helpers::send_sm_and_action_failed(
-                world,
-                client_id,
-                sm_ids::CANNOT_SEE_TARGET,
-                &[],
-            );
+            helpers::send_sm_and_action_failed(world, client_id, sm_ids::CANNOT_SEE_TARGET, &[]);
         }
         world.objects.remove_component::<Intent>(&attacker_oid);
         return;
     }
 
     crate::game_loop::skills::effects::end_fake_death_protection(world, attacker_oid);
-    let time_atk = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
+    let swing_ms = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
     // A bow first needs to be reloaded, with arrows and MP.
     let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
-    let mut next_attack_ms = time_atk;
+    let mut next_attack_ms = swing_ms;
     if super::ranged::is_ranged(weapon_type) {
-        match super::ranged::prepare_ranged_shot(world, attacker_oid, time_atk) {
+        match super::ranged::prepare_ranged_shot(world, attacker_oid, swing_ms) {
             Ok(shot_ms) => next_attack_ms = shot_ms,
             Err(why) => {
                 super::ranged::report_refusal(world, attacker_oid, why);
@@ -102,138 +80,24 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
             }
         }
     }
-    let is_dual = formulas::timing::is_dual(weapon_type);
-    let hit_delays_ms = hit_delays_ms(world, attacker_oid, weapon_type, time_atk);
+    let hit_delays_ms = hit_delays_ms(world, attacker_oid, weapon_type, swing_ms);
 
-    let heading = movement::calculate_heading(
-        (target.x - attacker.x) as f64,
-        (target.y - attacker.y) as f64,
-    );
-    if let Some(pos) = world.objects.get_component_mut::<Position>(&attacker_oid) {
-        pos.heading = heading;
-    }
+    turn_to(world, attacker_oid, &attacker, &target);
+    charge_automatic_shots(world, attacker_oid);
 
-    // Shots that are used automatically are charged before the swing.
-    if is_npc_oid(attacker_oid) {
-        // A summon uses its owner's Beast shots.
-        crate::game_loop::servitor::recharge_shots(world, attacker_oid, true);
-    } else if !world
-        .objects
-        .get_component::<crate::model::Player>(&attacker_oid)
-        .is_some_and(|p| p.is_charged_shot(crate::model::ShotType::Soulshots))
-    {
-        crate::game_loop::items::recharge_shots(world, attacker_oid, true, false, false);
-    }
+    let swing = Swing {
+        attacker_oid,
+        attacker: &attacker,
+        is_dual: formulas::timing::is_dual(weapon_type),
+        has_soulshot: is_soulshot_charged(world, attacker_oid),
+    };
+    let hits = roll_hits(world, &swing, target_oid, &target);
 
-    // A dual weapon hits twice for half the damage, and each hit is rolled on its own. A
-    // charged soulshot counts for every hit of the swing.
-    let weapon_id = world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&attacker_oid)
-        .map(|inv| inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand))
-        .unwrap_or(0);
-    let has_soulshot = is_soulshot_charged(world, attacker_oid);
+    remember_swing(world, attacker_oid, swing_ms, swing.has_soulshot);
+    schedule_hits(world, &swing, &hits, &hit_delays_ms);
+    schedule_next_action(world, attacker_oid, swing_ms, next_attack_ms);
 
-    let mut rolled: Vec<RolledHit> = Vec::new();
-    for _ in 0..if is_dual { 2 } else { 1 } {
-        rolled.push(generate_hit(
-            world,
-            attacker_oid,
-            &attacker,
-            target_oid,
-            &target,
-            is_dual,
-            has_soulshot,
-        ));
-    }
-
-    let weapon_grade = world
-        .data
-        .item_data
-        .get(weapon_id)
-        .map(|t| t.crystal_type.level())
-        .unwrap_or(0);
-
-    let mut hits: Vec<server_packets::AttackHit> = rolled
-        .iter()
-        .map(|hit| hit.to_packet(target_oid, weapon_grade))
-        .collect();
-    // Every further target of a polearm gets its own roll.
-    for extra in sweep_targets(world, attacker_oid, target_oid, weapon_id) {
-        let Some(extra_target) = combatant(world, extra) else {
-            continue;
-        };
-        let hit = generate_hit(
-            world,
-            attacker_oid,
-            &attacker,
-            extra,
-            &extra_target,
-            false,
-            has_soulshot,
-        );
-        hits.push(hit.to_packet(extra, weapon_grade));
-    }
-
-    let now = world.tick;
-    // Without this component the swing could not be aborted: it holds the attack period and
-    // the number of the current swing.
-    if !world.objects.has_component::<AttackState>(&attacker_oid) {
-        world
-            .objects
-            .add_components(&attacker_oid, AttackState::default());
-    }
-    if let Some(st) = world
-        .objects
-        .get_component_mut::<AttackState>(&attacker_oid)
-    {
-        st.attack_end_tick = now + ms_to_ticks(time_atk);
-        st.has_soulshot_to_spend = has_soulshot;
-    }
-    // Every hit carries this number, so an abort can cancel the hits that are still to
-    // come.
-    let swing_seq = world
-        .objects
-        .get_component::<AttackState>(&attacker_oid)
-        .map_or(0, |st| st.swing_seq);
-    for (index, hit) in hits.iter().enumerate() {
-        let delay_ms = if is_dual && index == 1 {
-            hit_delays_ms.last
-        } else {
-            hit_delays_ms.first
-        };
-        world.scheduler.schedule(
-            now + ms_to_ticks(delay_ms),
-            ScheduledTask::AttackHit {
-                swing_seq,
-                attacker: attacker_oid,
-                target: hit.target_object_id,
-                damage: hit.damage,
-                miss: hit.miss,
-                crit: hit.crit,
-            },
-        );
-    }
-    // At the end of the swing a player does what was queued meanwhile. An NPC thinks again
-    // at once, so that it attacks as fast as its weapon allows. An archer thinks again when
-    // the bow is reloaded.
-    if !is_npc_oid(attacker_oid) {
-        world.scheduler.schedule(
-            now + ms_to_ticks(time_atk),
-            ScheduledTask::AttackFinish {
-                object_id: attacker_oid,
-            },
-        );
-    } else {
-        world.scheduler.schedule(
-            now + ms_to_ticks(next_attack_ms),
-            ScheduledTask::NpcAttackReady {
-                npc_oid: attacker_oid,
-            },
-        );
-    }
-
-    let pkt = server_packets::attack(
+    let attack_packet = server_packets::attack(
         attacker_oid,
         &hits,
         attacker.x,
@@ -247,30 +111,177 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         let Some(region) = position::region_cell_of(world, attacker_oid) else {
             return;
         };
-        broadcast::broadcast_near_region_in(
-            world,
-            region,
-            helpers::instance_of(world, attacker_oid),
-            &pkt,
-        );
+        let instance = helpers::instance_of(world, attacker_oid);
+        broadcast::broadcast_near_region_in(world, region, instance, &attack_packet);
     } else {
-        broadcast::broadcast_including_self(world, attacker_oid, &pkt);
+        broadcast::broadcast_including_self(world, attacker_oid, &attack_packet);
     }
 
     crate::game_loop::skills::cubic::on_owner_attack(world, attacker_oid, target_oid);
+    flag_attacking_player(world, attacker_oid, &hits);
+}
 
-    // Attacking a player outside a PvP zone flags the attacker. For a summon this is its
-    // owner. Otherwise a player could attack through a pet without being flagged.
+/// Whether the creature is a servitor or a pet.
+fn is_summon(world: &World, object_id: i32) -> bool {
+    use crate::model::components::summons::{PetOf, ServitorOf};
+    world.objects.has_component::<ServitorOf>(&object_id)
+        || world.objects.has_component::<PetOf>(&object_id)
+}
+
+fn give_up_attack_in_peace_zone(world: &mut World, attacker_oid: i32, is_summon: bool) {
+    if is_summon {
+        npc::ai::clear_aggro(world, attacker_oid);
+        npc::ai::set_active_intention(world, attacker_oid);
+    } else {
+        world.objects.remove_component::<Intent>(&attacker_oid);
+    }
+    let player_oid = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
+    if let Some(client_id) = helpers::client_for_player(world, player_oid) {
+        helpers::send_action_failed(world, client_id);
+    }
+}
+
+fn turn_to(world: &mut World, attacker_oid: i32, attacker: &Combatant, target: &Combatant) {
+    let heading = movement::calculate_heading(
+        (target.x - attacker.x) as f64,
+        (target.y - attacker.y) as f64,
+    );
+    if let Some(pos) = world.objects.get_component_mut::<Position>(&attacker_oid) {
+        pos.heading = heading;
+    }
+}
+
+/// Shots that are used automatically are charged before the swing.
+fn charge_automatic_shots(world: &mut World, attacker_oid: i32) {
+    if is_npc_oid(attacker_oid) {
+        // A summon uses its owner's Beast shots.
+        crate::game_loop::servitor::recharge_shots(world, attacker_oid, true);
+    } else if !is_soulshot_charged(world, attacker_oid) {
+        crate::game_loop::items::recharge_shots(world, attacker_oid, true, false, false);
+    }
+}
+
+/// What the hits of one swing have in common.
+struct Swing<'a> {
+    attacker_oid: i32,
+    attacker: &'a Combatant,
+    /// A dual weapon hits twice for half the damage.
+    is_dual: bool,
+    /// A charged soulshot counts for every hit of the swing.
+    has_soulshot: bool,
+}
+
+/// Rolls each hit on its own: one on the target, or two with a dual weapon, and then one on
+/// every further target of a polearm.
+fn roll_hits(
+    world: &mut World,
+    swing: &Swing,
+    target_oid: i32,
+    target: &Combatant,
+) -> Vec<server_packets::AttackHit> {
+    let weapon_id = world
+        .objects
+        .get_component::<crate::model::inventory::Inventory>(&swing.attacker_oid)
+        .map_or(0, |inv| {
+            inv.paperdoll_item_id(crate::model::inventory::PaperdollSlot::RHand)
+        });
+    let weapon_grade = world
+        .data
+        .item_data
+        .get(weapon_id)
+        .map_or(0, |t| t.crystal_type.level());
+
+    let mut hits = Vec::new();
+    for _ in 0..if swing.is_dual { 2 } else { 1 } {
+        let hit = roll_hit(world, swing, target_oid, target, swing.is_dual);
+        hits.push(hit.to_packet(target_oid, weapon_grade));
+    }
+    for extra_oid in sweep_targets(world, swing.attacker_oid, target_oid, weapon_id) {
+        let Some(extra_target) = combatant(world, extra_oid) else {
+            continue;
+        };
+        let hit = roll_hit(world, swing, extra_oid, &extra_target, false);
+        hits.push(hit.to_packet(extra_oid, weapon_grade));
+    }
+    hits
+}
+
+/// Without [`AttackState`] the swing could not be aborted: it holds the attack period and
+/// the number of the current swing.
+fn remember_swing(world: &mut World, attacker_oid: i32, swing_ms: i32, has_soulshot: bool) {
+    if !world.objects.has_component::<AttackState>(&attacker_oid) {
+        world
+            .objects
+            .add_components(&attacker_oid, AttackState::default());
+    }
+    let attack_end_tick = world.tick + ms_to_ticks(swing_ms);
+    if let Some(st) = world
+        .objects
+        .get_component_mut::<AttackState>(&attacker_oid)
+    {
+        st.attack_end_tick = attack_end_tick;
+        st.has_soulshot_to_spend = has_soulshot;
+    }
+}
+
+fn schedule_hits(
+    world: &mut World,
+    swing: &Swing,
+    hits: &[server_packets::AttackHit],
+    hit_delays_ms: &HitDelaysMs,
+) {
+    // Every hit carries this number, so an abort can cancel the hits that are still to
+    // come.
+    let swing_seq = world
+        .objects
+        .get_component::<AttackState>(&swing.attacker_oid)
+        .map_or(0, |st| st.swing_seq);
+    for (index, hit) in hits.iter().enumerate() {
+        let delay_ms = if swing.is_dual && index == 1 {
+            hit_delays_ms.last
+        } else {
+            hit_delays_ms.first
+        };
+        world.scheduler.schedule(
+            world.tick + ms_to_ticks(delay_ms),
+            ScheduledTask::AttackHit {
+                swing_seq,
+                attacker: swing.attacker_oid,
+                target: hit.target_object_id,
+                damage: hit.damage,
+                miss: hit.miss,
+                crit: hit.crit,
+            },
+        );
+    }
+}
+
+/// At the end of the swing a player does what was queued meanwhile. An NPC thinks again at
+/// once, so that it attacks as fast as its weapon allows. An archer thinks again when the
+/// bow is reloaded.
+fn schedule_next_action(world: &mut World, attacker_oid: i32, swing_ms: i32, next_attack_ms: i32) {
+    let (delay_ms, task) = if is_npc_oid(attacker_oid) {
+        let npc_oid = attacker_oid;
+        (next_attack_ms, ScheduledTask::NpcAttackReady { npc_oid })
+    } else {
+        let object_id = attacker_oid;
+        (swing_ms, ScheduledTask::AttackFinish { object_id })
+    };
+    world
+        .scheduler
+        .schedule(world.tick + ms_to_ticks(delay_ms), task);
+}
+
+/// Attacking a player outside a PvP zone flags the attacker. For a summon this is its
+/// owner. Otherwise a player could attack through a pet without being flagged.
+fn flag_attacking_player(world: &mut World, attacker_oid: i32, hits: &[server_packets::AttackHit]) {
     let actor = crate::game_loop::combat::pvp::acting_player(world, attacker_oid);
-    if world.objects.has_component::<crate::model::Player>(&actor) {
-        refresh_attack_stance(world, actor);
-        for hit in &hits {
-            crate::game_loop::combat::pvp::update_pvp_status_target(
-                world,
-                actor,
-                hit.target_object_id,
-            );
-        }
+    if !world.objects.has_component::<crate::model::Player>(&actor) {
+        return;
+    }
+    refresh_attack_stance(world, actor);
+    for hit in hits {
+        crate::game_loop::combat::pvp::update_pvp_status_target(world, actor, hit.target_object_id);
     }
 }
 
@@ -371,15 +382,19 @@ impl RolledHit {
 }
 
 /// Rolls one hit against the target. `half_damage` is for the two hits of a dual weapon.
-fn generate_hit(
+fn roll_hit(
     world: &mut World,
-    attacker_oid: i32,
-    attacker: &Combatant,
+    swing: &Swing,
     target_oid: i32,
     target: &Combatant,
     half_damage: bool,
-    has_soulshot: bool,
 ) -> RolledHit {
+    let Swing {
+        attacker_oid,
+        attacker,
+        has_soulshot,
+        ..
+    } = *swing;
     let position = super::normal_hit_position_of(world, attacker_oid, target_oid);
     let hit_chance_percent = formulas::physical::hit_chance_percent(
         attacker.accuracy,

@@ -1024,286 +1024,277 @@ fn messenger_event(
         return Reply::Page(event.to_string());
     };
     drop_former_owner(world, hall_id);
-    let clan_id = asker.clan_id;
-    let owner = super::owner_of(world, hall_id);
-    let listed = |world: &World, clan: i32| {
-        world
-            .hall_sieges
-            .get(&hall_id)
-            .is_some_and(|s| s.flag_war.clans.contains_key(&clan))
-    };
     // The owner stands on the roster for the whole registration; it lists its
     // members and picks its warrior like the challengers.
+    let clan_id = asker.clan_id;
     if clan_id != 0
         && registration_open(world, hall_id)
-        && clan_id == owner
-        && !listed(world, clan_id)
+        && clan_id == super::owner_of(world, hall_id)
+        && listed_clan(world, hall_id, clan_id).is_none()
         && (event.starts_with("RegisterMember") || event.starts_with("Select_NPC"))
     {
         register_clan(world, hall_id, clan_id);
     }
-    let in_siege = world
-        .hall_sieges
-        .get(&hall_id)
-        .is_some_and(|s| s.is_in_siege());
+
     if event.starts_with("Register ") {
-        if !registration_open(world, hall_id) {
-            if in_siege {
-                return Reply::Page(page(h, "02"));
-            }
-            return date_page(
-                world,
-                hall_id,
-                &asker.htm(&page(h, &h.pages.date.to_string())),
-            );
-        }
-        if clan_id == 0 || !asker.is_leader {
-            return Reply::Page(page(h, "03"));
-        }
-        if challengers(world, hall_id) >= MAX_CHALLENGERS {
-            return Reply::Page(page(h, "04"));
-        }
-        if super::registration::is_clan_busy(world, clan_id, hall_id) {
-            crate::game_loop::helpers::send_sm_to_player(
-                world,
-                asker.player,
-                sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_SIEGE_BATTLE,
-                &[],
-            );
-            return Reply::Sent;
-        }
-        if world
-            .hall_sieges
-            .get(&hall_id)
-            .is_some_and(|s| s.is_attacker(clan_id))
-        {
-            return Reply::Page(page(h, "05"));
-        }
-        if owner == clan_id {
-            return Reply::Page(page(h, "06"));
-        }
-        let [low_level, _, has_residence, ..] = h.pages.check_quest;
-        if owns_castle_or_hall(world, clan_id) {
-            return Reply::Page(page(h, has_residence));
-        }
-        if world
-            .clans
-            .get(&clan_id)
-            .is_none_or(|c| c.level < MIN_CLAN_LEVEL)
-        {
-            return Reply::Page(page(h, low_level));
-        }
-        let paid = match event.split(' ').nth(1) {
-            Some("wQuest") => Some(pay(world, asker, Payment::Trophy(h.trophy), trophy_taken)),
-            // The messenger of Wild Beast Reserve takes no adena.
-            Some("wFee") if hall_id == BANDIT_STRONGHOLD => Some(pay(
-                world,
-                asker,
-                Payment::Adena(REGISTRATION_FEE),
-                trophy_taken,
-            )),
-            _ => None,
-        };
-        return match (event.split(' ').nth(1), paid) {
-            (_, Some(true)) => {
-                register_clan(world, hall_id, clan_id);
-                let flag = world
-                    .hall_sieges
-                    .get(&hall_id)
-                    .and_then(|s| s.flag_war.clans.get(&clan_id))
-                    .map_or(0, |c| c.flag);
-                Reply::Page(flag_page(h, flag))
-            }
-            (Some("wQuest"), _) => Reply::Page(page(h, "07")),
-            (Some("wFee"), _) => Reply::Page(page(h, "08")),
-            _ => Reply::Page(event.to_string()),
-        };
+        register_challenger(world, hall_id, h, asker, event, trophy_taken)
+    } else if event.starts_with("Select_NPC") {
+        choose_warrior(world, hall_id, h, asker, event)
+    } else if event.starts_with("View") {
+        chosen_warrior_page(world, hall_id, h, clan_id)
+    } else if event.starts_with("RegisterMember") {
+        register_member(world, hall_id, h, asker)
+    } else if event.starts_with("Attackers") {
+        attackers_page(world, hall_id, h, asker)
+    } else if event.starts_with("CheckQuest") {
+        quest_check_page(world, hall_id, h, asker)
+    } else {
+        Reply::Page(event.to_string())
     }
-    if event.starts_with("Select_NPC") {
-        if clan_id == 0 || !asker.is_leader {
-            return Reply::Page(page(h, "09"));
-        }
-        if !listed(world, clan_id) {
-            return Reply::Page(page(h, "10"));
-        }
-        let Some(raw) = event.split(' ').nth(1) else {
-            tracing::warn!(
-                "{} Siege: Not enough parameters to save clan npc for clan: {clan_id}",
-                h.script
-            );
-            return Reply::Page(event.to_string());
-        };
-        let id: i32 = raw.parse().unwrap_or_else(|_| {
-            tracing::warn!(
-                "{}->select_clan_npc->Wrong mahum warrior id: {raw}",
-                h.script
-            );
-            0
-        });
-        if id > 0
-            && let Some(page) = ally_page(h, id)
-        {
-            if let Some(c) = world
-                .hall_sieges
-                .get_mut(&hall_id)
-                .and_then(|s| s.flag_war.clans.get_mut(&clan_id))
-            {
-                c.npc = id;
+}
+
+/// `Register wQuest` pays with the quest trophy, `Register wFee` with adena.
+fn register_challenger(
+    world: &mut World,
+    hall_id: i32,
+    h: &FlagWarHall,
+    asker: &Asker,
+    event: &str,
+    trophy_taken: &mut bool,
+) -> Reply {
+    if let Some(refusal) = challenger_refusal(world, hall_id, h, asker) {
+        return refusal;
+    }
+    match event.split(' ').nth(1) {
+        Some("wQuest") => {
+            if !pay(world, asker, Payment::Trophy(h.trophy), trophy_taken) {
+                return Reply::Page(page(h, "07"));
             }
-            let _ = world
-                .db
-                .send(DbCommand::SaveFlagWarNpc { clan_id, npc: id });
-            return Reply::Page(page);
         }
+        Some("wFee") => {
+            // The messenger of Wild Beast Reserve takes no adena.
+            let fee = Payment::Adena(REGISTRATION_FEE);
+            if hall_id != BANDIT_STRONGHOLD || !pay(world, asker, fee, trophy_taken) {
+                return Reply::Page(page(h, "08"));
+            }
+        }
+        _ => return Reply::Page(event.to_string()),
+    }
+    register_clan(world, hall_id, asker.clan_id);
+    let flag = listed_clan(world, hall_id, asker.clan_id).map_or(0, |c| c.flag);
+    Reply::Page(flag_page(h, flag))
+}
+
+/// Why the clan of the asker cannot register for the battle.
+fn challenger_refusal(
+    world: &World,
+    hall_id: i32,
+    h: &FlagWarHall,
+    asker: &Asker,
+) -> Option<Reply> {
+    let clan_id = asker.clan_id;
+    let siege = world.hall_sieges.get(&hall_id);
+    if !registration_open(world, hall_id) {
+        return Some(if siege.is_some_and(|s| s.is_in_siege()) {
+            Reply::Page(page(h, "02"))
+        } else {
+            hall_date_page(world, hall_id, h, asker)
+        });
+    }
+    if clan_id == 0 || !asker.is_leader {
+        return Some(Reply::Page(page(h, "03")));
+    }
+    if challengers(world, hall_id) >= MAX_CHALLENGERS {
+        return Some(Reply::Page(page(h, "04")));
+    }
+    if super::registration::is_clan_busy(world, clan_id, hall_id) {
+        crate::game_loop::helpers::send_sm_to_player(
+            world,
+            asker.player,
+            sm_ids::YOUR_APPLICATION_HAS_BEEN_DENIED_BECAUSE_YOU_HAVE_ALREADY_SUBMITTED_A_REQUEST_FOR_ANOTHER_SIEGE_BATTLE,
+            &[],
+        );
+        return Some(Reply::Sent);
+    }
+    if siege.is_some_and(|s| s.is_attacker(clan_id)) {
+        return Some(Reply::Page(page(h, "05")));
+    }
+    if super::owner_of(world, hall_id) == clan_id {
+        return Some(Reply::Page(page(h, "06")));
+    }
+    let [low_level, _, has_residence, ..] = h.pages.check_quest;
+    if owns_castle_or_hall(world, clan_id) {
+        return Some(Reply::Page(page(h, has_residence)));
+    }
+    if !has_required_level(world, clan_id) {
+        return Some(Reply::Page(page(h, low_level)));
+    }
+    None
+}
+
+/// `Select_NPC <id>`: the leader picks the warrior of the clan.
+fn choose_warrior(
+    world: &mut World,
+    hall_id: i32,
+    h: &FlagWarHall,
+    asker: &Asker,
+    event: &str,
+) -> Reply {
+    let clan_id = asker.clan_id;
+    if clan_id == 0 || !asker.is_leader {
+        return Reply::Page(page(h, "09"));
+    }
+    let Some(clan) = listed_clan_mut(world, hall_id, clan_id) else {
+        return Reply::Page(page(h, "10"));
+    };
+    let Some(raw) = event.split(' ').nth(1) else {
+        tracing::warn!(
+            "{} Siege: Not enough parameters to save clan npc for clan: {clan_id}",
+            h.script
+        );
+        return Reply::Page(event.to_string());
+    };
+    let warrior: i32 = raw.parse().unwrap_or_else(|_| {
+        tracing::warn!(
+            "{}->select_clan_npc->Wrong mahum warrior id: {raw}",
+            h.script
+        );
+        0
+    });
+    let Some(warrior_page) = ally_page(h, warrior).filter(|_| warrior > 0) else {
         // There is no page for this.
         return Reply::Sent;
+    };
+    clan.npc = warrior;
+    let _ = world.db.send(DbCommand::SaveFlagWarNpc {
+        clan_id,
+        npc: warrior,
+    });
+    Reply::Page(warrior_page)
+}
+
+fn chosen_warrior_page(world: &World, hall_id: i32, h: &FlagWarHall, clan_id: i32) -> Reply {
+    if clan_id == 0 {
+        return Reply::Page(page(h, "10"));
     }
-    if event.starts_with("View") {
-        if clan_id == 0 {
-            return Reply::Page(page(h, "10"));
-        }
-        let Some(npc) = world
-            .hall_sieges
-            .get(&hall_id)
-            .and_then(|s| s.flag_war.clans.get(&clan_id))
-            .map(|c| c.npc)
-        else {
-            return Reply::Page(page(h, "03"));
-        };
-        if npc == 0 {
-            return Reply::Page(page(h, "11"));
-        }
-        return ally_page(h, npc).map_or(Reply::Sent, Reply::Page);
+    match listed_clan(world, hall_id, clan_id).map(|c| c.npc) {
+        None => Reply::Page(page(h, "03")),
+        Some(0) => Reply::Page(page(h, "11")),
+        Some(warrior) => ally_page(h, warrior).map_or(Reply::Sent, Reply::Page),
     }
-    if event.starts_with("RegisterMember") {
-        if clan_id == 0 {
-            return Reply::Page(page(h, "10"));
-        }
-        if !registration_open(world, hall_id) {
-            return Reply::Page(page(h, "02"));
-        }
-        let Some((members, npc)) = world
-            .hall_sieges
-            .get(&hall_id)
-            .and_then(|s| s.flag_war.clans.get(&clan_id))
-            .map(|c| (c.players.len(), c.npc))
-        else {
-            return Reply::Page(page(h, "03"));
-        };
-        if members >= MAX_MEMBERS {
-            return Reply::Page(page(h, "12"));
-        }
-        let added = world
-            .hall_sieges
-            .get_mut(&hall_id)
-            .and_then(|s| s.flag_war.clans.get_mut(&clan_id))
-            .is_some_and(|c| {
-                // The leader is listed at registration; nobody twice.
-                let new = !c.players.contains(&asker.player);
-                if new {
-                    c.players.push(asker.player);
-                }
-                new
-            });
-        if added {
-            save_member(world, hall_id, clan_id, asker.player);
-        }
-        return Reply::Page(if npc == 0 {
-            page(h, "11")
-        } else {
-            page(h, h.pages.member_registered)
-        });
+}
+
+fn register_member(world: &mut World, hall_id: i32, h: &FlagWarHall, asker: &Asker) -> Reply {
+    if asker.clan_id == 0 {
+        return Reply::Page(page(h, "10"));
     }
-    if event.starts_with("Attackers") {
-        let registering = world
-            .hall_sieges
-            .get(&hall_id)
-            .is_some_and(|s| s.is_registering());
-        if registering {
-            return date_page(
-                world,
-                hall_id,
-                &asker.htm(&page(h, &h.pages.date.to_string())),
+    if !registration_open(world, hall_id) {
+        return Reply::Page(page(h, "02"));
+    }
+    let Some(clan) = listed_clan_mut(world, hall_id, asker.clan_id) else {
+        return Reply::Page(page(h, "03"));
+    };
+    if clan.players.len() >= MAX_MEMBERS {
+        return Reply::Page(page(h, "12"));
+    }
+    let has_warrior = clan.npc != 0;
+    // The leader is listed at registration; nobody twice.
+    if !clan.players.contains(&asker.player) {
+        clan.players.push(asker.player);
+        save_member(world, hall_id, asker.clan_id, asker.player);
+    }
+    Reply::Page(if has_warrior {
+        page(h, h.pages.member_registered)
+    } else {
+        page(h, "11")
+    })
+}
+
+/// The list of the registered clans with their number of members.
+fn attackers_page(world: &World, hall_id: i32, h: &FlagWarHall, asker: &Asker) -> Reply {
+    let siege = world.hall_sieges.get(&hall_id);
+    if siege.is_some_and(|s| s.is_registering()) {
+        return hall_date_page(world, hall_id, h, asker);
+    }
+    let mut html = asker.htm(&page(h, &h.pages.attackers.to_string()));
+    let mut slot = 1;
+    let mut listed_count = 0;
+    if let Some(siege) = siege {
+        listed_count = siege.flag_war.clans.len();
+        for (clan_id, listed) in &siege.flag_war.clans {
+            let Some(clan) = world.clans.get(clan_id) else {
+                continue;
+            };
+            html = html.replace(&format!("%clan{slot}%"), &clan.name);
+            html = html.replace(
+                &format!("%clanMem{slot}%"),
+                &listed.players.len().to_string(),
             );
+            slot += 1;
         }
-        let mut html = asker.htm(&page(h, &h.pages.attackers.to_string()));
-        let rows: Vec<(String, usize)> = world
-            .hall_sieges
-            .get(&hall_id)
-            .map(|s| {
-                s.flag_war
-                    .clans
-                    .iter()
-                    .filter_map(|(id, c)| {
-                        Some((world.clans.get(id)?.name.clone(), c.players.len()))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        let mut i = 1;
-        for (name, members) in &rows {
-            html = html.replace(&format!("%clan{i}%"), name);
-            html = html.replace(&format!("%clanMem{i}%"), &members.to_string());
-            i += 1;
-        }
-        let listed = world
-            .hall_sieges
-            .get(&hall_id)
-            .map_or(0, |s| s.flag_war.clans.len());
-        if listed < MAX_CHALLENGERS {
-            for c in i..=h.pages.empty_slots_up_to {
-                html = html.replace(&format!("%clan{c}%"), h.pages.empty_slot);
-                html = html.replace(&format!("%clanMem{c}%"), "0");
-            }
-        }
-        return Reply::Html(html);
     }
-    if event.starts_with("CheckQuest") {
-        let [
-            low_level,
-            not_leader,
-            has_residence,
-            has_trophy,
-            enough,
-            not_enough,
-        ] = h.pages.check_quest;
-        let clan = world.clans.get(&clan_id);
-        if clan.is_none_or(|c| c.level < MIN_CLAN_LEVEL) {
-            return Reply::Page(page(h, low_level));
+    if listed_count < MAX_CHALLENGERS {
+        for empty in slot..=h.pages.empty_slots_up_to {
+            html = html.replace(&format!("%clan{empty}%"), h.pages.empty_slot);
+            html = html.replace(&format!("%clanMem{empty}%"), "0");
         }
-        if !asker.is_leader {
-            return Reply::Page(page(h, not_leader));
-        }
-        if owns_castle_or_hall(world, clan_id) {
-            return Reply::Page(page(h, has_residence));
-        }
-        let waiting = world
-            .hall_sieges
-            .get(&hall_id)
-            .is_some_and(|s| s.is_waiting_battle());
-        if !waiting {
-            return date_page(
-                world,
-                hall_id,
-                &asker.htm(&page(h, &h.pages.date.to_string())),
-            );
-        }
-        let count =
-            |item| crate::game_loop::character::inventory::count_of(world, asker.player, item);
+    }
+    Reply::Html(html)
+}
+
+/// Whether the clan could register, and whether the asker has the items of the quest.
+fn quest_check_page(world: &World, hall_id: i32, h: &FlagWarHall, asker: &Asker) -> Reply {
+    let [
+        low_level,
+        not_leader,
+        has_residence,
+        has_trophy,
+        enough,
+        not_enough,
+    ] = h.pages.check_quest;
+    if !has_required_level(world, asker.clan_id) {
+        return Reply::Page(page(h, low_level));
+    }
+    if !asker.is_leader {
+        return Reply::Page(page(h, not_leader));
+    }
+    if owns_castle_or_hall(world, asker.clan_id) {
+        return Reply::Page(page(h, has_residence));
+    }
+    let is_waiting = world
+        .hall_sieges
+        .get(&hall_id)
+        .is_some_and(|s| s.is_waiting_battle());
+    if !is_waiting {
+        return hall_date_page(world, hall_id, h, asker);
+    }
+    let count = |item| crate::game_loop::character::inventory::count_of(world, asker.player, item);
+    let (quest_item, needed) = h.quest_item;
+    Reply::Page(page(
+        h,
         if count(h.trophy) > 0 {
-            return Reply::Page(page(h, has_trophy));
-        }
-        let (item, needed) = h.quest_item;
-        return Reply::Page(page(
-            h,
-            if count(item) >= needed {
-                enough
-            } else {
-                not_enough
-            },
-        ));
-    }
-    Reply::Page(event.to_string())
+            has_trophy
+        } else if count(quest_item) >= needed {
+            enough
+        } else {
+            not_enough
+        },
+    ))
+}
+
+fn hall_date_page(world: &World, hall_id: i32, h: &FlagWarHall, asker: &Asker) -> Reply {
+    date_page(
+        world,
+        hall_id,
+        &asker.htm(&page(h, &h.pages.date.to_string())),
+    )
+}
+
+fn has_required_level(world: &World, clan_id: i32) -> bool {
+    world
+        .clans
+        .get(&clan_id)
+        .is_some_and(|c| c.level >= MIN_CLAN_LEVEL)
 }
 
 fn owns_castle_or_hall(world: &World, clan_id: i32) -> bool {

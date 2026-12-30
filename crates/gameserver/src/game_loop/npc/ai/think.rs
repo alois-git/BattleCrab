@@ -25,7 +25,7 @@ use super::stop_npc;
 use super::summons_in_range;
 use super::target_choice::{
     choose_target, fade_hate, follows_c4_target_rules, forget_far_enemies, give_up_long_chase,
-    is_in_territory,
+    is_guard, is_in_territory,
 };
 use super::target_reconsider;
 use crate::data::npc_data::AiType;
@@ -249,48 +249,8 @@ pub(super) fn distance_2d(world: &World, oid: i32, x: i32, y: i32) -> f64 {
 /// A monster without a fight looks for players in sight, attacks the one it hates most, or
 /// walks back home.
 pub(super) fn think_active(world: &mut World, npc_oid: i32) {
-    let now = world.tick;
     let is_ordinary = is_ordinary_monster(world, npc_oid);
-    let (aggressive, aggro_range) = {
-        let npc_id = world
-            .objects
-            .get_component::<npc::Npc>(&npc_oid)
-            .expect("caller checked")
-            .npc_id;
-        let ai = world
-            .objects
-            .get_component_mut::<NpcAi>(&npc_oid)
-            .expect("caller checked");
-        if ai.global_aggro != 0 {
-            ai.global_aggro += if ai.global_aggro < 0 { 1 } else { -1 };
-        }
-        if ai.memory.calm_until_tick.is_some_and(|until| now >= until) {
-            ai.memory.calm_until_tick = None;
-            ai.global_aggro = 0;
-        }
-        let t = world.data.npc_data.get(npc_id);
-        // Many peaceful monsters have an aggro range too, so only the flag decides.
-        //
-        // Guards also have the flag, but they must not attack players without karma.
-        // `guard_aggro_scan` handles them.
-        //
-        // With `ChampionPassive` a champion attacks nobody by itself.
-        let champion_passive = world.cfg.champion.enable
-            && world.cfg.champion.passive
-            && world
-                .objects
-                .get_component::<npc::Npc>(&npc_oid)
-                .is_some_and(|n| n.champion);
-        (
-            t.map(|t| t.is_monster() && attacks_on_sight(t) && t.aggro_range > 0)
-                .unwrap_or(false)
-                && !champion_passive
-                && !festival::monsters::is_festival_monster(world, npc_oid)
-                // A skill such as Requiem (1049) can pacify a monster.
-                && !game_loop::abnormal::is_pacified(world, npc_oid),
-            t.map_or(0, sight_range),
-        )
-    };
+    let global_aggro = step_global_aggro(world, npc_oid);
     let Some(region) = position::region_cell_of(world, npc_oid) else {
         return;
     };
@@ -298,110 +258,32 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
     // While the counter is negative the monster is calm. It neither looks for targets nor
     // attacks somebody it already hates, for example after a call for help. It still walks
     // around and goes home.
-    let global_aggro = world
-        .objects
-        .get_component::<NpcAi>(&npc_oid)
-        .map(|ai| ai.global_aggro)
-        .unwrap_or(0);
+    let is_calm = global_aggro < 0;
 
-    // As in C4 and aCis a wall does not hide anybody. The monster then walks around it.
-    let may_pick_by_sight = global_aggro >= 0 && (!is_ordinary || is_in_territory(world, npc_oid));
-    if aggressive && may_pick_by_sight {
-        let (nx, ny, nz) = {
-            let pos = position::position(world, npc_oid);
-            (pos.x, pos.y, pos.z)
-        };
-        let mut in_range = players_in_range(world, region, nx, ny, nz, aggro_range as f64);
-        in_range.extend(summons_in_range(world, region, npc_oid, aggro_range as f64));
-        in_range.retain(|&pid| notices_target(world, npc_oid, pid));
-        // A script may keep the monster calm, for example towards allies of the Varka or
-        // Ketra. It is only asked before the monster hates the player.
-        let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
-        in_range.retain(|&pid| {
-            let already_hated = world
-                .objects
-                .get_component::<AggroList>(&npc_oid)
-                .is_some_and(|a| a.0.get(&pid).is_some_and(|i| i.hate > 0.0));
-            let player = game_loop::combat::pvp::acting_player(world, pid);
-            already_hated || game_loop::quests::npc_hate_allows(world, npc_oid, npc_id, player)
-        });
-        let chance_on_sight = npc::npc_template(world, npc_oid)
-            .filter(|_| is_ordinary)
-            .map_or(0, |t| t.ai_param_i32("RandomAggressive", 0));
-        if chance_on_sight > 0 {
-            in_range = attacked_by_chance(world, npc_oid, &in_range, chance_on_sight);
-        }
-        let hate_on_sight = if is_ordinary { HATE_ON_SIGHT } else { 1.0 };
-        let mut newly_seen: Vec<i32> = Vec::new();
-        if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
-            for player_oid in in_range {
-                // The first sight gives 1 hate.
-                let entry = aggro.0.entry(player_oid).or_default();
-                if entry.hate == 0.0 {
-                    entry.hate = hate_on_sight;
-                    newly_seen.push(player_oid);
-                }
-            }
-        }
-        // Tells the script of this monster that it has noticed somebody.
-        if !newly_seen.is_empty() {
-            let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
-            newly_seen.retain(|oid| world.objects.has_component::<crate::model::Player>(oid));
-            for player_oid in newly_seen {
-                game_loop::quests::notify_aggro_range_enter(world, npc_oid, npc_id, player_oid);
-            }
-        }
+    if !is_calm
+        && attacks_by_itself(world, npc_oid)
+        && (!is_ordinary || is_in_territory(world, npc_oid))
+    {
+        hate_enemies_in_sight(world, npc_oid, region, is_ordinary);
     }
 
     // Town guards attack players with karma.
-    if world
-        .objects
-        .get_component::<npc::Npc>(&npc_oid)
-        .is_some_and(|n| n.is_guard(world))
-    {
+    if is_guard(world, npc_oid) {
         guard_aggro_scan(world, npc_oid, region);
     }
 
     // The guards of a siege get their hate from `scripts/siege_guards.rs`, which looks for
     // enemies every three seconds.
 
-    // Chooses whom to attack from everyone the monster hates.
-    if global_aggro >= 0 {
+    if !is_calm {
         check_hate(world, npc_oid);
-        let hated = world
+        let most_hated = world
             .objects
             .get_component::<AggroList>(&npc_oid)
             .and_then(AggroList::most_hated);
-        if let Some(target) = hated {
-            let aggro_list = world
-                .objects
-                .get_component::<AggroList>(&npc_oid)
-                .expect("checked");
-            let aggro = aggro_list.0.get(&target).map(|a| a.hate).unwrap_or(0.0);
-            if aggro + global_aggro as f64 > 0.0 {
-                let became_running = {
-                    let ai = world
-                        .objects
-                        .get_component_mut::<NpcAi>(&npc_oid)
-                        .expect("checked");
-                    ai.intention = NpcIntention::Attack;
-                    ai.attack_timeout_tick = world.tick + ATTACK_TIMEOUT_TICKS;
-                    let speeds = world
-                        .objects
-                        .get_component_mut::<components::stats::Speeds>(&npc_oid)
-                        .expect("checked");
-                    let flip = !speeds.running;
-                    speeds.running = true;
-                    flip
-                };
-                if became_running {
-                    broadcast::broadcast_near_region_in(
-                        world,
-                        region,
-                        helpers::instance_of(world, npc_oid),
-                        &server_packets::change_move_type(npc_oid, true),
-                    );
-                }
+        if let Some(target) = most_hated {
+            if hate_of(world, npc_oid, target) + f64::from(global_aggro) > 0.0 {
+                start_fight(world, npc_oid, region);
             }
             return;
         }
@@ -410,64 +292,168 @@ pub(super) fn think_active(world: &mut World, npc_oid: i32) {
     if stay_with_leader(world, npc_oid) {
         return;
     }
+    go_home_or_walk_around(world, npc_oid, is_ordinary);
+}
 
-    // Without a target the monster goes home if it is farther than `MaxDriftRange` from its
-    // spawn point. Otherwise it sometimes walks around.
-    let max_drift = world.cfg.npc.max_drift_range as f64;
-    let (x, y, z, spawn, moving, can_move, random_walk) = {
-        let npc = &world
+/// Moves the counter one step towards 0 and returns it.
+fn step_global_aggro(world: &mut World, npc_oid: i32) -> i32 {
+    let now = world.tick;
+    let ai = world
+        .objects
+        .get_component_mut::<NpcAi>(&npc_oid)
+        .expect("caller checked");
+    ai.global_aggro -= ai.global_aggro.signum();
+    if ai.memory.calm_until_tick.is_some_and(|until| now >= until) {
+        ai.memory.calm_until_tick = None;
+        ai.global_aggro = 0;
+    }
+    ai.global_aggro
+}
+
+/// Whether the monster attacks players without being attacked first.
+///
+/// Many peaceful monsters have an aggro range too, so only the flag decides. Guards also
+/// have the flag, but they must not attack players without karma. `guard_aggro_scan`
+/// handles them.
+fn attacks_by_itself(world: &World, npc_oid: i32) -> bool {
+    let is_passive_champion = world.cfg.champion.enable
+        && world.cfg.champion.passive
+        && world
             .objects
             .get_component::<npc::Npc>(&npc_oid)
-            .expect("npc");
-        let pos = world
-            .objects
-            .get_component::<components::space::Position>(&npc_oid)
-            .expect("caller checked");
-        let t = npc.template(world);
-        let can_move = t.map(|t| t.can_move).unwrap_or(false);
-        let random_walk = t.map(|t| t.random_walk).unwrap_or(false);
-        // A script can switch the random walks off for single NPCs.
-        let random_walk = npc::spawn_scripts::random_walk_enabled(world, npc_oid, random_walk);
-        (
-            pos.x,
-            pos.y,
-            pos.z,
-            npc.spawn_loc,
-            world
-                .objects
-                .has_component::<components::space::Movement>(&npc_oid),
-            can_move,
-            random_walk,
-        )
+            .is_some_and(|n| n.champion);
+    npc::npc_template(world, npc_oid)
+        .is_some_and(|t| t.is_monster() && attacks_on_sight(t) && t.aggro_range > 0)
+        && !is_passive_champion
+        && !festival::monsters::is_festival_monster(world, npc_oid)
+        // A skill such as Requiem (1049) can pacify a monster.
+        && !game_loop::abnormal::is_pacified(world, npc_oid)
+}
+
+/// As in C4 and aCis a wall does not hide anybody. The monster then walks around it.
+fn hate_enemies_in_sight(world: &mut World, npc_oid: i32, region: (i32, i32), is_ordinary: bool) {
+    let mut in_sight = enemies_in_sight(world, npc_oid, region);
+    let chance_on_sight = npc::npc_template(world, npc_oid)
+        .filter(|_| is_ordinary)
+        .map_or(0, |t| t.ai_param_i32("RandomAggressive", 0));
+    if chance_on_sight > 0 {
+        in_sight = attacked_by_chance(world, npc_oid, &in_sight, chance_on_sight);
+    }
+
+    let hate_on_sight = if is_ordinary { HATE_ON_SIGHT } else { 1.0 };
+    let mut newly_seen: Vec<i32> = Vec::new();
+    if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
+        for enemy_oid in in_sight {
+            let entry = aggro.0.entry(enemy_oid).or_default();
+            if entry.hate == 0.0 {
+                entry.hate = hate_on_sight;
+                newly_seen.push(enemy_oid);
+            }
+        }
+    }
+
+    // Tells the script of this monster that it has noticed somebody.
+    let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
+    newly_seen.retain(|oid| world.objects.has_component::<crate::model::Player>(oid));
+    for player_oid in newly_seen {
+        game_loop::quests::notify_aggro_range_enter(world, npc_oid, npc_id, player_oid);
+    }
+}
+
+/// The players and summons that the monster notices and may attack.
+fn enemies_in_sight(world: &mut World, npc_oid: i32, region: (i32, i32)) -> Vec<i32> {
+    let range = f64::from(npc::npc_template(world, npc_oid).map_or(0, sight_range));
+    let (x, y, z) = {
+        let pos = position::position(world, npc_oid);
+        (pos.x, pos.y, pos.z)
     };
-    if !can_move || moving {
+    let mut in_sight = players_in_range(world, region, x, y, z, range);
+    in_sight.extend(summons_in_range(world, region, npc_oid, range));
+    in_sight.retain(|&oid| notices_target(world, npc_oid, oid));
+    // A script may keep the monster calm, for example towards allies of the Varka or
+    // Ketra. It is only asked before the monster hates the player.
+    let npc_id = npc::npc_id_of(world, npc_oid).unwrap_or(0);
+    in_sight.retain(|&oid| {
+        let player = game_loop::combat::pvp::acting_player(world, oid);
+        hate_of(world, npc_oid, oid) > 0.0
+            || game_loop::quests::npc_hate_allows(world, npc_oid, npc_id, player)
+    });
+    in_sight
+}
+
+fn hate_of(world: &World, npc_oid: i32, target_oid: i32) -> f64 {
+    world
+        .objects
+        .get_component::<AggroList>(&npc_oid)
+        .and_then(|aggro| aggro.0.get(&target_oid))
+        .map_or(0.0, |info| info.hate)
+}
+
+/// Switches to the attack intention and from walking to running.
+fn start_fight(world: &mut World, npc_oid: i32, region: (i32, i32)) {
+    let ai = world
+        .objects
+        .get_component_mut::<NpcAi>(&npc_oid)
+        .expect("checked");
+    ai.intention = NpcIntention::Attack;
+    ai.attack_timeout_tick = world.tick + ATTACK_TIMEOUT_TICKS;
+    let speeds = world
+        .objects
+        .get_component_mut::<components::stats::Speeds>(&npc_oid)
+        .expect("checked");
+    if speeds.running {
         return;
     }
-    if world
+    speeds.running = true;
+    broadcast::broadcast_near_region_in(
+        world,
+        region,
+        helpers::instance_of(world, npc_oid),
+        &server_packets::change_move_type(npc_oid, true),
+    );
+}
+
+/// The monster goes home if it is farther than `MaxDriftRange` from its spawn point.
+/// Otherwise it sometimes walks around.
+fn go_home_or_walk_around(world: &mut World, npc_oid: i32, is_ordinary: bool) {
+    let npc = world
         .objects
         .get_component::<npc::Npc>(&npc_oid)
-        .is_some_and(|n| !n.can_return_to_spawn_point)
-    {
+        .expect("npc");
+    let spawn = npc.spawn_loc;
+    let template = npc.template(world);
+    let can_move = template.is_some_and(|t| t.can_move);
+    let is_moving = world
+        .objects
+        .has_component::<components::space::Movement>(&npc_oid);
+    if !can_move || is_moving || !npc.can_return_to_spawn_point {
         return;
     }
-    let dist_sq = ((spawn.0 - x) as f64).powi(2) + ((spawn.1 - y) as f64).powi(2);
+    // A script can switch the random walks off for single NPCs.
+    let walks_around = npc::spawn_scripts::random_walk_enabled(
+        world,
+        npc_oid,
+        template.is_some_and(|t| t.random_walk),
+    );
+    let (x, y, z) = {
+        let pos = position::position(world, npc_oid);
+        (pos.x, pos.y, pos.z)
+    };
+
     // A guard goes back to its exact place, as in the C4 script `guard_stand`.
-    let is_standing_guard = world
-        .objects
-        .get_component::<npc::Npc>(&npc_oid)
-        .is_some_and(|n| n.is_guard(world))
+    let is_standing_guard = npc.is_guard(world)
         && !world
             .objects
             .has_component::<npc::walkers::WalkState>(&npc_oid);
     let max_drift = if is_standing_guard {
         GUARD_PLACE_TOLERANCE
     } else {
-        max_drift
+        f64::from(world.cfg.npc.max_drift_range)
     };
-    if dist_sq > max_drift * max_drift {
-        // Too far from its spawn and nobody to chase.
+    let from_spawn_sq = ((spawn.0 - x) as f64).powi(2) + ((spawn.1 - y) as f64).powi(2);
+    if from_spawn_sq > max_drift * max_drift {
         move_npc_to(world, npc_oid, spawn.0, spawn.1, spawn.2);
-    } else if random_walk && world.roll(RANDOM_WALK_RATE) == 0 {
+    } else if walks_around && world.roll(RANDOM_WALK_RATE) == 0 {
         if is_ordinary && npc::cast::renew_idle_buff(world, npc_oid) {
             return;
         }
@@ -545,8 +531,6 @@ fn random_walk_move(world: &mut World, npc_oid: i32, cur: (i32, i32, i32), spawn
 }
 
 pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
-    let now = world.tick;
-
     // A casting monster does nothing else until the cast has ended.
     if world
         .objects
@@ -559,9 +543,8 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // `AggroDistanceCheckEnabled` is on. In our `NPC.ini` it is off, and
     // `give_up_long_chase` applies the C4 rule instead. The monsters of a festival are
     // exempt.
-    let is_festival_monster = festival::monsters::is_festival_monster(world, npc_oid);
     if world.cfg.npc.aggro_distance_check_enabled
-        && !is_festival_monster
+        && !festival::monsters::is_festival_monster(world, npc_oid)
         && npc_leash_return_home(world, npc_oid)
     {
         return;
@@ -581,13 +564,47 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
         super::intentions::set_top_hate(world, npc_oid, forced);
     }
 
-    check_hate(world, npc_oid);
     let is_ordinary = is_ordinary_monster(world, npc_oid);
+    let Some(target_oid) = choose_living_target(world, npc_oid, is_ordinary) else {
+        return;
+    };
+    if has_attack_timed_out(world, npc_oid) {
+        give_up_hunt(world, npc_oid);
+        return;
+    }
+
+    // A monster that is still swinging goes on thinking. It can call for help, walk and
+    // cast, and only the next swing has to wait (see `stop_and_swing`). If it stopped here,
+    // it would cast much too rarely.
+
+    // If the monster cannot see its target, it only walks towards it, around walls and up
+    // the stairs. It must not call for help, cast or attack through them.
+    let Some(target_pos) = maybe_position(world, target_oid) else {
+        return;
+    };
+    if !crate::game_loop::space::sight::can_see(world, npc_oid, target_oid) {
+        if npc::npc_template(world, npc_oid).is_some_and(|t| t.can_move) {
+            move_npc_to(world, npc_oid, target_pos.x, target_pos.y, target_pos.z);
+        }
+        return;
+    }
+
+    faction_call(world, npc_oid, target_oid);
+
+    if moves_or_casts_instead(world, npc_oid, target_oid, is_ordinary) {
+        return;
+    }
+    chase_or_swing(world, npc_oid, target_oid);
+}
+
+/// `None` ends the think: the monster has given up, or its target is dead.
+fn choose_living_target(world: &mut World, npc_oid: i32, is_ordinary: bool) -> Option<i32> {
+    check_hate(world, npc_oid);
     if is_ordinary && spells::is_wizard(world, npc_oid) {
         forget_far_enemies(world, npc_oid);
     }
     if is_ordinary && give_up_long_chase(world, npc_oid) {
-        return;
+        return None;
     }
     let target = if follows_c4_target_rules(world, npc_oid) {
         choose_target(world, npc_oid)
@@ -599,7 +616,7 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     };
     let Some(target_oid) = target else {
         set_active(world, npc_oid);
-        return;
+        return None;
     };
 
     // A dead or missing target is forgotten.
@@ -611,135 +628,109 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
         if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
             aggro.0.remove(&target_oid);
         }
-        return;
+        return None;
     }
+    Some(target_oid)
+}
 
-    // Attack timeout (`thinkAttack`): the monster gives up the hunt and forgets
-    // everyone. If it is still in combat, or if no player can see it, it also
-    // teleports back to its spawn.
-    if world
-        .objects
-        .get_component::<NpcAi>(&npc_oid)
-        .is_some_and(|ai| ai.attack_timeout_tick < now)
-    {
-        super::clear_aggro(world, npc_oid);
-        set_active(world, npc_oid);
-        let Some(npc) = world.objects.get_component::<npc::Npc>(&npc_oid) else {
-            return;
-        };
-        let spawn = npc.spawn_loc;
-        let is_monster = npc.template(world).is_some_and(|t| t.is_monster());
-        // Whether the monster itself has swung its weapon lately.
-        let in_combat = game_loop::combat::has_attack_stance(world, npc_oid);
-        let players_visible = {
-            let Some(region) = position::region_cell_of(world, npc_oid) else {
-                return;
-            };
-            // Players with an offline shop count too.
-            world.players_visible_from(region).next().is_some()
-        };
-        if is_monster
-            && helpers::instance_of(world, npc_oid) == 0
-            && (in_combat || !players_visible)
-        {
-            let heading = world
-                .objects
-                .get_component::<components::space::Position>(&npc_oid)
-                .map(|p| p.heading)
-                .unwrap_or(0);
-            npc::relocate_npc(world, npc_oid, spawn.0, spawn.1, spawn.2, heading);
-        }
-        return;
-    }
-
-    // A monster that is still swinging goes on thinking. It can call for help, walk and
-    // cast, and only the next swing has to wait (see `stop_and_swing`). If it stopped here,
-    // it would cast much too rarely.
-
-    // If the monster cannot see its target, it only walks towards it, around walls and up
-    // the stairs. It must not call for help, cast or attack through them.
-    {
-        let Some(tpos) = maybe_position(world, target_oid) else {
-            return;
-        };
-        if !crate::game_loop::space::sight::can_see(world, npc_oid, target_oid) {
-            let can_move = npc::npc_template(world, npc_oid).is_some_and(|t| t.can_move);
-            if can_move {
-                move_npc_to(world, npc_oid, tpos.x, tpos.y, tpos.z);
-            }
-            return;
-        }
-    }
-
-    faction_call(world, npc_oid, target_oid);
-
-    // Each of these moves ends the think.
+/// Whether the monster steps aside, changes its target or casts, and so does not swing in
+/// this think.
+fn moves_or_casts_instead(
+    world: &mut World,
+    npc_oid: i32,
+    target_oid: i32,
+    is_ordinary: bool,
+) -> bool {
+    let is_festival_monster = festival::monsters::is_festival_monster(world, npc_oid);
     if shuffle_off_a_stacked_mob(world, npc_oid, target_oid) {
-        return;
+        return true;
     }
     if !is_festival_monster && !is_ordinary && archer_backs_off(world, npc_oid, target_oid) {
-        return;
+        return true;
     }
     // A raid monster can change its target here, so the target is read again below.
     if raid_target_chaos(world, npc_oid) {
-        return;
+        return true;
     }
 
     if is_ordinary && spells::use_skill(world, npc_oid, target_oid) {
-        return;
+        return true;
     }
 
     // A monster that starts a cast now neither walks nor swings.
-    let has_cast = if is_festival_monster {
+    if is_festival_monster {
         festival::monsters::cast_instead_of_hitting(world, npc_oid, target_oid)
     } else {
         npc::cast::try_cast(world, npc_oid, target_oid)
-    };
-    if has_cast {
-        return;
     }
+}
 
-    let Some(attacker) = game_loop::combat::combatant(world, npc_oid) else {
-        return;
-    };
-    let Some(victim) = game_loop::combat::combatant(world, target_oid) else {
-        return;
-    };
-    // An ordinary archer shoots from a fixed distance. The range in its template is often
-    // only that of a melee attack.
-    let combined_collision = attacker.collision_radius + victim.collision_radius;
-    let reach = if archer::is_ordinary_archer(world, npc_oid) {
-        archer::BOW_RANGE + combined_collision
-    } else if ai_type_of(world, npc_oid) == AiType::Archer {
-        NPC_BOW_RANGE as f64 + combined_collision
-    } else {
-        attacker.atk_range as f64 + combined_collision
-    };
-    let dist_sq =
-        ((victim.x - attacker.x) as f64).powi(2) + ((victim.y - attacker.y) as f64).powi(2);
-
-    let can_move = world
+fn has_attack_timed_out(world: &World, npc_oid: i32) -> bool {
+    world
         .objects
-        .get_component::<npc::Npc>(&npc_oid)
-        .expect("npc")
-        .template(world)
-        .map(|t| t.can_move)
-        .unwrap_or(false);
-    // Out of range the monster walks to the target. If it cannot move and the target is out
-    // of reach, it chooses another one and attacks that at once.
-    let mut target_oid = target_oid;
-    if dist_sq > reach * reach {
-        if can_move && check_target(world, npc_oid, target_oid) {
-            chase(world, npc_oid, target_oid, reach);
-            return;
-        }
-        match target_reconsider(world, npc_oid) {
-            Some(t) => target_oid = t,
-            None => return,
-        }
+        .get_component::<NpcAi>(&npc_oid)
+        .is_some_and(|ai| ai.attack_timeout_tick < world.tick)
+}
+
+/// The monster forgets everyone. If it is still in combat, or if no player can see it, it
+/// also teleports back to its spawn.
+fn give_up_hunt(world: &mut World, npc_oid: i32) {
+    clear_aggro(world, npc_oid);
+    set_active(world, npc_oid);
+    let Some(npc) = world.objects.get_component::<npc::Npc>(&npc_oid) else {
+        return;
+    };
+    let spawn = npc.spawn_loc;
+    let is_monster = npc.template(world).is_some_and(|t| t.is_monster());
+    // Whether the monster itself has swung its weapon lately.
+    let in_combat = game_loop::combat::has_attack_stance(world, npc_oid);
+    let Some(region) = position::region_cell_of(world, npc_oid) else {
+        return;
+    };
+    // Players with an offline shop count too.
+    let players_visible = world.players_visible_from(region).next().is_some();
+    if is_monster && helpers::instance_of(world, npc_oid) == 0 && (in_combat || !players_visible) {
+        let heading = maybe_position(world, npc_oid).map_or(0, |p| p.heading);
+        npc::relocate_npc(world, npc_oid, spawn.0, spawn.1, spawn.2, heading);
+    }
+}
+
+/// Out of range the monster walks to the target. If it cannot move and the target is out of
+/// reach, it chooses another one and attacks that at once.
+fn chase_or_swing(world: &mut World, npc_oid: i32, target_oid: i32) {
+    let (Some(attacker), Some(victim)) = (
+        game_loop::combat::combatant(world, npc_oid),
+        game_loop::combat::combatant(world, target_oid),
+    ) else {
+        return;
+    };
+    let reach = attack_range(world, npc_oid, &attacker)
+        + (attacker.collision_radius + victim.collision_radius);
+    if game_loop::combat::distance_2d(&attacker, &victim) <= reach {
+        stop_and_swing(world, npc_oid, target_oid);
+        return;
     }
 
-    stop_and_swing(world, npc_oid, target_oid);
+    let can_move = npc::npc_template(world, npc_oid).is_some_and(|t| t.can_move);
+    if can_move && check_target(world, npc_oid, target_oid) {
+        chase(world, npc_oid, target_oid, reach);
+        return;
+    }
+    if let Some(other_target) = target_reconsider(world, npc_oid) {
+        stop_and_swing(world, npc_oid, other_target);
+    }
+}
+
+/// An ordinary archer shoots from a fixed distance. The range in its template is often only
+/// that of a melee attack.
+fn attack_range(world: &World, npc_oid: i32, attacker: &game_loop::combat::Combatant) -> f64 {
+    if archer::is_ordinary_archer(world, npc_oid) {
+        archer::BOW_RANGE
+    } else if ai_type_of(world, npc_oid) == AiType::Archer {
+        f64::from(NPC_BOW_RANGE)
+    } else {
+        f64::from(attacker.atk_range)
+    }
 }
 
 /// A summon chases and attacks the target that its owner chose. When the target is dead or
