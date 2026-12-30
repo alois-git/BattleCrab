@@ -2,7 +2,7 @@
 //! record, the Ancient Adena exchanges and the hunting-ground teleport.
 
 use super::*;
-use crate::model::seven_signs::{Cabal, Period, Seal, SignsPlayer};
+use crate::model::seven_signs::{Cabal, Period, Seal, SignsPlayer, StoneCounts};
 use crate::network::server_packets::sm_ids;
 
 const CID: u32 = 1;
@@ -39,6 +39,7 @@ impl Town {
         add_test_npc(&mut world, DUSK_PRIEST, 31085, "DuskPriest", 70, -50, 0, 0);
         add_test_npc(&mut world, MAMMON, 31092, "SignsPriest", 70, 0, 50, 0);
         world.seven_signs.loaded = true;
+        world.seven_signs.current_cycle = 1;
         world.seven_signs.period = Period::Competition;
         Town {
             world,
@@ -269,7 +270,7 @@ fn without_the_fee_dawn_refuses() {
         .expect("a page");
     assert!(same_page(
         &served,
-        &page(DAWN_PRIEST, "signs_33_dawn_fee.htm")
+        &page(DAWN_PRIEST, "signs_33_dawn_no.htm")
     ));
     assert_eq!(town.world.seven_signs.player_cabal(PLAYER), Cabal::None);
 }
@@ -317,40 +318,49 @@ fn a_member_cannot_join_again_or_join_the_other_priests_side() {
     );
 }
 
+/// A clan of an alliance that owns a castle.
+fn allied_clan(
+    id: i32,
+    castle_id: i32,
+    members: Vec<crate::model::clan::ClanMember>,
+) -> crate::model::clan::Clan {
+    const ALLIANCE: i32 = 9;
+    crate::model::clan::Clan {
+        id,
+        name: "Owners".into(),
+        leader_id: 0,
+        level: 5,
+        reputation_score: 0,
+        castle_id,
+        members,
+        skills: Default::default(),
+        warehouse: Default::default(),
+        char_penalty_expiry_time: 0,
+        dissolving_expiry_time: 0,
+        rank_privs: Default::default(),
+        new_leader_id: 0,
+        sub_pledges: Default::default(),
+        ally_id: ALLIANCE,
+        ally_name: String::new(),
+        ally_penalty_expiry_time: 0,
+        ally_penalty_type: 0,
+        crest_id: 0,
+        crest_large_id: 0,
+        ally_crest_id: 0,
+    }
+}
+
 #[test]
-fn a_castle_owner_cannot_join_dusk() {
+fn an_ally_of_a_castle_owner_joins_dawn_for_free_and_never_dusk() {
     let mut town = Town::new(WARRIOR);
-    town.world.clans.insert(
-        5,
-        crate::model::clan::Clan {
-            id: 5,
-            name: "Owners".into(),
-            leader_id: 0,
-            level: 5,
-            reputation_score: 0,
-            castle_id: 3,
-            members: Vec::new(),
-            skills: Default::default(),
-            warehouse: Default::default(),
-            char_penalty_expiry_time: 0,
-            dissolving_expiry_time: 0,
-            rank_privs: Default::default(),
-            new_leader_id: 0,
-            sub_pledges: Default::default(),
-            ally_id: 0,
-            ally_name: String::new(),
-            ally_penalty_expiry_time: 0,
-            ally_penalty_type: 0,
-            crest_id: 0,
-            crest_large_id: 0,
-            ally_crest_id: 0,
-        },
-    );
-    town.world
-        .objects
-        .get_component_mut::<Player>(&PLAYER)
-        .unwrap()
-        .clan_id = 5;
+    let member = clan_member(PLAYER, "Ally");
+    town.world.clans.insert(5, allied_clan(5, 3, Vec::new()));
+    town.world.clans.insert(6, allied_clan(6, 0, vec![member]));
+    town.world.seven_signs.period = Period::Recruiting;
+    crate::game_loop::seven_signs::handle_period_change(&mut town.world);
+    // Leaving the clan now changes nothing
+    town.world.clans.clear();
+
     let served = town
         .link_page(DUSK_PRIEST, "SevenSigns 4 1 1")
         .expect("a page");
@@ -358,6 +368,9 @@ fn a_castle_owner_cannot_join_dusk() {
         &served,
         &page(DUSK_PRIEST, "signs_33_dusk_no.htm")
     ));
+    assert_eq!(town.world.seven_signs.player_cabal(PLAYER), Cabal::None);
+    town.link(DAWN_PRIEST, "SevenSigns 4 2 1");
+    assert_eq!(town.world.seven_signs.player_cabal(PLAYER), Cabal::Dawn);
 }
 
 #[test]
@@ -378,10 +391,14 @@ fn turning_in_every_stone_counts_a_red_one_as_ten_others() {
     );
     let player = &town.world.seven_signs.players[&PLAYER];
     assert_eq!(player.contribution_score, 10 + 4 + 20);
-    assert_eq!(player.ancient_adena_amount, 70);
+    assert_eq!(player.dawn_stones.ancient_adena(), 70);
     assert_eq!(
-        (player.blue_stones, player.green_stones, player.red_stones),
-        (10, 4, 2)
+        player.dawn_stones,
+        StoneCounts {
+            blue: 10,
+            green: 4,
+            red: 2
+        }
     );
     assert_eq!(town.world.seven_signs.dawn_stone_score, 34);
     assert!(messages(&out).contains(&sm_ids::YOUR_CONTRIBUTION_SCORE_IS_INCREASED_BY_S1));
@@ -498,15 +515,16 @@ fn a_winner_collects_the_ancient_adena_their_stones_earned() {
         .players
         .get_mut(&PLAYER)
         .unwrap()
-        .ancient_adena_amount = 50;
+        .dusk_stones
+        .red = 5;
     town.world.seven_signs.period = Period::SealValidation;
     town.world.seven_signs.dusk_stone_score = 50;
     let served = town.link_page(DUSK_PRIEST, "SevenSigns 9").expect("a page");
     assert!(same_page(&served, &page(DUSK_PRIEST, "signs_9_dusk_a.htm")));
     assert_eq!(town.count(ANCIENT_ADENA), 50);
     assert_eq!(
-        town.world.seven_signs.players[&PLAYER].ancient_adena_amount,
-        0
+        town.world.seven_signs.players[&PLAYER].dusk_stones,
+        StoneCounts::default()
     );
 }
 
@@ -533,14 +551,67 @@ fn a_winner_rejoining_gets_last_cycles_reward_first() {
     town.world.seven_signs.players.insert(
         PLAYER,
         SignsPlayer {
-            red_stones: 4,
-            ancient_adena_amount: 40,
+            dawn_stones: StoneCounts {
+                red: 4,
+                ..Default::default()
+            },
             ..Default::default()
         },
     );
     town.link(DAWN_PRIEST, "SevenSigns 4 2 1");
     assert_eq!(town.count(ANCIENT_ADENA), 40);
-    assert_eq!(town.world.seven_signs.players[&PLAYER].red_stones, 0);
+    let player = &town.world.seven_signs.players[&PLAYER];
+    assert_eq!(player.dawn_stones, StoneCounts::default());
+    assert_eq!(player.contribution_score, 0);
+}
+
+#[test]
+fn the_stones_of_a_losing_side_count_again_when_the_player_rejoins_it() {
+    let mut town = Town::new(WARRIOR);
+    town.world.seven_signs.previous_winner = Cabal::Dawn;
+    let stones = StoneCounts {
+        blue: 5,
+        green: 0,
+        red: 4,
+    };
+    town.world.seven_signs.players.insert(
+        PLAYER,
+        SignsPlayer {
+            dusk_stones: stones,
+            ..Default::default()
+        },
+    );
+    town.link(DUSK_PRIEST, "SevenSigns 4 1 1");
+    let state = &town.world.seven_signs;
+    assert_eq!(state.players[&PLAYER].contribution_score, 45);
+    assert_eq!(state.players[&PLAYER].dusk_stones, stones);
+    assert_eq!(state.dusk_stone_score, 45);
+    assert_eq!(town.count(ANCIENT_ADENA), 0);
+}
+
+#[test]
+fn a_player_with_too_much_ancient_adena_cannot_rejoin_the_winner() {
+    let mut town = Town::new(WARRIOR);
+    town.world.seven_signs.previous_winner = Cabal::Dawn;
+    town.give(ANCIENT_ADENA, i64::from(i32::MAX) - 10);
+    town.world.seven_signs.players.insert(
+        PLAYER,
+        SignsPlayer {
+            dawn_stones: StoneCounts {
+                red: 1,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    );
+    let served = town
+        .link_page(DAWN_PRIEST, "SevenSigns 4 2 1")
+        .expect("a page");
+    assert!(same_page(
+        &served,
+        &page(DAWN_PRIEST, "signs_too_many_dawn.htm")
+    ));
+    assert_eq!(town.world.seven_signs.player_cabal(PLAYER), Cabal::None);
 }
 
 #[test]

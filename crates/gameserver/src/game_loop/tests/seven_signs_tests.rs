@@ -5,7 +5,7 @@ use super::*;
 use crate::db::DbCommand;
 use crate::game_loop::seven_signs;
 use crate::model::components::skills::SealOfStrifeSkill;
-use crate::model::seven_signs::{Cabal, Period, Seal, SignsPlayer};
+use crate::model::seven_signs::{Cabal, Period, Seal, SignsPlayer, StoneCounts};
 use crate::network::server_packets::{opcodes, sm_ids};
 
 /// Monday 2026-12-21 00:00 UTC.
@@ -183,7 +183,7 @@ fn a_cycle_runs_through_its_four_periods() {
             .get_mut(&DAWN_PLAYER)
             .unwrap()
             .contribution_score = 50;
-        state.players.get_mut(&DAWN_PLAYER).unwrap().red_stones = 5;
+        state.players.get_mut(&DAWN_PLAYER).unwrap().dawn_stones.red = 5;
     }
 
     seven_signs::handle_period_change(&mut world);
@@ -215,7 +215,7 @@ fn a_cycle_runs_through_its_four_periods() {
         (dawn.cabal, dawn.seal, dawn.contribution_score),
         (Cabal::None, 0, 0)
     );
-    assert_eq!(dawn.red_stones, 5, "stones not yet exchanged stay");
+    assert_eq!(dawn.dawn_stones.red, 5, "stones not yet exchanged stay");
     assert_eq!(world.seven_signs.dawn_stone_score, 0);
     assert_eq!(
         world.seven_signs.seal_owner(Seal::Strife),
@@ -326,11 +326,13 @@ fn the_record_page_shows_the_player_and_both_sides() {
         SignsPlayer {
             cabal: Cabal::Dawn,
             seal: Seal::Gnosis as i32,
-            red_stones: 2,
-            green_stones: 3,
-            blue_stones: 4,
-            ancient_adena_amount: 47,
+            dawn_stones: StoneCounts {
+                red: 2,
+                green: 3,
+                blue: 4,
+            },
             contribution_score: 27,
+            ..SignsPlayer::default()
         },
     );
     drain(&mut dawn_rx);
@@ -490,11 +492,14 @@ fn loading_maps_the_rows() {
         char_id: DAWN_PLAYER,
         cabal: "dawn".into(),
         seal: 2,
-        red_stones: 1,
-        green_stones: 2,
-        blue_stones: 3,
-        ancient_adena_amount: 31,
+        dawn_red_stones: 1,
+        dawn_green_stones: 2,
+        dawn_blue_stones: 3,
+        dusk_red_stones: 4,
+        dusk_green_stones: 5,
+        dusk_blue_stones: 6,
         contribution_score: 31,
+        free_dawn_cycle: 4,
     };
     seven_signs::apply_loaded(&mut world, Some(status), vec![player]);
     let state = &world.seven_signs;
@@ -507,8 +512,43 @@ fn loading_maps_the_rows() {
     assert_eq!(state.seal_owners, [Cabal::Dusk, Cabal::Dawn, Cabal::None]);
     assert_eq!(state.dusk_seal_votes, [8, 9, 10]);
     assert_eq!(state.festival_accumulated_bonus, [1, 2, 3, 4, 5]);
-    assert_eq!(state.players[&DAWN_PLAYER].blue_stones, 3);
+    let player = &state.players[&DAWN_PLAYER];
+    let counts = |red, green, blue| StoneCounts { red, green, blue };
+    assert_eq!(player.dawn_stones, counts(1, 2, 3));
+    assert_eq!(player.dusk_stones, counts(4, 5, 6));
+    assert!(state.joins_dawn_for_free(DAWN_PLAYER));
     assert_eq!(state.player_cabal(DAWN_PLAYER), Cabal::Dawn);
+}
+
+#[test]
+fn the_overview_says_when_the_period_ends() {
+    let end_line = |period, ends_today| {
+        let state = crate::model::seven_signs::SevenSignsState {
+            period,
+            ..Default::default()
+        };
+        let festival = crate::model::festival::FestivalState::default();
+        let page = crate::network::server_packets::ssq_status(
+            &state,
+            &festival,
+            DAWN_PLAYER,
+            1,
+            ends_today,
+        );
+        let bytes_before_end_line = 11;
+        let mut r = commons::network::PacketReader::new(&page[bytes_before_end_line..]);
+        r.read_i32().unwrap() as i16
+    };
+    assert_eq!(end_line(Period::Recruiting, true), 0);
+    assert_eq!(end_line(Period::Results, false), 0);
+    assert_eq!(
+        end_line(Period::Competition, true),
+        sm_ids::UNTIL_TODAY_AT_6_00_P_M
+    );
+    assert_eq!(
+        end_line(Period::SealValidation, false),
+        sm_ids::UNTIL_NEXT_MONDAY_AT_6_00_P_M
+    );
 }
 
 #[test]

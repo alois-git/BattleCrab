@@ -14,8 +14,9 @@ use crate::db::DbCommand;
 use crate::game_loop::helpers;
 use crate::game_loop::time::{local_weekday, utc_from_wall_clock, wall_clock};
 use crate::model::Player;
+use crate::model::clan::Clan;
 use crate::model::components::skills::SealOfStrifeSkill;
-use crate::model::seven_signs::{Cabal, Period, Seal, SevenSignsState, SignsPlayer};
+use crate::model::seven_signs::{Cabal, Period, Seal, SevenSignsState, SignsPlayer, StoneCounts};
 use crate::model::skill::active_buff::ActiveBuff;
 use crate::network::server_packets;
 use crate::network::server_packets::sm_ids;
@@ -54,11 +55,18 @@ pub(crate) fn apply_loaded(
             SignsPlayer {
                 cabal: Cabal::from_short_name(&row.cabal),
                 seal: row.seal,
-                red_stones: row.red_stones,
-                green_stones: row.green_stones,
-                blue_stones: row.blue_stones,
-                ancient_adena_amount: row.ancient_adena_amount,
+                dawn_stones: StoneCounts {
+                    red: row.dawn_red_stones,
+                    green: row.dawn_green_stones,
+                    blue: row.dawn_blue_stones,
+                },
+                dusk_stones: StoneCounts {
+                    red: row.dusk_red_stones,
+                    green: row.dusk_green_stones,
+                    blue: row.dusk_blue_stones,
+                },
                 contribution_score: row.contribution_score,
+                free_dawn_cycle: row.free_dawn_cycle,
             },
         );
     }
@@ -174,6 +182,11 @@ pub(crate) fn next_period_change_ms(period: Period, from_ms: i64) -> i64 {
     )
 }
 
+fn is_monday_before_period_start(now_ms: i64) -> bool {
+    let ms_of_day = wall_clock(now_ms).rem_euclid(MS_PER_DAY);
+    local_weekday(now_ms) == MONDAY && ms_of_day < PERIOD_START_HOUR * MS_PER_HOUR
+}
+
 fn schedule_period_change(world: &mut World, delay_ms: i64) {
     let fire_at = world.tick + ms_to_ticks(delay_ms.max(0)).max(1);
     world
@@ -187,6 +200,7 @@ pub(crate) fn handle_period_change(world: &mut World) {
     match ended {
         Period::Recruiting => {
             world.seven_signs.period = Period::Competition;
+            let_castle_clans_join_dawn_for_free(world);
             broadcast_message(
                 world,
                 sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_BEGUN_VISIT_A_PRIEST_OF_DAWN_OR_PRIESTESS_OF_DUSK_TO_PARTICIPATE_IN_THE_EVENT,
@@ -254,6 +268,31 @@ pub(crate) fn handle_period_change(world: &mut World) {
         next_period_change_ms(world.seven_signs.period, from_ms);
     let delay_ms = world.seven_signs.next_period_change_ms - world.now_millis();
     schedule_period_change(world, delay_ms);
+}
+
+/// The members of the clans that own a castle, and of their allies, join Dawn for free in this
+/// cycle and cannot join Dusk. Who enters or leaves such a clan later changes nothing.
+fn let_castle_clans_join_dawn_for_free(world: &mut World) {
+    let owners = || world.clans.values().filter(|clan| clan.castle_id > 0);
+    let is_owner_or_ally = |clan: &Clan| {
+        clan.castle_id > 0
+            || (clan.ally_id != 0 && owners().any(|owner| owner.ally_id == clan.ally_id))
+    };
+    let member_ids: Vec<i32> = world
+        .clans
+        .values()
+        .filter(|clan| is_owner_or_ally(clan))
+        .flat_map(|clan| clan.members.iter().map(|member| member.char_id))
+        .collect();
+    let cycle = world.seven_signs.current_cycle;
+    for char_id in member_ids {
+        let is_new = !world.seven_signs.players.contains_key(&char_id);
+        let player = world.seven_signs.players.entry(char_id).or_default();
+        player.free_dawn_cycle = cycle;
+        if is_new {
+            insert_player(world, char_id);
+        }
+    }
 }
 
 /// Starts a new cycle: all sides, seals and scores are reset. Stones and Ancient Adena that
@@ -448,13 +487,20 @@ pub(crate) fn handle_request_ssq_status(world: &mut World, client_id: u32, body:
     if (state.is_seal_validation() || state.is_results()) && page == 4 {
         return;
     }
-    let packet = server_packets::ssq_status(state, &world.festival, player, page);
+    let ends_today = is_monday_before_period_start(world.now_millis());
+    let packet = server_packets::ssq_status(state, &world.festival, player, page, ends_today);
     helpers::send_to_client(world, client_id, packet);
 }
 
 /// The `SevenSignsRecord` item handler: open the record on its first page.
 pub(crate) fn use_record(world: &World, client_id: u32, player: i32) {
-    let packet = server_packets::ssq_status(&world.seven_signs, &world.festival, player, 1);
+    let packet = server_packets::ssq_status(
+        &world.seven_signs,
+        &world.festival,
+        player,
+        1,
+        is_monday_before_period_start(world.now_millis()),
+    );
     helpers::send_to_client(world, client_id, packet);
 }
 
@@ -553,11 +599,14 @@ fn player_row(char_id: i32, player: &SignsPlayer) -> entity::seven_signs::Model 
         char_id,
         cabal: player.cabal.short_name().to_string(),
         seal: player.seal,
-        red_stones: player.red_stones,
-        green_stones: player.green_stones,
-        blue_stones: player.blue_stones,
-        ancient_adena_amount: player.ancient_adena_amount,
+        dawn_red_stones: player.dawn_stones.red,
+        dawn_green_stones: player.dawn_stones.green,
+        dawn_blue_stones: player.dawn_stones.blue,
+        dusk_red_stones: player.dusk_stones.red,
+        dusk_green_stones: player.dusk_stones.green,
+        dusk_blue_stones: player.dusk_stones.blue,
         contribution_score: player.contribution_score,
+        free_dawn_cycle: player.free_dawn_cycle,
     }
 }
 

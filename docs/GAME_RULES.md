@@ -1551,7 +1551,12 @@ price named (CT_0 looks at the first line of the item only).
   gained there; this server still does.
 - **Seal stones** (aCis and C4) — a blue or green stone adds 1 point to the score of a side,
   a red one 10. Their price in Ancient Adena is 3, 5 and 10. A player can hand in as many as
-  they like, but only during the competition and to a priest of their own side.
+  they like, but only during the competition and to a priest of their own side. Stones are
+  kept for each side: the winners get Ancient Adena for them, and those of a side that lost
+  count again when the player joins that side in a later cycle.
+- **Castle owners in the Seven Signs** (aCis) — the members of a clan with a castle, and of the
+  clans allied with it, join Dawn for free and cannot join Dusk. What counts is the clan they
+  were in when the competition began.
 - **Teleports of the Dawn and Dusk priests** (aCis, prices as in C4) — a priest sends only the
   members of its own side to the hunting grounds. In the seal validation every priest serves
   only the winning side, for less Ancient Adena.

@@ -20,13 +20,14 @@ pub fn ssq_status(
     festival: &FestivalState,
     char_id: i32,
     page: u8,
+    ends_today: bool,
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SSQ_STATUS);
     w.write_u8(page);
     w.write_u8(state.period as u8);
     match page {
-        1 => write_overview(&mut w, state, char_id),
+        1 => write_overview(&mut w, state, char_id, ends_today),
         2 => write_festival_scores(&mut w, festival),
         3 => write_seal_votes(&mut w, state),
         4 => write_seal_predictions(&mut w, state),
@@ -35,7 +36,7 @@ pub fn ssq_status(
     w.into_bytes()
 }
 
-fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
+fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32, ends_today: bool) {
     w.write_i32(state.current_cycle);
     w.write_i32(i32::from(match state.period {
         Period::Recruiting => sm_ids::THIS_IS_THE_INITIAL_PERIOD,
@@ -44,6 +45,8 @@ fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
         Period::SealValidation => sm_ids::THIS_IS_THE_SEAL_VALIDATION_PERIOD,
     }));
     w.write_i32(i32::from(if state.period.is_minor() {
+        0
+    } else if ends_today {
         sm_ids::UNTIL_TODAY_AT_6_00_P_M
     } else {
         sm_ids::UNTIL_NEXT_MONDAY_AT_6_00_P_M
@@ -52,7 +55,7 @@ fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
     w.write_u8(state.player_cabal(char_id) as u8);
     w.write_u8(player.map_or(0, |p| p.seal) as u8);
     w.write_i32(player.map_or(0, |p| p.contribution_score) as i32);
-    w.write_i32(player.map_or(0, |p| p.ancient_adena_amount) as i32);
+    w.write_i32(state.ancient_adena_for(char_id, state.player_cabal(char_id)) as i32);
 
     // The scores for stones are shown as a share of all stones. They are 0 until the first
     // one is handed in.

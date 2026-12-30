@@ -229,16 +229,16 @@ fn ask_to_join(world: &mut World, priest: &Priest, value: i32, cabal: Cabal) {
         return;
     }
     let cfg = &world.cfg.feature;
-    let owns_castle = clan_castle(world, player) > 0;
+    let joins_for_free = world.seven_signs.joins_dawn_for_free(player);
     if cabal == Cabal::Dusk && cfg.seven_signs_castle_for_dusk {
-        if owns_castle {
+        if joins_for_free {
             priest.file(world, "signs_33_dusk_no.htm");
             return;
         }
     } else if cabal == Cabal::Dawn
         && cfg.seven_signs_castle_for_dawn
         && class_level >= 2
-        && !owns_castle
+        && !joins_for_free
     {
         priest.file(world, "signs_33_dawn_fee.htm");
         return;
@@ -267,11 +267,6 @@ fn join(world: &mut World, priest: &Priest, command: &str, cabal: Cabal) {
     let Some(seal_id) = java_substring(command, 15, command.len()).and_then(parse_int) else {
         return;
     };
-    let class_level = class_level(world, player);
-    if class_level == 0 {
-        priest.side_page(world, 33, "_firstclass");
-        return;
-    }
     let Some(seal) = Seal::from_id(seal_id) else {
         return;
     };
@@ -298,27 +293,31 @@ fn join(world: &mut World, priest: &Priest, command: &str, cabal: Cabal) {
     if refuses_full_bag(world, player) {
         return;
     }
-    let leftover_reward = world
-        .seven_signs
-        .players
-        .get(&player)
-        .map_or(0, |p| p.ancient_adena_amount);
-    if cabal == world.seven_signs.previous_winner && leftover_reward > 0 {
-        let reward = world
-            .seven_signs
-            .take_ancient_adena_reward(player)
-            .unwrap_or(0);
-        save_after_change(world, player);
-        give_ancient_adena(world, player, reward);
+    if cabal == world.seven_signs.previous_winner {
+        let reward = world.seven_signs.ancient_adena_for(player, cabal);
+        if inventory::count_of(world, player, ANCIENT_ADENA) + reward >= i64::from(i32::MAX) {
+            priest.file(world, &format!("signs_too_many_{}.htm", cabal.short_name()));
+            return;
+        }
+        if reward > 0 {
+            world.seven_signs.take_ancient_adena_reward(player, cabal);
+            save_after_change(world, player);
+            give_ancient_adena(world, player, reward);
+        }
     }
-    let owns_castle = clan_castle(world, player) > 0;
+    let class_level = class_level(world, player);
+    if class_level == 0 {
+        priest.side_page(world, 33, "_firstclass");
+        return;
+    }
+    let joins_for_free = world.seven_signs.joins_dawn_for_free(player);
     let cfg = world.cfg.feature.clone();
-    if cabal == Cabal::Dusk && cfg.seven_signs_castle_for_dusk && owns_castle {
+    if cabal == Cabal::Dusk && cfg.seven_signs_castle_for_dusk && joins_for_free {
         priest.file(world, "signs_33_dusk_no.htm");
         return;
     }
     if cfg.seven_signs_castle_for_dawn && cabal == Cabal::Dawn && class_level >= 2 {
-        let paid = owns_castle
+        let paid = joins_for_free
             || destroy_items(
                 world,
                 priest.client_id,
@@ -334,16 +333,14 @@ fn join(world: &mut World, priest: &Priest, command: &str, cabal: Cabal) {
                 cfg.seven_signs_join_dawn_fee,
             );
         if !paid {
-            priest.file(world, "signs_33_dawn_fee.htm");
+            priest.file(world, "signs_33_dawn_no.htm");
             return;
         }
     }
     if world.seven_signs.sign_up(player, cabal, seal) {
         super::insert_player(world, player);
     }
-    if !world.cfg.feature.seven_signs_lazy_update {
-        super::save_status(world);
-    }
+    save_after_change(world, player);
     let joined = if cabal == Cabal::Dawn {
         sm_ids::YOU_WILL_PARTICIPATE_IN_THE_SEVEN_SIGNS_AS_A_MEMBER_OF_THE_LORDS_OF_DAWN
     } else {
@@ -566,8 +563,7 @@ fn collect_contribution_reward(world: &mut World, priest: &Priest) {
     }
     let reward = world
         .seven_signs
-        .take_ancient_adena_reward(player)
-        .unwrap_or(0);
+        .take_ancient_adena_reward(player, priest.side);
     if reward <= 0 {
         priest.side_page(world, 9, "_b");
         return;
@@ -773,14 +769,6 @@ fn class_level(world: &World, player: i32) -> i32 {
         .get_component::<Player>(&player)
         .map_or(0, |p| p.class_id);
     helpers::class_level(world, class_id)
-}
-
-fn clan_castle(world: &World, player: i32) -> i32 {
-    let clan_id = world
-        .objects
-        .get_component::<Player>(&player)
-        .map_or(0, |p| p.clan_id);
-    world.clans.get(&clan_id).map_or(0, |c| c.castle_id)
 }
 
 /// Whether the bag has reached 80 % of its slots or its weight.

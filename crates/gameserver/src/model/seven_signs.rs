@@ -127,11 +127,31 @@ pub struct SignsPlayer {
     pub cabal: Cabal,
     /// The seal they voted for, 0 before signing up.
     pub seal: i32,
-    pub red_stones: i32,
-    pub green_stones: i32,
-    pub blue_stones: i32,
-    pub ancient_adena_amount: i64,
+    /// Stones handed in for each side and not paid out yet, also those of earlier cycles.
+    pub dawn_stones: StoneCounts,
+    pub dusk_stones: StoneCounts,
     pub contribution_score: i64,
+    /// The cycle in which the player joins Dawn for free and cannot join Dusk, because their
+    /// clan or an allied one owned a castle when the competition began.
+    pub free_dawn_cycle: i32,
+}
+
+impl SignsPlayer {
+    pub fn stones_for(&self, side: Cabal) -> StoneCounts {
+        match side {
+            Cabal::Dawn => self.dawn_stones,
+            Cabal::Dusk => self.dusk_stones,
+            Cabal::None => StoneCounts::default(),
+        }
+    }
+
+    fn set_stones_for(&mut self, side: Cabal, stones: StoneCounts) {
+        match side {
+            Cabal::Dawn => self.dawn_stones = stones,
+            Cabal::Dusk => self.dusk_stones = stones,
+            Cabal::None => {}
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -304,13 +324,22 @@ impl StoneCounts {
 }
 
 impl SevenSignsState {
-    /// Signs a player up for a side and a seal, and counts the vote. Stones and Ancient
-    /// Adena from earlier cycles stay. Returns `true` if the player is new.
+    /// Signs a player up for a side and a seal, and counts the vote. Stones they handed in for
+    /// this side when it lost count again. Returns `true` if the player is new.
     pub fn sign_up(&mut self, char_id: i32, cabal: Cabal, seal: Seal) -> bool {
         let is_new = !self.players.contains_key(&char_id);
         let player = self.players.entry(char_id).or_default();
         player.cabal = cabal;
         player.seal = seal as i32;
+        if cabal != self.previous_winner {
+            let points = player.stones_for(cabal).contribution_points();
+            player.contribution_score += points;
+            match cabal {
+                Cabal::Dawn => self.dawn_stone_score += points,
+                Cabal::Dusk => self.dusk_stone_score += points,
+                Cabal::None => {}
+            }
+        }
         if cabal == Cabal::Dawn {
             self.dawn_seal_votes[seal.index()] += 1;
         } else {
@@ -325,14 +354,19 @@ impl SevenSignsState {
         let points = stones.contribution_points();
         let player = self.players.get_mut(&char_id)?;
         let score = player.contribution_score + points;
-        let ancient_adena = player.ancient_adena_amount + stones.ancient_adena();
+        let handed_in = player.stones_for(player.cabal);
+        let ancient_adena = handed_in.ancient_adena() + stones.ancient_adena();
         if points < 1 || score.max(ancient_adena) > i64::from(i32::MAX) {
             return None;
         }
-        player.blue_stones += stones.blue;
-        player.green_stones += stones.green;
-        player.red_stones += stones.red;
-        player.ancient_adena_amount = ancient_adena;
+        player.set_stones_for(
+            player.cabal,
+            StoneCounts {
+                blue: handed_in.blue + stones.blue,
+                green: handed_in.green + stones.green,
+                red: handed_in.red + stones.red,
+            },
+        );
         player.contribution_score = score;
         match player.cabal {
             Cabal::Dawn => self.dawn_stone_score += points,
@@ -342,15 +376,26 @@ impl SevenSignsState {
         Some(points)
     }
 
-    /// Takes the Ancient Adena that the player has earned and clears the stones.
-    pub fn take_ancient_adena_reward(&mut self, char_id: i32) -> Option<i64> {
-        let player = self.players.get_mut(&char_id)?;
-        let reward = player.ancient_adena_amount;
-        player.red_stones = 0;
-        player.green_stones = 0;
-        player.blue_stones = 0;
-        player.ancient_adena_amount = 0;
-        Some(reward)
+    /// The Ancient Adena that the stones a player handed in for a side are worth.
+    pub fn ancient_adena_for(&self, char_id: i32, side: Cabal) -> i64 {
+        self.players
+            .get(&char_id)
+            .map_or(0, |player| player.stones_for(side).ancient_adena())
+    }
+
+    /// Clears the stones a player handed in for a side. Returns the Ancient Adena for them.
+    pub fn take_ancient_adena_reward(&mut self, char_id: i32, side: Cabal) -> i64 {
+        let reward = self.ancient_adena_for(char_id, side);
+        if let Some(player) = self.players.get_mut(&char_id) {
+            player.set_stones_for(side, StoneCounts::default());
+        }
+        reward
+    }
+
+    pub fn joins_dawn_for_free(&self, char_id: i32) -> bool {
+        self.players
+            .get(&char_id)
+            .is_some_and(|player| player.free_dawn_cycle == self.current_cycle)
     }
 }
 

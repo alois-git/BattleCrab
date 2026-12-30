@@ -1115,7 +1115,7 @@ fn the_record_window_shows_the_festival_high_scores() {
     record.score = 50;
     record.members = "Alpha,Beta".into();
     let packet =
-        server_packets::ssq_status(&oracle.world.seven_signs, &oracle.world.festival, LEADER, 2);
+        server_packets::ssq_status(&oracle.world.seven_signs, &oracle.world.festival, LEADER, 2, false);
     let mut r = commons::network::PacketReader::new(&packet[3..]);
     assert_eq!(r.read_i16(), Some(1));
     assert_eq!(r.read_u8(), Some(5));

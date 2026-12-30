@@ -9,11 +9,14 @@ pub struct Model {
     pub char_id: i32,
     pub cabal: String,
     pub seal: i32,
-    pub red_stones: i32,
-    pub green_stones: i32,
-    pub blue_stones: i32,
-    pub ancient_adena_amount: i64,
+    pub dawn_red_stones: i32,
+    pub dawn_green_stones: i32,
+    pub dawn_blue_stones: i32,
+    pub dusk_red_stones: i32,
+    pub dusk_green_stones: i32,
+    pub dusk_blue_stones: i32,
     pub contribution_score: i64,
+    pub free_dawn_cycle: i32,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

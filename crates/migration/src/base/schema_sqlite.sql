@@ -752,11 +752,14 @@ CREATE TABLE "seven_signs" (
     "charId" INT NOT NULL DEFAULT 0,
     "cabal" varchar(4) NOT NULL DEFAULT '',
     "seal" INT NOT NULL DEFAULT 0,
-    "red_stones" INT NOT NULL DEFAULT 0,
-    "green_stones" INT NOT NULL DEFAULT 0,
-    "blue_stones" INT NOT NULL DEFAULT 0,
-    "ancient_adena_amount" decimal(20,0) NOT NULL DEFAULT 0,
+    "dawn_red_stones" INT NOT NULL DEFAULT 0,
+    "dawn_green_stones" INT NOT NULL DEFAULT 0,
+    "dawn_blue_stones" INT NOT NULL DEFAULT 0,
+    "dusk_red_stones" INT NOT NULL DEFAULT 0,
+    "dusk_green_stones" INT NOT NULL DEFAULT 0,
+    "dusk_blue_stones" INT NOT NULL DEFAULT 0,
     "contribution_score" decimal(20,0) NOT NULL DEFAULT 0,
+    "free_dawn_cycle" INT NOT NULL DEFAULT 0,
     PRIMARY KEY ("charId")
 );
 

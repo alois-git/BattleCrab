@@ -1813,11 +1813,14 @@ async fn the_seven_signs_save_never_recreates_a_deleted_row() {
         char_id,
         cabal: "dawn".into(),
         seal: 1,
-        red_stones: 0,
-        green_stones: 0,
-        blue_stones: 0,
-        ancient_adena_amount: 0,
+        dawn_red_stones: 0,
+        dawn_green_stones: 0,
+        dawn_blue_stones: 0,
+        dusk_red_stones: 0,
+        dusk_green_stones: 0,
+        dusk_blue_stones: 0,
         contribution_score,
+        free_dawn_cycle: 0,
     };
     let (cmd_tx, _event_rx, handle, _) = boot_db_thread(&url);
     cmd_tx
