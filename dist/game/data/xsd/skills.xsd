@@ -54,9 +54,6 @@
 							<xs:element name="excludedFromCheck" type="paramType" />
 							<xs:element name="fanRange" type="paramType" />
 							<xs:element name="feed" type="paramType" />
-							<xs:element name="flyCourse" type="paramType" />
-							<xs:element name="flyRadius" type="paramType" />
-							<xs:element name="flyType" type="paramType" />
 							<xs:element name="hitCancelTime" type="paramType" />
 							<xs:element name="hitTime" type="paramType" />
 							<xs:element name="hpConsume" type="paramType" />

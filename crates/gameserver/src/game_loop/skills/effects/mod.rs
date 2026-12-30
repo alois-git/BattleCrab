@@ -24,6 +24,7 @@ mod creature;
 pub(crate) mod ct0;
 pub(crate) mod damage;
 mod dispel;
+pub(crate) mod fly;
 mod gathering;
 mod hidden_buffs;
 pub(crate) mod summoning;
@@ -445,6 +446,8 @@ pub(crate) fn apply_effect_part(
                 let Some(victim) = confusion_victim(world, target_oid) else { continue };
                 retarget_onto(world, target_oid, victim);
             }
+            SkillEffect::FlyAway { radius } => fly::throw_away(world, caster_oid, target_oid, *radius),
+            SkillEffect::FlySelf { .. } => fly::finish_charge(world, caster_oid),
             SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
             SkillEffect::CpDamPercent { power } => ct0::cp_dam_percent(world, target_oid, *power),
             SkillEffect::MpByLevel { power } => ct0::mp_by_level(world, caster_oid, *power),

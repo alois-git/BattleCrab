@@ -1505,8 +1505,6 @@
 		<icon>icon.skill1422</icon>
 		<operateType>A1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<hitTime>5000</hitTime>
@@ -1581,8 +1579,6 @@
 		<icon>icon.skill1424</icon>
 		<operateType>A1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<hitTime>5000</hitTime>

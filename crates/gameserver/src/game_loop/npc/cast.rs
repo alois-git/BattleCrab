@@ -22,7 +22,7 @@ use crate::model::components::space::{MeteorPlaces, Position};
 use crate::model::components::stats::Vitals;
 use crate::model::npc::AggroList;
 use crate::model::skill::Skill;
-use crate::model::skill::target::AffectScope;
+use crate::model::skill::target::{AffectScope, TargetType};
 use crate::network::server_packets;
 use crate::world::World;
 
@@ -368,6 +368,17 @@ fn check_skill_target(world: &World, npc_oid: i32, target_oid: i32, skill: &Skil
         }
     }
 
+    // A harmful skill around the monster itself has no cast range. It would be wasted on
+    // a target outside its area.
+    if skill.target_type == TargetType::Self_
+        && skill.affect_scope == AffectScope::PointBlank
+        && skill.is_bad()
+        && target_oid != npc_oid
+        && distance_2d(world, npc_oid, target_oid).is_none_or(|d| d > f64::from(skill.affect_range))
+    {
+        return false;
+    }
+
     if skill.is_continuous {
         // The target must not have the same effect at this level or a higher one already.
         if has_abnormal_at_least(
@@ -405,7 +416,6 @@ pub(crate) fn resolve_npc_cast_target(
 ) -> Option<i32> {
     use crate::game_loop::combat::target;
     use crate::game_loop::{abnormal, servitor};
-    use crate::model::skill::target::TargetType;
 
     // An NPC that cannot move does not cast at a target out of range, because it cannot
     // walk closer.
@@ -593,6 +603,7 @@ fn start_ordered_cast(
     }
 
     set_skill_reuse(world, npc_oid, skill);
+    crate::game_loop::skills::effects::fly::aim_charge(world, npc_oid, target_oid, skill);
 
     let meteor_places = if skill.affect_scope == AffectScope::Balakas {
         choose_meteor_places(world, npc_oid)

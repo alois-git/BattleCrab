@@ -250,6 +250,9 @@ pub struct Player {
     /// When the recommendations were last reset, in Unix milliseconds. This happens daily
     /// at 13:00.
     pub last_recom_date: i64,
+    /// The time in the game before this login, see [`Self::online_seconds`].
+    pub online_seconds_before_login: i64,
+    pub logged_in_at_ms: i64,
     /// Whom the player has recommended since the last reset.
     pub recommended: Vec<i32>,
     /// The number of the running reward timer for PC cafe points. A timer with an older
@@ -406,6 +409,12 @@ const NOBLE_SOCIAL_RANK: u8 = 5;
 const HERO_SOCIAL_RANK: u8 = 8;
 
 impl Player {
+    /// The total time in the game, this login included.
+    pub fn online_seconds(&self) -> i64 {
+        let this_login_ms = (commons::util::now_millis() - self.logged_in_at_ms).max(0);
+        self.online_seconds_before_login + this_login_ms / 1000
+    }
+
     /// The clan id that other players see. While the player holds a cursed weapon, the
     /// clan, the alliance and their crests are hidden.
     pub fn visible_clan_id(&self) -> i32 {

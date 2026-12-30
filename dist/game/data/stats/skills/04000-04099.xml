@@ -613,8 +613,7 @@
 	</skill>
 	<skill id="4030" toLevel="3" name="NPC Clan Might">
 		<operateType>A2</operateType>
-		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -658,8 +657,7 @@
 	<skill id="4031" toLevel="3" name="NPC Clan Aegis">
 		<icon>icon.skill4031</icon>
 		<operateType>A2</operateType>
-		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>

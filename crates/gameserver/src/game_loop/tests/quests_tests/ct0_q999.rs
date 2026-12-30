@@ -210,3 +210,43 @@ fn newbie_helper_advice_and_travel_token() {
     let p = w.objects.get_component::<Position>(&PLAYER).unwrap();
     assert_eq!((p.x, p.y), (46890, 51531));
 }
+
+#[test]
+fn miss_queen_gives_one_coupon_before_and_one_after_the_class_change() {
+    const TRAINEE_COUPON: i32 = 7832;
+    let (mut w, mut rx, n) = setup(5, &quest_rows([TRAINEE_COUPON, 7833]), &[31760]);
+    first_talk(&mut w, &mut rx, n[0], 31760).expect("her page");
+    w.data.categories = crate::data::CategoryData::load_from(crate::data::DIST_GAME);
+    let mut ask =
+        |w: &mut World, event_name: &str| event(w, &mut rx, "MissQueen", event_name).unwrap();
+    assert!(
+        ask(&mut w, "newbie_coupon").contains("not qualified"),
+        "level 5"
+    );
+    set_level(&mut w, 6);
+    assert!(ask(&mut w, "traveller_coupon").contains("not qualified"));
+    assert!(ask(&mut w, "newbie_coupon").contains("Here's the coupon"));
+    assert!(ask(&mut w, "newbie_coupon").contains("already received"));
+    assert_eq!(item_count(&w, PLAYER, TRAINEE_COUPON), 1);
+}
+
+#[test]
+fn an_adventure_guildsman_marks_a_raid_boss_on_the_map() {
+    const TIRAK: i32 = 25038;
+    let (mut w, mut rx, n) = setup(20, &items(), &[31729]);
+    add_test_npc(&mut w, NPC_OID + 50, TIRAK, "RaidBoss", 28, 60, 4000, 5000);
+    assert!(
+        talk(&mut w, &mut rx, n[0], "RaidbossInfo")
+            .unwrap()
+            .contains("RaidbossInfo level20.htm")
+    );
+    let list = event(&mut w, &mut rx, "RaidbossInfo", "level20.htm").unwrap();
+    assert!(list.contains("RaidbossInfo 25038"));
+    drain(&mut rx);
+    bypass_from_open_page(&mut w, 1, "Script RaidbossInfo 25038");
+    let radar = drain(&mut rx)
+        .iter()
+        .filter(|p| p[0] == crate::network::server_packets::opcodes::RADAR_CONTROL)
+        .count();
+    assert_eq!(radar, 2);
+}

@@ -130,6 +130,18 @@ pub(crate) fn resolve_cast_target(
             }
             t
         }
+        // Another player. One who may not be attacked freely needs Ctrl.
+        TargetType::WyvernTarget => {
+            let t = caster_target.ok_or(sm_ids::INVALID_TARGET)?;
+            let is_other_player =
+                t != caster.object_id && world.objects.has_component::<Player>(&t);
+            let may_attack = ctrl
+                || crate::game_loop::combat::target::is_auto_attackable(world, caster.object_id, t);
+            if !is_other_player || !may_attack {
+                return Err(sm_ids::INVALID_TARGET);
+            }
+            t
+        }
         // The corpse of an NPC. Only Sweeper also needs it to be spoiled by the caster.
         // That is checked here, so a failed sweep costs no MP and leaves the corpse. Skills
         // like Corpse Life Drain work on any corpse.
@@ -231,7 +243,7 @@ pub(crate) fn resolve_cast_target(
         }
         // `use_magic_on` has already refused these. This is for the repeated check while
         // the player walks into range.
-        TargetType::Item | TargetType::WyvernTarget | TargetType::Other => {
+        TargetType::Item | TargetType::Other => {
             return Err(sm_ids::INVALID_TARGET);
         }
     };

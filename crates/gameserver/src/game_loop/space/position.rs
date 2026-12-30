@@ -243,23 +243,39 @@ pub(crate) fn slide_to(world: &mut World, object_id: i32, dest: (i32, i32, i32))
         return;
     };
     let (x, y, z) = dest;
-    set_position(world, object_id, (x, y, z));
+    let packet = server_packets::validate_location(object_id, x, y, z, from.heading);
+    move_at_once(world, object_id, dest, &packet);
+}
+
+/// Moves a creature by a skill: a throw or a charge.
+pub(crate) fn fly_to(
+    world: &mut World,
+    object_id: i32,
+    dest: (i32, i32, i32),
+    kind: server_packets::FlightKind,
+) {
+    let Some(from) = maybe_position(world, object_id) else {
+        return;
+    };
+    let from = (from.x, from.y, from.z);
+    let packet = server_packets::fly_to_location(object_id, dest, from, kind);
+    move_at_once(world, object_id, dest, &packet);
+}
+
+fn move_at_once(world: &mut World, object_id: i32, dest: (i32, i32, i32), packet: &[u8]) {
+    set_position(world, object_id, dest);
     if let Some(player) = world.objects.get_component_mut::<Player>(&object_id) {
         player.blink_active = true;
     }
-    // A slide leaves any in-flight walk behind: without dropping it the mover
-    // keeps interpolating from the new point toward the old destination.
+    // Without this the creature would go on walking from the new place towards its old
+    // destination.
     world
         .objects
         .remove_component::<components::space::Movement>(&object_id);
     world
         .objects
         .remove_component::<components::space::PathWait>(&object_id);
-    broadcast::broadcast_including_self(
-        world,
-        object_id,
-        &server_packets::validate_location(object_id, x, y, z, from.heading),
-    );
+    broadcast::broadcast_including_self(world, object_id, packet);
     if world.objects.has_component::<Player>(&object_id) {
         super::visibility::update_region(world, object_id);
     } else {

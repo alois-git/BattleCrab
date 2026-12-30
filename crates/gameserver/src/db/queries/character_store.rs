@@ -346,6 +346,7 @@ pub(crate) async fn write_player(
         nobless: Set(if b.noble { 1 } else { 0 }),
         isin7sdungeon: Set(i32::from(b.in_seven_signs_dungeon)),
         last_recom_date: Set(b.last_recom_date),
+        onlinetime: Set(Some(i32::try_from(b.online_seconds).unwrap_or(i32::MAX))),
         rec_have: Set(b.rec_have),
         rec_left: Set(b.rec_left),
         online: Set(Some(0)),

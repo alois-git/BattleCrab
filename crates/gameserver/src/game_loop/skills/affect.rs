@@ -41,7 +41,7 @@ pub(crate) fn targets_affected(
     match skill.affect_scope {
         // A scope that is not implemented affects only the target.
         AffectScope::Single | AffectScope::Other => vec![target_oid],
-        AffectScope::Range => {
+        AffectScope::Range | AffectScope::Wyvern => {
             sweep_radius(world, caster_oid, target_oid, skill, limit, Centre::Target)
         }
         // With a ground target the circle is around the chosen point, and the caster is not
@@ -87,7 +87,6 @@ pub(crate) fn targets_affected(
             Group::PartyClanOrAlly,
         ),
         AffectScope::Balakas => sweep_meteors(world, caster_oid, skill),
-        AffectScope::Wyvern => Vec::new(),
     }
 }
 
@@ -677,10 +676,10 @@ pub(crate) fn passes_affect_object(
                     .has_component::<crate::model::npc::Npc>(&candidate)
                 && is_dead(world, candidate)
         }
-        AffectObject::WyvernObject => world
-            .objects
-            .get_component::<crate::model::npc::Npc>(&candidate)
-            .is_some_and(|n| world.data.categories.contains("WYVERN_GROUP", n.npc_id)),
+        AffectObject::WyvernObject => {
+            crate::game_loop::helpers::is_playable(world, candidate)
+                && not_friend(world, caster_oid, candidate)
+        }
     }
 }
 

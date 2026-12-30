@@ -171,6 +171,7 @@ async fn char_data_of(
             rec_have: row.rec_have,
             rec_left: row.rec_left,
             last_recom_date: row.last_recom_date,
+            online_seconds: row.onlinetime.unwrap_or(0).into(),
             recommended,
             clan_id: row.clanid.unwrap_or(0),
             clan_privs: row.clan_privs.unwrap_or(0),

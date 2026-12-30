@@ -3307,9 +3307,7 @@
 		<!-- Level 12: Temporarily reduces P. Def. Effect 3. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<targetType>ENEMY_ONLY</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3327,7 +3325,6 @@
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
 		<activateRate>40</activateRate>
-		<affectRange>200</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3400,9 +3397,7 @@
 		<!-- Level 11: Instantly reduces M. Def. Effect 3. -->
 		<!-- Level 12: Instantly reduces M. Def. Effect 3. -->
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<targetType>ENEMY_ONLY</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3420,7 +3415,6 @@
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>MD_DOWN</abnormalType>
 		<activateRate>40</activateRate>
-		<affectRange>200</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>

@@ -69,6 +69,8 @@ async fn user_info_test() {
         rec_have: 0,
         rec_left: 0,
         last_recom_date: 0,
+        online_seconds_before_login: 0,
+        logged_in_at_ms: 0,
         recommended: Vec::new(),
 
         // Extracted from your m.variables JSON string / sample fields

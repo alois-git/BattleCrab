@@ -427,20 +427,17 @@
 		<icon>icon.skill4107</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>SQUARE_PB</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>FLY_AWAY</abnormalType>
 		<abnormalVisualEffect>STUN</abnormalVisualEffect>
-		<affectRange>1500</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<coolTime>3000</coolTime>
 		<effectPoint>-100</effectPoint>
 		<fanRange>0;180;1500;400</fanRange>
-		<flyRadius>600</flyRadius>
-		<flyType>THROW_UP</flyType>
 		<hitTime>3000</hitTime> <!-- Epilogue Modification -->
 		<isDebuff>true</isDebuff>
 		<magicLevel>85</magicLevel>
@@ -449,6 +446,9 @@
 		<trait>SHOCK</trait>
 		<effects>
 			<effect name="PhysicalDamage" />
+			<effect name="FlyAway">
+				<radius>600</radius>
+			</effect>
 			<effect name="Stun" />
 		</effects>
 	</skill>
@@ -456,7 +456,7 @@
 		<!-- Fills targets with fear, causing them to act against their will. -->
 		<icon>icon.skill4108</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY_ONLY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
@@ -464,7 +464,7 @@
 		<abnormalType>TURN_FLEE</abnormalType>
 		<abnormalVisualEffect>TURN_FLEE</abnormalVisualEffect>
 		<activateRate>90</activateRate>
-		<affectRange>400</affectRange>
+		<affectRange>900</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<basicProperty>WIT</basicProperty>
@@ -486,13 +486,12 @@
 		<icon>icon.skill4109</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>SQUARE_PB</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>ANTARAS_DEBUFF</abnormalType>
 		<activateRate>90</activateRate>
-		<affectRange>850</affectRange>
 		<basicProperty>WIT</basicProperty>
 		<coolTime>1200</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -557,10 +556,9 @@
 	</skill>
 	<skill id="4110" toLevel="2" name="Breath Attack">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>SQUARE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>1200</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<castRange>
@@ -1177,9 +1175,8 @@
 	<skill id="4128" toLevel="1" name="Wind Of Force">
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>SQUARE_PB</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>600</affectRange>
 		<coolTime>1700</coolTime>
 		<effectPoint>-100</effectPoint>
 		<fanRange>0;0;600;100</fanRange>
@@ -4135,7 +4132,9 @@
 		<!-- You are in an unconscious state that prohibits movement. -->
 		<icon>icon.skill1069</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>SLEEP</abnormalType>
@@ -4184,7 +4183,9 @@
 		<!-- You are immobilized, as if rooted to the ground by an unseen force. -->
 		<icon>icon.skill1201</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>ROOT_MAGICALLY</abnormalType>
@@ -4243,7 +4244,9 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -4330,7 +4333,9 @@
 		<!-- Level 12: Inflicts a wound, reducing HP. Effect 10. -->
 		<icon>icon.skill0096</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">2</value>
 			<value level="2">3</value>
@@ -4407,7 +4412,9 @@
 		<!-- Paralyzes a target, instantly immobilizing it. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>PARALYZE</abnormalType>
@@ -4466,7 +4473,9 @@
 		<!-- Level 12: Decreases the target's usable amount of MP. Effect 8. -->
 		<icon>icon.skill1102</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">2</value>
 			<value level="2">2</value>

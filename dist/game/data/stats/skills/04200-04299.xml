@@ -780,7 +780,8 @@
 	<skill id="4211" toLevel="12" name="BOSS Might">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>PA_UP</abnormalType>
@@ -826,7 +827,8 @@
 	<skill id="4212" toLevel="12" name="BOSS Shield">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>PD_UP</abnormalType>
@@ -872,7 +874,8 @@
 	<skill id="4213" toLevel="12" name="BOSS Haste">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>ATTACK_TIME_DOWN</abnormalType>
@@ -918,7 +921,8 @@
 	<skill id="4214" toLevel="12" name="BOSS Reflect Damage">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>DMG_SHIELD</abnormalType>
@@ -3378,9 +3382,9 @@
 		<!-- A spewing out of wyvern breath that attacks multiple enemies. Success rate is best at close range. -->
 		<icon>icon.skill4289</icon>
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<targetType>WYVERN_TARGET</targetType>
+		<affectScope>WYVERN_SCOPE</affectScope>
+		<affectObject>WYVERN_OBJECT</affectObject>
 		<affectRange>200</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>

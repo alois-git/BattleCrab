@@ -297,6 +297,8 @@ impl Player {
             rec_have: c.rec_have,
             rec_left: c.rec_left,
             last_recom_date: c.last_recom_date,
+            online_seconds_before_login: c.online_seconds,
+            logged_in_at_ms: commons::util::now_millis(),
             recommended: c.recommended.clone(),
             pc_cafe_seq: 0,
             clan_id: c.clan_id,

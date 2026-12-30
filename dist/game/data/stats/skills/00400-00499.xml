@@ -3004,8 +3004,7 @@
 		<!-- Transfers your strength to a party member. The effect can be cancelled if you incur damage. -->
 		<icon>icon.skill0426</icon>
 		<operateType>CA5</operateType>
-		<targetType>SELF</targetType>
-		<affectScope>PARTY</affectScope>
+		<targetType>OTHERS</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>400</castRange>
 		<channelingSkillId>5104</channelingSkillId>
@@ -3021,8 +3020,7 @@
 		<!-- Transfers your magical powers to a party member. The effect can be cancelled if you incur damage. -->
 		<icon>icon.skill0427</icon>
 		<operateType>CA5</operateType>
-		<targetType>SELF</targetType>
-		<affectScope>PARTY</affectScope>
+		<targetType>OTHERS</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>400</castRange>
 		<channelingSkillId>5105</channelingSkillId>
@@ -4083,8 +4081,6 @@
 		<icon>icon.skill0455</icon>
 		<operateType>A1</operateType>
 		<targetType>GROUND</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
 		<hitTime>5000</hitTime>

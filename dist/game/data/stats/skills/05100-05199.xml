@@ -2448,10 +2448,13 @@
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>300</affectRange>
 		<effectPoint>-100</effectPoint>
-		<flyRadius>300</flyRadius>
-		<flyType>THROW_UP</flyType>
 		<magicLevel>85</magicLevel>
 		<trait>SHOCK</trait>
+		<effects>
+			<effect name="FlyAway">
+				<radius>300</radius>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5184" toLevel="1" name="Production: Valakas Dragon Breath">
 		<operateType>A1</operateType>

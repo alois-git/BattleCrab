@@ -32,6 +32,31 @@ pub fn validate_location(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -
     w.into_bytes()
 }
 
+/// How a flight looks on the client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i32)]
+pub enum FlightKind {
+    /// Thrown through the air in a curve.
+    Parabola = 0,
+    /// Appears at the destination at once.
+    Blink = 2,
+}
+
+/// A skill moves a creature to another place (0xC5).
+pub fn fly_to_location(
+    object_id: i32,
+    (dest_x, dest_y, dest_z): (i32, i32, i32),
+    (x, y, z): (i32, i32, i32),
+    kind: FlightKind,
+) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::FLY_TO_LOCATION);
+    for value in [object_id, dest_x, dest_y, dest_z, x, y, z, kind as i32] {
+        w.write_i32(value);
+    }
+    w.into_bytes()
+}
+
 /// A creature stops at this position (0x47).
 pub fn stop_move(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();

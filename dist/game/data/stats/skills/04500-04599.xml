@@ -2205,7 +2205,8 @@
 	<skill id="4575" toLevel="2" name="NPC Clan Buff - Haste">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -2243,7 +2244,8 @@
 	<skill id="4576" toLevel="3" name="NPC Clan Buff - Damage Shield">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -2298,7 +2300,10 @@
 		<!-- Level 12: Temporarily decreases Accuracy. Effect 3. -->
 		<icon>icon.skill1222</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY_ONLY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -2964,7 +2969,8 @@
 	<skill id="4585" toLevel="3" name="NPC Clan Buff - Berserk Might">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3194,7 +3200,10 @@
 		<!-- Level 12: Instantly reduces P. Atk. Effect 3. -->
 		<icon>icon.skill4037</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3300,7 +3309,8 @@
 	<skill id="4588" toLevel="2" name="NPC Clan Buff - Berserk Haste">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3398,7 +3408,10 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3503,7 +3516,10 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -3607,7 +3623,10 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -4051,7 +4070,8 @@
 	<skill id="4595" toLevel="3" name="NPC Clan Buff - Acumen Shield">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -4431,7 +4451,10 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>20</affectRange>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>

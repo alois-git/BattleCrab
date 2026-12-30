@@ -61,6 +61,8 @@ pub struct CharData {
     pub rec_have: i32,
     pub rec_left: i32,
     pub last_recom_date: i64,
+    /// The total time in the game, up to the last save.
+    pub online_seconds: i64,
     /// The characters recommended today, from `character_recommends`.
     pub recommended: Vec<i32>,
     pub clan_id: i32,

@@ -70,6 +70,7 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             rec_have: c.rec_have,
             rec_left: c.rec_left,
             last_recom_date: c.last_recom_date,
+            online_seconds: c.online_seconds,
             race: c.race,
             class_id: c.class_id,
             base_class_id: c.base_class_id,
@@ -883,6 +884,7 @@ async fn recommendations_persist() {
     save.base.rec_have = 7;
     save.base.rec_left = 13;
     save.base.last_recom_date = 1234;
+    save.base.online_seconds = 5678;
     cmd_tx
         .send(DbCommand::StorePlayer {
             save: Box::new(save),
@@ -901,9 +903,10 @@ async fn recommendations_persist() {
                 (
                     chars[0].rec_have,
                     chars[0].rec_left,
-                    chars[0].last_recom_date
+                    chars[0].last_recom_date,
+                    chars[0].online_seconds
                 ),
-                (7, 13, 1234),
+                (7, 13, 1234, 5678),
                 "flushed counts persist"
             );
         }

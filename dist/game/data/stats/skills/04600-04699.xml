@@ -16,6 +16,8 @@
 		<icon>icon.skill0100</icon>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">11</value>
 			<value level="2">12</value>
@@ -112,7 +114,8 @@
 	<skill id="4601" toLevel="3" name="NPC Clan Buff - Acumen Focus">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -692,7 +695,10 @@
 		<!-- Level 12: A deadly toxin contaminates your bloodstream, gradually reducing your HP. Effect 10. -->
 		<icon>icon.skill4035</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>
 			<value level="1">2</value>
 			<value level="2">3</value>
@@ -801,7 +807,8 @@
 	<skill id="4608" toLevel="2" name="NPC Clan Buff - Berserk">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -887,7 +894,8 @@
 	<skill id="4609" toLevel="4" name="NPC Clan Buff - Vampiric Rage">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -937,7 +945,8 @@
 	<skill id="4610" toLevel="3" name="NPC Clan Buff - Focus">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -980,7 +989,8 @@
 	<skill id="4611" toLevel="3" name="NPC Clan Buff - Death Whisper">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -1081,7 +1091,8 @@
 	<skill id="4613" toLevel="12" name="NPC Clan Heal">
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<affectRange>900</affectRange>
 		<effectPoint>100</effectPoint>
 		<hitTime>2000</hitTime>
@@ -1217,7 +1228,9 @@
 		<!-- Level 12: You suffer a wound that continually reduces HP. Effect 10. -->
 		<icon>icon.skill0096</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY_ONLY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>
 			<value level="1">2</value>
 			<value level="2">3</value>
@@ -2640,7 +2653,8 @@
 	<skill id="4638" toLevel="3" name="NPC Clan Buff - Acumen Empower WildMagic">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -2701,7 +2715,8 @@
 	<skill id="4639" toLevel="3" name="NPC Clan Buff - Acumen Empower Berserk">
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>PLEDGE</affectScope>
+		<affectScope>RANGE</affectScope>
+		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
 			<value level="1">1</value>
 			<value level="2">2</value>
@@ -2799,7 +2814,10 @@
 		<!-- You are in an unconscious state that prohibits movement. -->
 		<icon>icon.skill4046</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>ENEMY_ONLY</targetType>
+		<affectScope>RANGE</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>SLEEP</abnormalType>
@@ -5105,10 +5123,9 @@
 	</skill>
 	<skill id="4681" toLevel="1" name="Valakas Trample">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>SQUARE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>250</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<baseCritRate>10</baseCritRate>
@@ -5127,10 +5144,9 @@
 	</skill>
 	<skill id="4682" toLevel="1" name="Valakas Trample">
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>SQUARE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>250</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<baseCritRate>10</baseCritRate>
@@ -5184,14 +5200,13 @@
 		<!-- Deadly flames envelope your entire body, causing your HP to drop rapidly. -->
 		<icon>icon.skill4683</icon>
 		<operateType>A2</operateType>
-		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
+		<targetType>ENEMY</targetType>
+		<affectScope>SQUARE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
 		<abnormalType>DRAGON_BREATH</abnormalType>
 		<activateRate>80</activateRate>
-		<affectRange>1700</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<basicProperty>WIT</basicProperty>
@@ -5216,9 +5231,8 @@
 	<skill id="4685" toLevel="1" name="Valakas Tail Stomp">
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>SQUARE_PB</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>1000</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<baseCritRate>10</baseCritRate>
@@ -5235,9 +5249,8 @@
 	<skill id="4686" toLevel="1" name="Valakas Tail Stomp">
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>SQUARE_PB</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
-		<affectRange>500</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<effectPoint>-100</effectPoint>
@@ -5259,13 +5272,12 @@
 		<icon>icon.skill4688</icon>
 		<operateType>A2</operateType>
 		<targetType>SELF</targetType>
-		<affectScope>POINT_BLANK</affectScope>
+		<affectScope>SQUARE_PB</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>FLY_AWAY</abnormalType>
 		<activateRate>80</activateRate>
-		<affectRange>250</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
 		<baseCritRate>10</baseCritRate>
@@ -5273,8 +5285,6 @@
 		<coolTime>3000</coolTime>
 		<effectPoint>-100</effectPoint>
 		<fanRange>0;180;250;500</fanRange>
-		<flyRadius>600</flyRadius>
-		<flyType>THROW_UP</flyType>
 		<hitTime>3000</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
@@ -5283,6 +5293,9 @@
 		<trait>SHOCK</trait>
 		<effects>
 			<effect name="PhysicalDamage" />
+			<effect name="FlyAway">
+				<radius>600</radius>
+			</effect>
 			<effect name="Stun" />
 		</effects>
 	</skill>
@@ -5485,6 +5498,9 @@
 	<skill id="4697" toLevel="12" name="NPC Monster Hate">
 		<operateType>A1</operateType>
 		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
+		<affectRange>200</affectRange>
 		<effectPoint>
 			<value level="1">-410</value>
 			<value level="2">-608</value>

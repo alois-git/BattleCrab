@@ -279,6 +279,12 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
             critical_chance: base_crit_rate(cx),
             ignore_shield_defence: ignore_shield(cx),
         }],
+        "FlyAway" => vec![SkillEffect::FlyAway {
+            radius: param("radius")? as i32,
+        }],
+        "FlySelf" => vec![SkillEffect::FlySelf {
+            radius: param("radius")? as i32,
+        }],
         "PhysicalDamageHpLink" => vec![SkillEffect::PhysicalAttackHpLink {
             power: skill_power(cx),
             p_atk_mod: 1.0,

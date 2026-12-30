@@ -99,9 +99,9 @@ pub use manor::{
     ex_show_seed_setting, ex_show_sell_crop_list, show_mini_map,
 };
 pub use movement::{
-    action_failed, change_move_type, ex_server_primitive, move_to_location, move_to_pawn, net_ping,
-    observation_mode, observation_return, ride, start_rotation, stop_move, stop_rotation,
-    teleport_to_location, validate_location,
+    FlightKind, action_failed, change_move_type, ex_server_primitive, fly_to_location,
+    move_to_location, move_to_pawn, net_ping, observation_mode, observation_return, ride,
+    start_rotation, stop_move, stop_rotation, teleport_to_location, validate_location,
 };
 pub use multisell::multi_sell_list;
 pub use npc::{

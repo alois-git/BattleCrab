@@ -733,8 +733,8 @@
 	<skill id="4334" toLevel="1" name="SSQ Cancel">
 		<operateType>A1</operateType>
 		<targetType>TARGET</targetType>
-		<affectScope>RANGE</affectScope>
-		<affectObject>NOT_FRIEND</affectObject>
+		<affectScope>PARTY</affectScope>
+		<affectObject>FRIEND</affectObject>
 		<affectRange>2000</affectRange>
 		<castRange>1000</castRange>
 		<effectRange>1500</effectRange>

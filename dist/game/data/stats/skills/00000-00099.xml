@@ -11338,7 +11338,9 @@
 		<!-- Used to inflict damage to surrounding enemies while fleeing. -->
 		<icon>icon.skill0098</icon>
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>2</abnormalTime> <!-- Epilogue Modification -->
 		<abnormalType>SILENCE</abnormalType>

@@ -3645,7 +3645,9 @@
 		<!-- Diminishes undead monster's will to attack. -->
 		<icon>icon.skill1034</icon>
 		<operateType>A1</operateType>
-		<targetType>TARGET</targetType>
+		<targetType>SELF</targetType>
+		<affectScope>POINT_BLANK</affectScope>
+		<affectObject>UNDEAD_REAL_ENEMY</affectObject>
 		<affectLimit>10-10</affectLimit>
 		<affectRange>200</affectRange>
 		<hitTime>1500</hitTime>

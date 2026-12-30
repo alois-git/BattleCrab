@@ -100,6 +100,14 @@ pub enum SkillEffect {
     BlockActions {
         conditional: bool,
     },
+    /// Throws the target up to `radius` away from the caster.
+    FlyAway {
+        radius: i32,
+    },
+    /// The caster charges `radius` far. The direction is chosen when the cast starts.
+    FlySelf {
+        radius: i32,
+    },
     /// Flags the player for PvP while the effect lasts, so everyone may attack.
     PvpFlag,
     /// The target cannot use magic, and its current cast is interrupted. Raid bosses are

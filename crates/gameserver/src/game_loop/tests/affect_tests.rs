@@ -489,28 +489,6 @@ fn dead_npc_body_point_blank_sweeps_only_corpses() {
     );
 }
 
-/// `WYVERN_OBJECT` accepts the npc ids of the category
-/// `WYVERN_GROUP`.
-#[test]
-fn wyvern_object_reads_the_category() {
-    use crate::game_loop::skills::affect::passes_affect_object;
-
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    let (wyvern, mob, _far) = spawn_cluster(&mut world);
-    add_test_npc(&mut world, wyvern + 10, 12621, "Monster", 5, 50, 0, 0);
-    let wyvern = wyvern + 10;
-    world
-        .data
-        .categories
-        .insert_for_test("WYVERN_GROUP", &[12621]);
-
-    let passes = |oid: i32| passes_affect_object(&world, CASTER, oid, AffectObject::WyvernObject);
-    assert!(passes(wyvern));
-    assert!(!passes(mob));
-    assert!(!passes(CASTER), "a player has no npc id to look up");
-}
-
 // ---------------------------------------------------------------------------
 // The seven narrow scopes
 // ---------------------------------------------------------------------------
@@ -611,10 +589,17 @@ fn meteor_storm_hits_around_the_places_where_the_meteors_fall() {
 }
 
 #[test]
-fn wyvern_breath_affects_nobody() {
+fn wyvern_breath_hits_hostile_players_but_no_monsters() {
     let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 50, 0);
-    let (monster, _b, _far) = spawn_cluster(&mut world);
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let (_monster, _b, _far) = spawn_cluster(&mut world);
+    let (target, flagged, innocent) = (2002, 2003, 2004);
+    for (cid, oid, x) in [(2, target, 50), (3, flagged, 100), (4, innocent, 150)] {
+        let _ = ingame_caster(&mut world, cid, oid, x, 0);
+    }
+    crate::game_loop::combat::pvp::update_pvp_flag(&mut world, flagged, 1);
     let wyvern_breath = aoe_skill(4289, AffectScope::Wyvern, AffectObject::WyvernObject, 200);
-    assert!(targets_affected(&mut world, CASTER, monster, &wyvern_breath).is_empty());
+    let mut affected = targets_affected(&mut world, CASTER, target, &wyvern_breath);
+    affected.sort();
+    assert_eq!(affected, vec![target, flagged]);
 }

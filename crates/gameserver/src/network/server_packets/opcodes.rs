@@ -167,6 +167,7 @@ pub const PACKAGE_TO_LIST: u8 = 0xC2;
 /// The items that can be sent to that character.
 pub const PACKAGE_SENDABLE_LIST: u8 = 0xC3;
 pub const EARTHQUAKE: u8 = 0xC4;
+pub const FLY_TO_LOCATION: u8 = 0xC5;
 pub const SPECIAL_CAMERA: u8 = 0xC7;
 pub const NORMAL_CAMERA: u8 = 0xC8;
 /// The window for joining a siege.

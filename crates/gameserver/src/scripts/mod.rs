@@ -69,6 +69,7 @@ mod imperial_tomb_rooms;
 pub mod ketra_varka_quests;
 pub mod kier;
 mod misc_npcs;
+pub mod miss_queen;
 mod mob_behaviours;
 mod monastery_of_silence;
 pub mod monster_ais;
@@ -431,6 +432,7 @@ pub mod q00999_tutorial;
 pub mod quest_bingo;
 pub mod quest_common;
 pub mod race;
+pub mod raidboss_info;
 pub mod runaway;
 pub mod saga;
 pub mod sailren;
@@ -838,6 +840,8 @@ pub fn build_registry(
         Arc::new(monument_of_heroes::MonumentOfHeroes),
         Arc::new(nobless_master::NoblessMaster),
         Arc::new(echo_crystals::EchoCrystals),
+        Arc::new(miss_queen::MissQueen),
+        Arc::new(raidboss_info::RaidbossInfo),
         Arc::new(shadow_weapons::ShadowWeapons),
         Arc::new(npc_location_info::NpcLocationInfo),
         Arc::new(village_master::DARK_ELF_CHANGE1),

@@ -349,6 +349,20 @@ Each point says where this server differs from CT_0.
   tick of this server cannot hold (3.33 s here). Three Valakas skills (4683, 4684,
   4689) have a height limit in C4 and other target rules in our data.
 
+- **Area skills:** where aCis and official C4 agree on the target and the area of a skill, we
+  use theirs. Sword Symphony (98) and Repose (1034), for example, hit everyone around the
+  caster. The six Seals with a radius of 450 (1096, 1104, 1108, 1209, 1210, 1213) follow C4;
+  aCis has 200.
+- **Area skills of monsters:** a monster only uses a harmful skill around itself when its
+  target stands inside the area.
+- **Throws:** Antharas Shock (4107) and Valakas Shock (4688) throw their victims up to 600
+  away, Dimensional Shock (5004, 5183) up to 300. If there is no free place, the throw gets
+  shorter.
+- **Charge:** Frintezza's demons (5015) charge 400, 500 or 700 towards the place where their
+  target stood when the cast began.
+- **Wyvern Breath (4289)** can only be aimed at another player. It also hits hostile players
+  and their summons near the target.
+
 ### Buffs, PvP, death and servitors
 
 C4 is the source unless a line names aCis.
@@ -1283,6 +1297,9 @@ Follows aCis instead of CT_0, where only the first character of an account got h
 The column `characters.newbie` is still written when a character is created, but nothing
 reads it any more. 
 
+- **Miss Queen (31760)** gives each character from level 6 to 25 without PK kills one weapon
+  coupon before the first class change and one between the first and the second.
+
 ## Prices, shops and recipes
 
 These follow aCis, checked against two C4 packs.
@@ -1487,6 +1504,11 @@ From aCis:
 
 A sale into a buy store that wants one item at two prices fills the line at the
 price named (CT_0 looks at the first line of the item only).
+
+- **Raid boss information:** the Adventure Guildsmen mark the spawn point of a living raid
+  boss on the map.
+- **Online time:** the total time in the game is saved with the character, and the dashboard
+  shows it.
 
 ### Recommendations
 

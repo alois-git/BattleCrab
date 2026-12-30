@@ -115,6 +115,7 @@ mod fear_tests;
 mod feature_gate_tests;
 mod fishing_tests;
 mod flood_tests;
+mod fly_tests;
 mod four_sepulchers_tests;
 mod frintezza_tests;
 mod geo_editor_tests;
@@ -721,6 +722,7 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         rec_left: 20,
         // Today's day, so entering the world does not restart it.
         last_recom_date: commons::util::now_millis(),
+        online_seconds: 0,
         recommended: Vec::new(),
         clan_id: 0,
         clan_privs: 0,

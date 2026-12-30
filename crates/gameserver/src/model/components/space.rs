@@ -97,6 +97,10 @@ pub struct MoveToPawnState {
 #[derive(Component, Debug, Clone)]
 pub struct MeteorPlaces(pub Vec<(i32, i32, i32)>);
 
+/// Where the charge ends that the creature is casting.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ChargeDestination(pub (i32, i32, i32));
+
 /// The place on the ground at which the player aimed a skill. It is never cleared, only
 /// replaced by the next one.
 #[derive(Component, Debug, Clone, Copy)]

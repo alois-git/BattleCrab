@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Miss Queen (Adventurers' Guide) in the villages where new characters start or arrive. -->
+<list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/spawns.xsd">
+	<spawn name="MissQueen">
+		<npc id="31760" x="-82032" y="150160" z="-3127" heading="16500" respawnTime="60sec" />
+		<npc id="31760" x="-84119" y="243254" z="-3730" heading="8000" respawnTime="60sec" />
+		<npc id="31760" x="-84336" y="242156" z="-3730" heading="24500" respawnTime="60sec" />
+		<npc id="31760" x="-44979" y="-113508" z="-199" heading="32000" respawnTime="60sec" />
+		<npc id="31760" x="-14048" y="123184" z="-3120" heading="32000" respawnTime="60sec" />
+		<npc id="31760" x="11340" y="15972" z="-4582" heading="14000" respawnTime="60sec" />
+		<npc id="31760" x="10968" y="17540" z="-4572" heading="55000" respawnTime="60sec" />
+		<npc id="31760" x="45472" y="49312" z="-3072" heading="53000" respawnTime="60sec" />
+		<npc id="31760" x="47648" y="51296" z="-2994" heading="38500" respawnTime="60sec" />
+		<npc id="31760" x="88368" y="-140096" z="-1542" heading="44000" respawnTime="60sec" />
+		<npc id="31760" x="116224" y="-181728" z="-1378" heading="0" respawnTime="60sec" />
+		<npc id="31760" x="114885" y="-178092" z="-832" heading="0" respawnTime="60sec" />
+	</spawn>
+</list>

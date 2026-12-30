@@ -62,7 +62,7 @@ pub enum TargetType {
 impl TargetType {
     /// These types find no target and give the player no message.
     pub fn resolves_to_nothing(self) -> bool {
-        matches!(self, Self::Item | Self::WyvernTarget | Self::Other)
+        matches!(self, Self::Item | Self::Other)
     }
 }
 
@@ -97,7 +97,7 @@ pub enum AffectScope {
     PartyPledgeAlly,
     /// `BALAKAS_SCOPE` (Valakas Meteor Storm 4690): ten meteors around the caster.
     Balakas,
-    /// Nobody.
+    /// `WYVERN_SCOPE` (Wyvern Breath 4289): the target and the players and summons near it.
     Wyvern,
     /// An unknown name. It counts as [`AffectScope::Single`].
     Other,
@@ -118,7 +118,7 @@ pub enum AffectObject {
     UndeadRealEnemy,
     /// Dead monsters.
     DeadNpcBody,
-    /// NPCs in the category `WYVERN_GROUP`.
+    /// Hostile players and their summons.
     WyvernObject,
     /// An unknown name. It hits everyone.
     Other,
