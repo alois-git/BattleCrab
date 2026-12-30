@@ -648,7 +648,7 @@ fn moves_or_casts_instead(
     if !is_festival_monster && !is_ordinary && archer_backs_off(world, npc_oid, target_oid) {
         return true;
     }
-    // A raid monster can change its target here, so the target is read again below.
+    // A raid monster that changes its target attacks the new one in its next think.
     if raid_target_chaos(world, npc_oid) {
         return true;
     }

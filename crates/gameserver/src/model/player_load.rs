@@ -292,8 +292,8 @@ impl Player {
     /// The player as saved. What is not saved starts with its default value.
     fn from_row(data: &GameData, c: &CharData, access_level: i32) -> Player {
         // A normal player keeps the default colors of the client.
-        let access = data.admin.access_level(c.access_level);
-        let (name_color, title_color) = if c.access_level != 0 {
+        let access = data.admin.access_level(access_level);
+        let (name_color, title_color) = if access_level != 0 {
             (access.name_color, access.title_color)
         } else {
             (DEFAULT_NAME_COLOR, DEFAULT_TITLE_COLOR)
@@ -404,7 +404,7 @@ impl Player {
             char_info_pending: false,
             trade_refusal: false,
             // A GM may skip all checks until `//set_exception` changes it.
-            cond_overrides: if data.admin.is_gm(c.access_level) {
+            cond_overrides: if data.admin.is_gm(access_level) {
                 crate::game_loop::admin::all_exceptions_mask()
             } else {
                 0
