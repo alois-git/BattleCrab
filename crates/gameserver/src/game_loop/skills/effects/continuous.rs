@@ -29,9 +29,13 @@ use crate::model::skill::Skill;
 use crate::model::skill::abnormal::abnormal_type_client_id;
 use crate::model::skill::active_buff::ActiveBuff;
 use crate::model::skill::effects::SkillEffect;
+use crate::model::skill::target::OperateType;
 use crate::network::server_packets;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
+
+/// The expiry tick of a buff that lasts until something removes it.
+const NEVER_EXPIRES: u64 = u64::MAX;
 
 /// Gives an NPC the larger size of its template, or its normal size again. Without a larger
 /// size in the template nothing changes.
@@ -60,6 +64,10 @@ pub(crate) fn set_collision_grown(world: &mut World, npc_oid: i32, grown: bool) 
     }
 }
 
+/// Gives the target the buff of the skill, with all its lasting effects. Returns whether the
+/// buff has been applied.
+///
+/// `abnormal_time_override` is the stored time of a buff that is restored at login.
 pub(crate) fn apply_continuous_effects(
     world: &mut World,
     caster_oid: i32,
@@ -67,57 +75,9 @@ pub(crate) fn apply_continuous_effects(
     skill: &Skill,
     abnormal_time_override: Option<i32>,
 ) -> bool {
-    let buff_effects = skill.stat_modifier_effects();
-    // These effects work through a repeating tick. They change no stat, but they need their
-    // buff, because the ticks stop when the buff is gone.
-    let has_periodic = skill.effects.iter().any(|e| {
-        matches!(
-            e,
-            SkillEffect::DamOverTime { .. }
-                | SkillEffect::HealOverTime { .. }
-                | SkillEffect::ManaDamOverTime { .. }
-                | SkillEffect::ManaHealOverTime { .. }
-                | SkillEffect::MpConsumePerLevel { .. }
-                | SkillEffect::Relax { .. }
-                | SkillEffect::ChameleonRest { .. }
-                | SkillEffect::Fear { .. }
-                | SkillEffect::FakeDeath { .. }
-        )
-    });
-    // Some effects change no stat and work only through the flag or the state that their buff
-    // carries. Their buffs must land too.
-    let has_state_flag = skill.effect_flags() != 0;
-    let has_iconless_buff = skill.effects.iter().any(|e| {
-        matches!(
-            e,
-            SkillEffect::ProtectionBlessing
-                | SkillEffect::ChangeFishingMastery
-                | SkillEffect::Debuff
-                | SkillEffect::DefenceTrait { .. }
-                | SkillEffect::MagicMpCost { .. }
-                | SkillEffect::Reuse { .. }
-                | SkillEffect::DamageShield { .. }
-                | SkillEffect::AttackTrait { .. }
-                // These effects also change no stat, but they need their buff. When it
-                // expires, [`handle_buff_expire`] undoes what they did. Without a buff the
-                // locked target of `TargetMe`, for example, would stay locked for ever.
-                | SkillEffect::TargetMe
-                // The dodge chance is only taken back when the buff expires, so without a
-                // buff it would stay for ever.
-                | SkillEffect::SkillEvasion { .. }
-            // `Lucky` only has to be present.
-            | SkillEffect::Lucky
-            | SkillEffect::Grow
-            // `night_stats` fills in the bonus after the buff has been added.
-            | SkillEffect::NightStatModify { .. }
-            // The trigger is found by looking through the buffs.
-            | SkillEffect::TriggerSkillByDamage { .. }
-        )
-    });
-    if buff_effects.is_empty() && !has_periodic && !has_iconless_buff && !has_state_flag {
+    if !has_lasting_effects(skill) {
         return false;
     }
-
     // Every lasting effect can fail, also on the caster. A buff that is restored at login
     // has already succeeded, so it is put back without a roll, as on C4.
     let is_restored = abnormal_time_override.is_some();
@@ -125,17 +85,13 @@ pub(crate) fn apply_continuous_effects(
         if helpers::is_dead(world, target_oid) {
             return false;
         }
-    } else if skill.operate_type != crate::model::skill::target::OperateType::Toggle
+    } else if skill.operate_type != OperateType::Toggle
         && !effect_success(world, caster_oid, target_oid, skill)
     {
         return false;
     }
     // A buff that is weaker than the one it would replace is refused before it has any side
     // effect.
-    let max_held = crate::model::player_buffs::max_held_buffs(
-        &world.data,
-        world.objects.get_component::<StatModifiers>(&target_oid),
-    );
     let refused = world
         .objects
         .get_component::<Buffs>(&target_oid)
@@ -143,8 +99,67 @@ pub(crate) fn apply_continuous_effects(
     if refused {
         return false;
     }
-    // Buffs that are pushed out by the new one are removed completely first, so that their
-    // side effects are undone too.
+
+    end_displaced_buffs(world, target_oid, skill);
+    let buff = build_buff(world, caster_oid, target_oid, skill, abnormal_time_override);
+    apply_traits_and_size(world, target_oid, skill);
+    if crate::game_loop::combat::is_npc_oid(target_oid) {
+        give_buff_to_npc(world, caster_oid, target_oid, skill, buff)
+    } else {
+        give_buff_to_player(world, caster_oid, target_oid, skill, buff)
+    }
+}
+
+fn has_lasting_effects(skill: &Skill) -> bool {
+    skill.effect_flags() != 0
+        || skill.effects.iter().any(needs_its_buff)
+        || !skill.stat_modifier_effects().is_empty()
+}
+
+/// Whether the effect changes no stat and has no flag, but still works only while its buff is
+/// there.
+fn needs_its_buff(effect: &SkillEffect) -> bool {
+    matches!(
+        effect,
+        // These work through a repeating tick, which stops when the buff is gone.
+        SkillEffect::DamOverTime { .. }
+            | SkillEffect::HealOverTime { .. }
+            | SkillEffect::ManaDamOverTime { .. }
+            | SkillEffect::ManaHealOverTime { .. }
+            | SkillEffect::MpConsumePerLevel { .. }
+            | SkillEffect::Relax { .. }
+            | SkillEffect::ChameleonRest { .. }
+            | SkillEffect::Fear { .. }
+            | SkillEffect::FakeDeath { .. }
+            // Other code asks for these, or for their values.
+            | SkillEffect::ProtectionBlessing
+            | SkillEffect::ChangeFishingMastery
+            | SkillEffect::Debuff
+            | SkillEffect::DefenceTrait { .. }
+            | SkillEffect::MagicMpCost { .. }
+            | SkillEffect::Reuse { .. }
+            | SkillEffect::DamageShield { .. }
+            | SkillEffect::AttackTrait { .. }
+            | SkillEffect::Lucky
+            | SkillEffect::Grow
+            // When these expire, [`handle_buff_expire`] undoes what they did. Without a buff
+            // the locked target of `TargetMe`, for example, would stay locked for ever.
+            | SkillEffect::TargetMe
+            | SkillEffect::SkillEvasion { .. }
+            // `night_stats` fills in the bonus after the buff has been added.
+            | SkillEffect::NightStatModify { .. }
+            // The trigger is found by looking through the buffs.
+            | SkillEffect::TriggerSkillByDamage { .. }
+    )
+}
+
+/// Buffs that are pushed out by the new one are removed completely first, so that their side
+/// effects are undone too.
+fn end_displaced_buffs(world: &mut World, target_oid: i32, skill: &Skill) {
+    let max_held = crate::model::player_buffs::max_held_buffs(
+        &world.data,
+        world.objects.get_component::<StatModifiers>(&target_oid),
+    );
     let displaced = world
         .objects
         .get_component::<Buffs>(&target_oid)
@@ -155,7 +170,15 @@ pub(crate) fn apply_continuous_effects(
         end_buff(world, target_oid, skill_id);
     }
     hidden_buffs::hide(world, target_oid, &skill.abnormal_type, hidden);
+}
 
+fn build_buff(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    abnormal_time_override: Option<i32>,
+) -> ActiveBuff {
     // Skill Mastery (331) may double the duration of any buff that is not static. This roll
     // is separate from the one that clears the cooldown.
     let mastered = skill.magic_type != 2 && calc_skill_mastery(world, caster_oid, skill);
@@ -169,13 +192,14 @@ pub(crate) fn apply_continuous_effects(
     let abnormal_time = abnormal_time_override
         .filter(|&t| t > 0)
         .unwrap_or(base_abnormal_time);
-    let permanent = abnormal_time <= 0;
-    let expires_at_tick = if permanent {
-        u64::MAX
+    let expires_at_tick = if abnormal_time <= 0 {
+        NEVER_EXPIRES
     } else {
-        world.tick + abnormal_time as u64 * 10
+        world.tick + abnormal_time as u64 * TICKS_PER_SECOND
     };
-    let buff = ActiveBuff {
+    let instance_id = world.next_buff_instance_id;
+    world.next_buff_instance_id += 1;
+    ActiveBuff {
         skill_id: skill.id,
         skill_level: skill.level,
         abnormal_type_client_id: abnormal_type_client_id(&skill.abnormal_type),
@@ -190,112 +214,127 @@ pub(crate) fn apply_continuous_effects(
         passive: false,
         effect_flags: landing_effect_flags(world, target_oid, skill),
         abnormal_visuals: skill.abnormal_visuals.clone(),
-        effects: buff_effects,
-        instance_id: world.next_buff_instance_id,
+        effects: skill.stat_modifier_effects(),
+        instance_id,
         landed_at_tick: world.tick,
-    };
-    world.next_buff_instance_id += 1;
-    let buff_instance_id = buff.instance_id;
+    }
+}
 
-    // The resistances of a buff count for players and NPCs.
+/// Gives the bearer of the buff its resistances, attack bonuses, rates and larger size.
+fn apply_traits_and_size(world: &mut World, target_oid: i32, skill: &Skill) {
     for effect in &skill.effects {
         match effect {
             SkillEffect::DefenceTrait { traits } => merge_defence_traits(world, target_oid, traits),
-            // The bonus goes to the bearer of the buff.
             SkillEffect::AttackTrait { traits } => merge_attack_traits(world, target_oid, traits),
             SkillEffect::Grow => set_collision_grown(world, target_oid, true),
             _ => {}
         }
     }
     merge_skill_rates(world, target_oid, skill);
+}
 
-    // An NPC has no buff icons; its stats are worked out again.
-    if crate::game_loop::combat::is_npc_oid(target_oid) {
-        if !apply_buff_to_npc(world, target_oid, buff) {
-            return false;
-        }
-        schedule_dam_over_time(world, caster_oid, target_oid, skill, buff_instance_id);
-        if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
-            apply_block_actions_interrupt(world, target_oid);
-        }
-        apply_root_interrupt(world, target_oid, skill);
-        apply_mute_interrupt(world, target_oid, skill);
-        if !permanent {
-            world.scheduler.schedule(
-                expires_at_tick,
-                ScheduledTask::BuffExpire {
-                    player_object_id: target_oid,
-                    skill_id: skill.id,
-                },
-            );
-        }
-        // The buff has been applied.
-        return true;
+/// An NPC has no buff icons; its stats are worked out again.
+fn give_buff_to_npc(
+    world: &mut World,
+    caster_oid: i32,
+    npc_oid: i32,
+    skill: &Skill,
+    buff: ActiveBuff,
+) -> bool {
+    let (instance_id, expires_at_tick) = (buff.instance_id, buff.expires_at_tick);
+    if !apply_buff_to_npc(world, npc_oid, buff) {
+        return false;
     }
-    {
-        // A target without these components cannot have a buff.
-        let landed = crate::game_loop::stats::context::with_stat_ctx(world, target_oid, |ctx| {
-            ctx.apply(buff)
-        })
-        .unwrap_or(false);
-        // A refused buff changes nothing. Its end must not be scheduled either, because
-        // that would remove the stronger buff with the same skill id too early.
-        if !landed {
-            return false;
-        }
-        schedule_dam_over_time(world, caster_oid, target_oid, skill, buff_instance_id);
-        if !permanent {
-            world.scheduler.schedule(
-                expires_at_tick,
-                ScheduledTask::BuffExpire {
-                    player_object_id: target_oid,
-                    skill_id: skill.id,
-                },
-            );
-        }
-        let now = world.tick;
-        if let Some(buffs) = world.objects.get_component::<Buffs>(&target_oid) {
-            helpers::send_to_player(
-                world,
-                target_oid,
-                crate::network::enter_world::abnormal_status_update(buffs, now),
-            );
-            // Shows the icon of a healing potion.
-            if let Some(potion) = buffs
-                .0
-                .iter()
-                .find(|b| b.skill_id == skill.id && crate::network::enter_world::is_short_buff(b))
-            {
-                let remaining_secs = if potion.expires_at_tick == u64::MAX {
-                    -1
-                } else {
-                    (potion.expires_at_tick.saturating_sub(now) / 10) as i32
-                };
-                helpers::send_to_player(
-                    world,
-                    target_oid,
-                    crate::network::server_packets::short_buff_status_update(
-                        potion.skill_id,
-                        potion.skill_level,
-                        remaining_secs,
-                    ),
-                );
-            }
-        }
-        // The maximum HP, MP and CP are not part of `recalculate_stats`.
-        recompute_max_vitals(world, target_oid);
-        if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
-            apply_block_actions_interrupt(world, target_oid);
-        }
-        apply_root_interrupt(world, target_oid, skill);
-        apply_mute_interrupt(world, target_oid, skill);
-        // Shows the new stats and speed to the player and to everyone nearby.
-        crate::game_loop::character::player_info::broadcast_user_info(world, target_oid);
-        if !skill.abnormal_visuals.is_empty() {
-            refresh_abnormal_visuals(world, target_oid);
-        }
+    schedule_dam_over_time(world, caster_oid, npc_oid, skill, instance_id);
+    interrupt_disabled_target(world, npc_oid, skill);
+    schedule_buff_expiry(world, npc_oid, skill.id, expires_at_tick);
+    true
+}
+
+fn give_buff_to_player(
+    world: &mut World,
+    caster_oid: i32,
+    player_oid: i32,
+    skill: &Skill,
+    buff: ActiveBuff,
+) -> bool {
+    let (instance_id, expires_at_tick) = (buff.instance_id, buff.expires_at_tick);
+    // A target without these components cannot have a buff.
+    let landed =
+        crate::game_loop::stats::context::with_stat_ctx(world, player_oid, |ctx| ctx.apply(buff))
+            .unwrap_or(false);
+    // A refused buff changes nothing. Its end must not be scheduled either, because
+    // that would remove the stronger buff with the same skill id too early.
+    if !landed {
+        return false;
+    }
+    schedule_dam_over_time(world, caster_oid, player_oid, skill, instance_id);
+    schedule_buff_expiry(world, player_oid, skill.id, expires_at_tick);
+    show_buff_icons(world, player_oid, skill.id);
+    // The maximum HP, MP and CP are not part of `recalculate_stats`.
+    recompute_max_vitals(world, player_oid);
+    interrupt_disabled_target(world, player_oid, skill);
+    // Shows the new stats and speed to the player and to everyone nearby.
+    crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
+    if !skill.abnormal_visuals.is_empty() {
+        refresh_abnormal_visuals(world, player_oid);
     }
     true
+}
+
+/// Stops what the target is doing if the new buff forbids it.
+fn interrupt_disabled_target(world: &mut World, target_oid: i32, skill: &Skill) {
+    if skill.effect_flags() & crate::model::skill::effect_flag::BLOCK_ACTIONS != 0 {
+        apply_block_actions_interrupt(world, target_oid);
+    }
+    apply_root_interrupt(world, target_oid, skill);
+    apply_mute_interrupt(world, target_oid, skill);
+}
+
+fn schedule_buff_expiry(world: &mut World, target_oid: i32, skill_id: i32, expires_at_tick: u64) {
+    if expires_at_tick == NEVER_EXPIRES {
+        return;
+    }
+    world.scheduler.schedule(
+        expires_at_tick,
+        ScheduledTask::BuffExpire {
+            player_object_id: target_oid,
+            skill_id,
+        },
+    );
+}
+
+/// Shows the player all their buff icons, and the separate icon of a healing potion if the
+/// new buff is one.
+fn show_buff_icons(world: &World, player_oid: i32, new_skill_id: i32) {
+    use crate::network::enter_world::{abnormal_status_update, is_short_buff};
+
+    let Some(buffs) = world.objects.get_component::<Buffs>(&player_oid) else {
+        return;
+    };
+    let now = world.tick;
+    helpers::send_to_player(world, player_oid, abnormal_status_update(buffs, now));
+    let Some(potion) = buffs
+        .0
+        .iter()
+        .find(|b| b.skill_id == new_skill_id && is_short_buff(b))
+    else {
+        return;
+    };
+    let remaining_secs = if potion.expires_at_tick == NEVER_EXPIRES {
+        -1
+    } else {
+        (potion.expires_at_tick.saturating_sub(now) / TICKS_PER_SECOND) as i32
+    };
+    helpers::send_to_player(
+        world,
+        player_oid,
+        server_packets::short_buff_status_update(
+            potion.skill_id,
+            potion.skill_level,
+            remaining_secs,
+        ),
+    );
 }
 
 /// Gives a character the buffs from the last logout again, with the time that was left
