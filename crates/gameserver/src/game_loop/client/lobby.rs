@@ -371,8 +371,10 @@ pub(crate) fn handle_character_select(world: &mut World, client_id: u32, body: &
         crate::game_loop::upkeep::game_time::game_time_minutes(),
     );
 
+    let sky = server_packets::signs_sky(crate::game_loop::seven_signs::sky(world));
     if let Some(ClientSession::InLobby(s)) = world.clients.remove(&client_id) {
         let s = s.into_entering(bundle);
+        s.send(sky);
         s.send(selected);
         info!(
             "GameLoop: client {client_id} selected character '{}'.",

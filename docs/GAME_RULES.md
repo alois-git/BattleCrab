@@ -1559,6 +1559,9 @@ price named (CT_0 looks at the first line of the item only).
   were in when the competition began.
 - **Mammon's merchant and blacksmith** (aCis and C4) — they trade only with the side that owns
   the Seal of Avarice or the Seal of Gnosis.
+- **A new round of the Seven Signs** (aCis) — sides, scores and festival records are cleared
+  when the competition starts, not already at the end of the seal validation. Every change of
+  the period plays music. In the seal validation the sky has the colour of the winning side.
 - **Where Mammon's people stand** (aCis) — in the seal validation there are two merchants and
   two blacksmiths, each in its own four or three dungeons. Every 30 minutes they move to one
   of these places.

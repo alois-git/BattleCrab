@@ -204,10 +204,9 @@ fn restart_then_reenter_world() {
     let mut w = PacketWriter::new();
     w.write_i32(0); // slot
     handle_character_select(&mut world, 1, &w.into_bytes());
-    assert_eq!(
-        out_rx.try_recv().unwrap()[0],
-        server_packets::opcodes::CHAR_SELECTED
-    );
+    let mut next_opcode = || out_rx.try_recv().unwrap()[0];
+    assert_eq!(next_opcode(), server_packets::opcodes::SIGNS_SKY);
+    assert_eq!(next_opcode(), server_packets::opcodes::CHAR_SELECTED);
     handle_enter_world(&mut world, 1);
     assert!(
         world.objects.has_component::<Player>(&5001),

@@ -601,6 +601,7 @@ async fn full_login_to_character_create() {
         w.into_bytes()
     };
     g2.send(&select_body()).await;
+    assert_eq!(g2.recv().await[0], sop::SIGNS_SKY, "SignsSky");
     let selected = g2.recv().await;
     assert_eq!(selected[0], sop::CHAR_SELECTED, "CharSelected");
 
@@ -742,6 +743,11 @@ async fn full_login_to_character_create() {
 
     // Selects the character again and enters the world without a new connection.
     g2.send(&select_body()).await;
+    assert_eq!(
+        g2.recv_skip_status_update().await[0],
+        sop::SIGNS_SKY,
+        "SignsSky after restart"
+    );
     assert_eq!(
         g2.recv_skip_status_update().await[0],
         sop::CHAR_SELECTED,
@@ -958,6 +964,7 @@ async fn drop_check() {
     w.write_i32(0);
     w.write_i32(0);
     g.send(&w.into_bytes()).await;
+    assert_eq!(g.recv().await[0], sop::SIGNS_SKY, "SignsSky");
     assert_eq!(g.recv().await[0], sop::CHAR_SELECTED, "CharSelected");
     g.send(&enter_world_body()).await;
     assert_eq!(g.recv().await[0], sop::USER_INFO, "UserInfo");

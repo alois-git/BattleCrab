@@ -186,18 +186,31 @@ fn a_cycle_runs_through_its_four_periods() {
         state.players.get_mut(&DAWN_PLAYER).unwrap().dawn_stones.red = 5;
     }
 
-    seven_signs::handle_period_change(&mut world);
-    assert_eq!(world.seven_signs.period, Period::Competition);
-    assert!(messages(&drain(&mut dawn_rx)).contains(
-        &sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_BEGUN_VISIT_A_PRIEST_OF_DAWN_OR_PRIESTESS_OF_DUSK_TO_PARTICIPATE_IN_THE_EVENT
-    ));
+    let sky = |packets: &[Vec<u8>]| {
+        packets
+            .iter()
+            .find(|p| p[0] == opcodes::SIGNS_SKY)
+            .map(|p| i16::from_le_bytes([p[1], p[2]]))
+    };
+    let music = |packets: &[Vec<u8>]| packets.iter().find_map(|p| play_sound_name(p));
+    let is_new_round = |world: &World| {
+        let dawn = &world.seven_signs.players[&DAWN_PLAYER];
+        (dawn.cabal, dawn.seal, dawn.contribution_score) == (Cabal::None, 0, 0)
+            && world.seven_signs.dawn_stone_score == 0
+    };
+
+    world.seven_signs.period = Period::Competition;
+    drain(&mut dawn_rx);
+    drain(&mut dusk_rx);
 
     seven_signs::handle_period_change(&mut world);
     assert_eq!(world.seven_signs.period, Period::Results);
     assert_eq!(world.seven_signs.previous_winner, Cabal::Dawn);
     assert_eq!(world.seven_signs.seal_owner(Seal::Strife), Cabal::Dawn);
     assert_eq!(world.seven_signs.seal_owner(Seal::Avarice), Cabal::None);
-    let sent = messages(&drain(&mut dusk_rx));
+    let packets = drain(&mut dusk_rx);
+    assert_eq!(music(&packets).as_deref(), Some("SSQ_Neutral_01"));
+    let sent = messages(&packets);
     assert!(sent.contains(&sm_ids::SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_OBTAINED_THE_SEAL_OF_STRIFE));
     assert!(sent.contains(&sm_ids::SEVEN_SIGNS_THE_LORDS_OF_DAWN_HAVE_WON));
 
@@ -205,18 +218,27 @@ fn a_cycle_runs_through_its_four_periods() {
     assert_eq!(world.seven_signs.period, Period::SealValidation);
     assert_eq!(strife_skill(&world, DAWN_PLAYER), Some(VICTOR_OF_WAR));
     assert_eq!(strife_skill(&world, DUSK_PLAYER), Some(VANQUISHED_OF_WAR));
+    let packets = drain(&mut dusk_rx);
+    assert_eq!(sky(&packets), Some(258), "the sky of Dawn");
+    assert_eq!(music(&packets).as_deref(), Some("SSQ_Dawn_01"));
 
     seven_signs::handle_period_change(&mut world);
     assert_eq!(world.seven_signs.period, Period::Recruiting);
-    assert_eq!(world.seven_signs.current_cycle, 2);
     assert_eq!(strife_skill(&world, DAWN_PLAYER), None);
-    let dawn = &world.seven_signs.players[&DAWN_PLAYER];
+    assert_eq!(sky(&drain(&mut dusk_rx)), Some(256), "the ordinary sky");
+    assert!(!is_new_round(&world), "the old round stays readable");
+
+    seven_signs::handle_period_change(&mut world);
+    assert_eq!(world.seven_signs.period, Period::Competition);
+    assert!(messages(&drain(&mut dawn_rx)).contains(
+        &sm_ids::SEVEN_SIGNS_THE_QUEST_EVENT_PERIOD_HAS_BEGUN_VISIT_A_PRIEST_OF_DAWN_OR_PRIESTESS_OF_DUSK_TO_PARTICIPATE_IN_THE_EVENT
+    ));
+    assert_eq!(world.seven_signs.current_cycle, 2);
+    assert!(is_new_round(&world));
     assert_eq!(
-        (dawn.cabal, dawn.seal, dawn.contribution_score),
-        (Cabal::None, 0, 0)
+        world.seven_signs.players[&DAWN_PLAYER].dawn_stones.red, 5,
+        "stones not yet exchanged stay"
     );
-    assert_eq!(dawn.dawn_stones.red, 5, "stones not yet exchanged stay");
-    assert_eq!(world.seven_signs.dawn_stone_score, 0);
     assert_eq!(
         world.seven_signs.seal_owner(Seal::Strife),
         Cabal::Dawn,

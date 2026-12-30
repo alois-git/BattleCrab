@@ -18,8 +18,8 @@ use crate::model::clan::Clan;
 use crate::model::components::skills::SealOfStrifeSkill;
 use crate::model::seven_signs::{Cabal, Period, Seal, SevenSignsState, SignsPlayer, StoneCounts};
 use crate::model::skill::active_buff::ActiveBuff;
-use crate::network::server_packets;
 use crate::network::server_packets::sm_ids;
+use crate::network::server_packets::{self, SignsSky};
 use crate::scheduler::{ScheduledTask, ms_to_ticks};
 use crate::world::World;
 use models::entity;
@@ -41,6 +41,10 @@ const STATUS_SAVE_INTERVAL_MS: i64 = 30 * MS_PER_MINUTE;
 /// +10% max CP for its members, -10% for the other side's.
 const THE_VICTOR_OF_WAR: i32 = 5074;
 const THE_VANQUISHED_OF_WAR: i32 = 5075;
+
+const DAWN_WON_MUSIC: &str = "SSQ_Dawn_01";
+const DUSK_WON_MUSIC: &str = "SSQ_Dusk_01";
+const PERIOD_CHANGE_MUSIC: &str = "SSQ_Neutral_01";
 
 /// Restores the state from the database.
 pub(crate) fn apply_loaded(
@@ -200,6 +204,8 @@ pub(crate) fn handle_period_change(world: &mut World) {
     match ended {
         Period::Recruiting => {
             world.seven_signs.period = Period::Competition;
+            start_new_cycle(&mut world.seven_signs);
+            festival::reset(world);
             let_castle_clans_join_dawn_for_free(world);
             broadcast_message(
                 world,
@@ -251,10 +257,18 @@ pub(crate) fn handle_period_change(world: &mut World) {
                 sm_ids::SEVEN_SIGNS_THE_SEAL_VALIDATION_PERIOD_HAS_ENDED,
             );
             remove_strife_skills_from_all(world);
-            start_new_cycle(&mut world.seven_signs);
-            festival::reset(world);
         }
     }
+    let music = match (world.seven_signs.period, world.seven_signs.leading_cabal()) {
+        (Period::SealValidation, Cabal::Dawn) => Some(DAWN_WON_MUSIC),
+        (Period::SealValidation, Cabal::Dusk) => Some(DUSK_WON_MUSIC),
+        (Period::SealValidation, Cabal::None) => None,
+        _ => Some(PERIOD_CHANGE_MUSIC),
+    };
+    if let Some(music) = music {
+        world.broadcast_to_all_online(&server_packets::play_music(music));
+    }
+    world.broadcast_to_all_online(&server_packets::signs_sky(sky(world)));
     save_all_players(world);
     save_status(world);
     dungeons::send_losers_out(world);
@@ -292,6 +306,16 @@ fn let_castle_clans_join_dawn_for_free(world: &mut World) {
         if is_new {
             insert_player(world, char_id);
         }
+    }
+}
+
+/// During the seal validation the sky shows which side has won.
+pub(crate) fn sky(world: &World) -> SignsSky {
+    let state = &world.seven_signs;
+    match state.leading_cabal() {
+        Cabal::Dawn if state.is_seal_validation() => SignsSky::Dawn,
+        Cabal::Dusk if state.is_seal_validation() => SignsSky::Dusk,
+        _ => SignsSky::Regular,
     }
 }
 

@@ -1222,7 +1222,9 @@ fn nobody_else_receives_a_share() {
 fn a_new_cycle_starts_without_records_fees_or_offerings() {
     let mut oracle = seal_validation_with_a_winning_party();
     oracle.give(LEADER, BLOOD_OFFERING, 5);
-    crate::game_loop::seven_signs::handle_period_change(&mut oracle.world);
+    for _ in 0..2 {
+        crate::game_loop::seven_signs::handle_period_change(&mut oracle.world);
+    }
     assert_eq!(oracle.world.seven_signs.festival_accumulated_bonus, [0; 5]);
     assert_eq!(oracle.world.festival.signs_cycle, 2);
     assert_eq!(oracle.record(HALL).score, 0);

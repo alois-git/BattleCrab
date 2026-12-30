@@ -170,22 +170,16 @@ fn the_winners_stay_inside() {
     assert!(dungeon.inside());
 }
 
-/// During the competition, the players who signed up are sent out, not the others.
+/// The sides of the last round end with it, so nobody has signed up for the new one yet.
 #[test]
-fn the_competition_sends_out_only_the_players_who_did_not_sign_up() {
+fn the_start_of_the_competition_sends_everybody_out() {
     let mut dungeon = Dungeon::new(Period::Recruiting);
     dungeon.world.forced_now_millis = Some(MONDAY_MS);
     dungeon.sign(Cabal::Dawn);
     dungeon.put_inside();
     crate::game_loop::seven_signs::handle_period_change(&mut dungeon.world);
     assert_eq!(dungeon.world.seven_signs.period, Period::Competition);
-    assert!(dungeon.inside(), "signed up");
-
-    let mut dungeon = Dungeon::new(Period::Recruiting);
-    dungeon.world.forced_now_millis = Some(MONDAY_MS);
-    dungeon.put_inside();
-    crate::game_loop::seven_signs::handle_period_change(&mut dungeon.world);
-    assert!(!dungeon.inside(), "not signed up");
+    assert!(!dungeon.inside());
 }
 
 #[test]

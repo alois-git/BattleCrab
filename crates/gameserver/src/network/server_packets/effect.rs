@@ -27,6 +27,22 @@ pub fn sun_set() -> Vec<u8> {
     vec![opcodes::SUNSET]
 }
 
+/// The colour of the sky during the Seven Signs (0xF8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(i16)]
+pub enum SignsSky {
+    Regular = 256,
+    Dusk = 257,
+    Dawn = 258,
+}
+
+pub fn signs_sky(sky: SignsSky) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::SIGNS_SKY);
+    w.write_i16(sky as i16);
+    w.into_bytes()
+}
+
 /// Makes the sky red for `duration` seconds (0xFE 0x40).
 pub fn ex_red_sky(duration: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
