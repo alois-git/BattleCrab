@@ -187,10 +187,14 @@ fn ground_z_after_step(
     let (dx, dy) = (to_x - from_x, to_y - from_y);
     let cell_count = (dx.abs().max(dy.abs()) / CELL_SIZE + 1) as i64;
     let mut z = from_z;
+    let (mut last_x, mut last_y) = (from_x, from_y);
     for cell in 1..=cell_count {
         let x = from_x + (dx as i64 * cell / cell_count) as i32;
         let y = from_y + (dy as i64 * cell / cell_count) as i32;
-        z = geo.get_height(x, y, z);
+        if geo.is_ground_of_walker((last_x, last_y, z), (x, y)) {
+            z = geo.get_height(x, y, z);
+        }
+        (last_x, last_y) = (x, y);
     }
     Some(z)
 }
@@ -313,4 +317,68 @@ fn advance_route(
         pos.heading = calculate_heading(dx, dy);
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ground_z_after_step;
+    use crate::geo::region::{Region, encode_cell};
+    use crate::geo::{GeoEngine, NSWE_ALL, NSWE_EAST};
+
+    const CELL_WITHOUT_UPPER_FLOOR: (i32, i32) = (4, 4);
+    const LOWER_FLOOR_Z: i32 = -64;
+
+    /// Two floors, at 0 and -64. One cell has only the lower one. `upper_exits` are the open
+    /// sides of the upper floor.
+    fn two_floors(upper_exits: u8) -> GeoEngine {
+        let mut multilayer_block = vec![2u8];
+        for cell in 0..64 {
+            let mut layers = vec![encode_cell(0, upper_exits)];
+            if (cell / 8, cell % 8) == CELL_WITHOUT_UPPER_FLOOR {
+                layers.clear();
+            }
+            layers.push(encode_cell(LOWER_FLOOR_Z as i16, NSWE_ALL));
+            multilayer_block.push(layers.len() as u8);
+            for layer in layers {
+                multilayer_block.extend(layer.to_le_bytes());
+            }
+        }
+        let mut data = multilayer_block;
+        for _ in 1..256 * 256 {
+            data.extend([0u8, 0, 0]);
+        }
+        let mut geo = GeoEngine::empty();
+        geo.set_region(11, 10, Region::from_owned(data).expect("a valid region"));
+        geo
+    }
+
+    fn height_after_walking_east_over_the_cell(geo: &GeoEngine) -> i32 {
+        let middle_of = |cell_x: i32| {
+            (
+                geo.get_world_x(11 * 2048 + cell_x),
+                geo.get_world_y(10 * 2048 + CELL_WITHOUT_UPPER_FLOOR.1),
+            )
+        };
+        let (from_x, from_y) = middle_of(3);
+        ground_z_after_step(geo, (from_x, from_y, 0), middle_of(6)).expect("geodata")
+    }
+
+    #[test]
+    fn a_walk_that_cuts_a_wall_corner_stays_on_its_floor() {
+        let geo = two_floors(NSWE_ALL & !NSWE_EAST);
+        assert_eq!(height_after_walking_east_over_the_cell(&geo), 0);
+    }
+
+    #[test]
+    fn a_creature_in_the_air_comes_down_with_its_first_step() {
+        let geo = two_floors(NSWE_ALL);
+        let (x, y) = (geo.get_world_x(11 * 2048), geo.get_world_y(10 * 2048));
+        assert_eq!(ground_z_after_step(&geo, (x, y, 200), (x + 5, y)), Some(0));
+    }
+
+    #[test]
+    fn a_walk_over_an_open_edge_goes_down() {
+        let geo = two_floors(NSWE_ALL);
+        assert_eq!(height_after_walking_east_over_the_cell(&geo), LOWER_FLOOR_Z);
+    }
 }

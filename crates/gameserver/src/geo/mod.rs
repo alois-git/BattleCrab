@@ -481,6 +481,35 @@ impl GeoEngine {
             .map_or(z, |region| region.base_z(geo_x, geo_y, z))
     }
 
+    /// Whether the ground at `to`, in the same or a neighbouring cell, is what a walker from
+    /// `(x, y, z)` stands on next.
+    ///
+    /// It is not when a straight line cuts the corner of a cell behind a wall and that cell
+    /// has only the ground of another floor. The walker then stays on its own floor, which
+    /// goes on right beside that cell.
+    pub fn is_ground_of_walker(&self, (x, y, z): (i32, i32, i32), to: (i32, i32)) -> bool {
+        const MAX_STEP_ON_ONE_FLOOR: i32 = 32;
+        let is_on_floor = |(geo_x, geo_y): (i32, i32)| {
+            self.has_geo_pos(geo_x, geo_y)
+                && (self.get_nearest_z(geo_x, geo_y, z) - z).abs() <= MAX_STEP_ON_ONE_FLOOR
+        };
+        let from_cell = (self.get_geo_x(x), self.get_geo_y(y));
+        let to_cell = (self.get_geo_x(to.0), self.get_geo_y(to.1));
+        if is_on_floor(to_cell) {
+            return true;
+        }
+        let walks_over_open_edge = from_cell != to_cell
+            && is_on_floor(from_cell)
+            && self.check_nearest_nswe_anti_corner_cut(
+                from_cell.0,
+                from_cell.1,
+                z,
+                compute_nswe(from_cell.0, from_cell.1, to_cell.0, to_cell.1),
+            );
+        walks_over_open_edge
+            || !(-1..=1).any(|dx| (-1..=1).any(|dy| is_on_floor((to_cell.0 + dx, to_cell.1 + dy))))
+    }
+
     /// Walks in a straight line towards the destination and returns the last place that can
     /// be reached. A closed door on the line keeps the walker at the start.
     pub fn get_valid_location(
