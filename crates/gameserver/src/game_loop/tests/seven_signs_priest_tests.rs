@@ -99,6 +99,22 @@ fn same_page(served: &str, expected: &str) -> bool {
 }
 
 #[test]
+fn a_dead_player_can_neither_open_nor_use_an_npc_window() {
+    let mut town = Town::new(WARRIOR);
+    let _open_page = town.talk(DAWN_PRIEST);
+    town.world
+        .objects
+        .get_component_mut::<Vitals>(&PLAYER)
+        .unwrap()
+        .dead = true;
+
+    assert_eq!(town.link_page(DAWN_PRIEST, "SevenSignsDesc 1"), None);
+    handle_action(&mut town.world, CID, &action_body(DAWN_PRIEST, 0));
+    assert_eq!(served_html(&mut town.rx), None);
+    assert!(!town.world.objects.has_component::<Intent>(&PLAYER));
+}
+
+#[test]
 fn the_landing_page_follows_the_period_and_the_players_side() {
     let mut town = Town::new(WARRIOR);
     let cases: &[(Period, Option<Cabal>, Cabal, &str)] = &[

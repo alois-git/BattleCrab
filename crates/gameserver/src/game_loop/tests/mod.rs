@@ -581,6 +581,15 @@ fn npc_count(world: &mut World, npc_id: i32) -> usize {
     npcs_of(world, npc_id).len()
 }
 
+fn bring_back_to_life(world: &mut World, object_id: i32) {
+    let vitals = world
+        .objects
+        .get_component_mut::<Vitals>(&object_id)
+        .unwrap();
+    vitals.dead = false;
+    vitals.cur_hp = f64::from(vitals.max_hp);
+}
+
 fn served_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Option<String> {
     drain(rx).iter().find_map(|p| decode_npc_html(p))
 }

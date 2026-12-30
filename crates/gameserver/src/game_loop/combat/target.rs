@@ -83,9 +83,12 @@ pub(crate) fn npc_can_be_attacked(world: &World, target_oid: i32) -> bool {
     }
 }
 
-/// Whether the player is close enough to the NPC to talk to it, and not sitting. The
+/// Whether the player is close enough to the NPC to talk to it, alive and not sitting. The
 /// buttons in the NPC's window are checked with it too.
 pub(crate) fn can_interact(world: &World, player_object_id: i32, npc_object_id: i32) -> bool {
+    if helpers::is_dead(world, player_object_id) {
+        return false;
+    }
     // A sitting player cannot talk to anybody and does not walk there either.
     if crate::game_loop::character::sit_stand::is_resting(world, player_object_id) {
         return false;
@@ -139,6 +142,16 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
 
     // A feared player cannot click anything.
     if crate::game_loop::abnormal::is_control_blocked(world, object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
+
+    // A dead player can still select somebody, but not talk, shop or pick anything up.
+    let only_selects = !is_targeting(world, object_id, pkt.object_id)
+        && !world
+            .objects
+            .has_component::<components::commerce::GroundItem>(&pkt.object_id);
+    if helpers::is_dead(world, object_id) && !only_selects {
         helpers::send_action_failed(world, client_id);
         return;
     }

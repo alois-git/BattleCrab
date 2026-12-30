@@ -470,6 +470,8 @@ fn baium_obeys_a_gm_only_at_the_right_moment() {
     assert_eq!(npc_count(&mut world, BAIUM), 0);
     assert_eq!(npc_count(&mut world, STATUE), 1);
 
+    assert!(pvit(&world, PLAYER).dead, "Baium killed who woke him");
+    bring_back_to_life(&mut world, PLAYER);
     let baium = wake_baium(&mut world);
     kill(&mut world, baium, PLAYER);
     assert_eq!(baium::obey_admin(&mut world, Respawn), None);

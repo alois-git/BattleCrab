@@ -587,6 +587,8 @@ fn q00171_acts_of_evil() {
     assert!(hated.0.contains_key(&PLAYER), "the support troop attacks");
     advance_ticks(&mut w, 2_010);
     assert!(npcs_of(&mut w, 27190).is_empty(), "it leaves after 200 s");
+    assert!(pvit(&w, PLAYER).dead, "the troop killed the player");
+    bring_back_to_life(&mut w, PLAYER);
     give(&mut w, 4239, 15);
     talk_page!(w, rx, n[2], Q, "30420-01.htm");
     talk_page!(w, rx, n[1], Q, "30207-03.htm");
