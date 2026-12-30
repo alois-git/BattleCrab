@@ -5,16 +5,25 @@
 //! NPC that showed the page. A few commands come from the client itself without a page, so
 //! they skip this check.
 
+use crate::game_loop::activities::{lottery, monster_race};
 use crate::game_loop::combat::target::can_interact;
+use crate::game_loop::commerce::{multisell, shop, warehouse};
 use crate::game_loop::helpers::{
-    send_action_failed, send_item_html, send_npc_html, validate_html_action,
+    send_action_failed, send_item_html, send_npc_html, send_to_client, validate_html_action,
 };
 use crate::game_loop::items::augment;
-use crate::game_loop::npc::{teleporter, view};
-use crate::game_loop::space::position;
+use crate::game_loop::npc::{doorman, support_magic, teleporter, view};
+use crate::game_loop::servitor::exchange;
+use crate::game_loop::seven_signs::priests;
+use crate::game_loop::skills::{enchant, trainer};
+use crate::game_loop::space::{observation, position};
+use crate::game_loop::{olympiad, quests};
+use crate::model::components::commerce::ActiveWarehouse;
 use crate::model::components::player::LastFolkNpc;
 use crate::network::client_packets as cp;
+use crate::network::server_packets;
 use crate::world::World;
+use std::borrow::Cow;
 use tracing::warn;
 
 /// Commands that the client sends without a page: the community board, the hero windows,
@@ -313,75 +322,15 @@ fn npc_bypass(
     npc_object_id: i32,
     command: &str,
 ) {
-    if crate::game_loop::seven_signs::dungeons::npc_bypass(
-        world,
-        client_id,
-        object_id,
-        npc_object_id,
-        command,
-    ) {
+    if special_npc_bypass(world, client_id, object_id, npc_object_id, command) {
         return;
     }
-    if crate::game_loop::activities::fishing::fisherman::npc_bypass(
-        world,
-        client_id,
-        object_id,
-        npc_object_id,
-        command,
-    ) {
-        return;
-    }
-    if crate::game_loop::npc::clan_hall::npc_bypass(
-        world,
-        client_id,
-        object_id,
-        npc_object_id,
-        command,
-    ) {
-        return;
-    }
-    if crate::game_loop::seven_signs::rift::npc_bypass(
-        world,
-        client_id,
-        object_id,
-        npc_object_id,
-        command,
-    ) {
-        return;
-    }
-    let raw_verb = command.split(' ').next().unwrap_or("");
-    if crate::game_loop::seven_signs::festival::guide::is_festival_link(raw_verb)
-        && crate::game_loop::seven_signs::festival::guide::npc_bypass(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        )
-    {
-        return;
-    }
-    // Most commands can be written with any mix of upper and lower case, and the pages do
-    // that. Change them to the spelling used below. A few commands of special NPCs are not
-    // in the list, because for them the case matters.
-    let verb = canonical_handler_verb(raw_verb).unwrap_or(raw_verb);
-    // Write the command as the code below expects it, because the handlers cut off its
-    // first word.
-    let recased;
-    let command = if verb == raw_verb {
-        command
-    } else {
-        recased = format!("{verb}{}", &command[raw_verb.len()..]);
-        recased.as_str()
-    };
+    let command = &*with_canonical_verb(command);
+    let verb = first_word(command);
     match verb {
-        "Quest" | "Script" => crate::game_loop::quests::quest_link(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
+        "Quest" | "Script" => {
+            quests::quest_link(world, client_id, object_id, npc_object_id, command);
+        }
         // `Link <page>`: opens a page of general information.
         "Link" => {
             let html_path = command.strip_prefix("Link").unwrap_or("").trim();
@@ -392,123 +341,44 @@ fn npc_bypass(
         // The seats of the Broadcasting Tower.
         "observe" | "observesiege" | "observeoracle" => {
             let args = command.strip_prefix(verb).unwrap_or("").trim();
-            crate::game_loop::space::observation::handle_bypass(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-                verb,
-                args,
-            );
+            observation::handle_bypass(world, client_id, object_id, npc_object_id, verb, args);
         }
-        "Loto" => crate::game_loop::activities::lottery::loto_bypass(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
+        "Loto" => lottery::loto_bypass(world, client_id, object_id, npc_object_id, command),
         // The Race Manager of the Monster Race Track.
         "BuyTicket" | "ShowOdds" | "ShowInfo" | "ShowTickets" | "ShowTicket" | "CalculateWin"
-        | "ViewHistory" => crate::game_loop::activities::monster_race::race_bypass(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
-        // `Chat <n>`: opens page `n` of the NPC. The priests of the Seven Signs always go
-        // back to their first page.
-        "Chat" if crate::game_loop::seven_signs::priests::handles_chat(world, npc_object_id) => {
-            crate::game_loop::seven_signs::priests::show_chat_window(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-            );
+        | "ViewHistory" => {
+            monster_race::race_bypass(world, client_id, object_id, npc_object_id, command);
         }
-        "SevenSignsDesc" | "SevenSigns"
-            if crate::game_loop::seven_signs::priests::handles(world, npc_object_id) =>
-        {
-            crate::game_loop::seven_signs::priests::npc_bypass(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-                command,
-            )
+        // The priests of the Seven Signs always go back to their first page.
+        "Chat" if priests::handles_chat(world, npc_object_id) => {
+            priests::show_chat_window(world, client_id, object_id, npc_object_id);
         }
-        "Chat" => {
-            let value = command
-                .strip_prefix("Chat")
-                .and_then(|s| s.trim().parse::<i32>().ok())
-                .unwrap_or(0);
-            let npc_id = world
-                .objects
-                .get_component::<crate::model::npc::Npc>(&npc_object_id)
-                .map_or(0, |n| n.npc_id);
-            if value == 0
-                && crate::game_loop::quests::notify_first_talk(
-                    world,
-                    client_id,
-                    object_id,
-                    npc_object_id,
-                    npc_id,
-                )
-            {
-                return;
-            }
-            crate::game_loop::combat::target::show_chat_window(
-                world,
-                client_id,
-                npc_object_id,
-                value,
-            );
+        "SevenSignsDesc" | "SevenSigns" if priests::handles(world, npc_object_id) => {
+            priests::npc_bypass(world, client_id, object_id, npc_object_id, command);
         }
+        "Chat" => open_npc_page(world, client_id, object_id, npc_object_id, command),
         // The Olympiad manager.
         "OlympiadDesc" | "OlympiadNoble" | "Olympiad"
-            if crate::game_loop::olympiad::manager::is_olympiad_manager(world, npc_object_id) =>
+            if olympiad::manager::is_olympiad_manager(world, npc_object_id) =>
         {
-            crate::game_loop::olympiad::manager::npc_bypass(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-                command,
-            );
+            olympiad::manager::npc_bypass(world, client_id, object_id, npc_object_id, command);
         }
         // If `AllowWarehouse` is off, the buttons are still there but do nothing.
         "WithdrawP" | "DepositP" | "WithdrawC" | "DepositC"
             if !world.cfg.general.allow_warehouse => {}
         "WithdrawP" => {
-            crate::game_loop::commerce::warehouse::set_active(
-                world,
-                object_id,
-                crate::model::components::commerce::ActiveWarehouse::Private,
-            );
-            crate::game_loop::commerce::warehouse::open_withdraw_window(world, client_id);
+            warehouse::set_active(world, object_id, ActiveWarehouse::Private);
+            warehouse::open_withdraw_window(world, client_id);
         }
         "DepositP" => {
-            crate::game_loop::commerce::warehouse::set_active(
-                world,
-                object_id,
-                crate::model::components::commerce::ActiveWarehouse::Private,
-            );
-            crate::game_loop::commerce::warehouse::open_deposit_window(world, client_id);
+            warehouse::set_active(world, object_id, ActiveWarehouse::Private);
+            warehouse::open_deposit_window(world, client_id);
         }
-        "WithdrawC" => {
-            crate::game_loop::commerce::warehouse::open_clan(world, client_id, object_id, true)
-        }
-        "DepositC" => {
-            crate::game_loop::commerce::warehouse::open_clan(world, client_id, object_id, false)
-        }
+        "WithdrawC" => warehouse::open_clan(world, client_id, object_id, true),
+        "DepositC" => warehouse::open_clan(world, client_id, object_id, false),
         // Freight: items sent between the characters of an account.
-        "package_withdraw" => {
-            crate::game_loop::commerce::warehouse::open_freight_withdraw(world, client_id)
-        }
-        "package_deposit" => {
-            crate::game_loop::commerce::warehouse::open_freight_send(world, client_id)
-        }
+        "package_withdraw" => warehouse::open_freight_withdraw(world, client_id),
+        "package_deposit" => warehouse::open_freight_send(world, client_id),
         // `Augment 1` opens the window to augment a weapon, `Augment 2` the one to remove
         // the augmentation.
         "Augment" => {
@@ -522,110 +392,57 @@ fn npc_bypass(
         {
             teleporter::handle_bypass(world, client_id, object_id, npc_object_id, command);
         }
-        "open_doors" | "close_doors" | "tele"
-            if crate::game_loop::npc::doorman::is_doorman(world, npc_object_id) =>
-        {
-            crate::game_loop::npc::doorman::handle_bypass(
-                world,
-                client_id,
-                object_id,
-                npc_object_id,
-                command,
-            );
+        "open_doors" | "close_doors" | "tele" if doorman::is_doorman(world, npc_object_id) => {
+            doorman::handle_bypass(world, client_id, object_id, npc_object_id, command);
         }
-        "Buy" if crate::game_loop::commerce::shop::is_merchant(world, npc_object_id) => {
-            if let Some(list_id) = command
+        "Buy" if shop::is_merchant(world, npc_object_id) => {
+            let list_id = command
                 .strip_prefix("Buy")
-                .and_then(|s| s.trim().parse::<i32>().ok())
-            {
-                crate::game_loop::commerce::shop::show_buy_window(
-                    world,
-                    client_id,
-                    object_id,
-                    npc_object_id,
-                    list_id,
-                );
+                .and_then(|s| s.trim().parse().ok());
+            if let Some(list_id) = list_id {
+                shop::show_buy_window(world, client_id, object_id, npc_object_id, list_id);
             }
         }
-        "Sell" if crate::game_loop::commerce::shop::is_merchant(world, npc_object_id) => {
-            crate::game_loop::commerce::shop::show_sell_window(world, client_id, object_id);
+        "Sell" if shop::is_merchant(world, npc_object_id) => {
+            shop::show_sell_window(world, client_id, object_id);
         }
         // `Wear <list>`: tries on items of a shop, if `AllowWear` is on.
         "Wear" => {
-            if let Some(list_id) = command
+            let list_id = command
                 .split(' ')
                 .nth(1)
-                .and_then(|s| s.trim().parse::<i32>().ok())
-            {
-                crate::game_loop::commerce::shop::show_wear_window(
-                    world, client_id, object_id, list_id,
-                );
+                .and_then(|s| s.trim().parse().ok());
+            if let Some(list_id) = list_id {
+                shop::show_wear_window(world, client_id, object_id, list_id);
             }
         }
         // The Blessing of Protection for new players.
-        "GiveBlessing" => crate::game_loop::npc::support_magic::give_blessing(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-        ),
-        "SupportMagic" => crate::game_loop::npc::support_magic::support_magic(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-        ),
-        // `multisell <id>` opens an exchange window. `exc_multisell <id>` only lists what
-        // the player has the items for.
-        "multisell" | "exc_multisell" => {
-            if let Some(list_id) = command
-                .split_once(' ')
-                .and_then(|(_, rest)| rest.trim().parse::<i32>().ok())
-            {
-                crate::game_loop::commerce::multisell::separate_and_send(
-                    world,
-                    client_id,
-                    object_id,
-                    Some(npc_object_id),
-                    list_id,
-                    verb == "exc_multisell",
-                );
-            } else {
-                warn!("Bypass: bad multisell command [{command}].");
-            }
+        "GiveBlessing" => {
+            support_magic::give_blessing(world, client_id, object_id, npc_object_id);
         }
-        "exchange" => crate::game_loop::servitor::exchange::handle_exchange(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
+        "SupportMagic" => {
+            support_magic::support_magic(world, client_id, object_id, npc_object_id);
+        }
+        "multisell" | "exc_multisell" => {
+            open_multisell(world, client_id, object_id, npc_object_id, command);
+        }
+        "exchange" => {
+            exchange::handle_exchange(world, client_id, object_id, npc_object_id, command);
+        }
         // The button of a trainer to learn skills.
-        "SkillList" => crate::game_loop::skills::trainer::skill_list_bypass(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-            command,
-        ),
+        "SkillList" => {
+            trainer::skill_list_bypass(world, client_id, object_id, npc_object_id, command);
+        }
         // The button of a trainer or warehouse keeper to enchant a skill.
-        "EnchantSkillList" => crate::game_loop::skills::enchant::show_enchant_skill_list_bypass(
-            world,
-            client_id,
-            object_id,
-            npc_object_id,
-        ),
+        "EnchantSkillList" => {
+            enchant::show_enchant_skill_list_bypass(world, client_id, object_id, npc_object_id);
+        }
         // The client knows the quests itself. The packet only opens the window.
         "questlist" => {
             if crate::game_loop::npc::npc_template(world, npc_object_id)
                 .is_some_and(|t| t.type_name == "Adventurer")
             {
-                crate::game_loop::helpers::send_to_client(
-                    world,
-                    client_id,
-                    crate::network::server_packets::ex_show_quest_info(),
-                );
+                send_to_client(world, client_id, server_packets::ex_show_quest_info());
             }
         }
         "BuyShadowItem" => show_shadow_weapon_page(world, client_id, object_id, npc_object_id),
@@ -633,6 +450,91 @@ fn npc_bypass(
         // verb is a client statement, deduped and bounded per connection.
         _ => super::dispatch::report_probe(world, client_id, super::probes::Probe::Bypass(command)),
     }
+}
+
+/// The commands of NPCs that have their own code. Returns false if none of them knows the
+/// command.
+fn special_npc_bypass(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    npc_object_id: i32,
+    command: &str,
+) -> bool {
+    use crate::game_loop::activities::fishing::fisherman;
+    use crate::game_loop::npc::clan_hall;
+    use crate::game_loop::seven_signs::{dungeons, festival::guide, rift};
+
+    dungeons::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        || fisherman::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        || clan_hall::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        || rift::npc_bypass(world, client_id, object_id, npc_object_id, command)
+        || guide::is_festival_link(first_word(command))
+            && guide::npc_bypass(world, client_id, object_id, npc_object_id, command)
+}
+
+fn first_word(command: &str) -> &str {
+    command.split(' ').next().unwrap_or("")
+}
+
+/// The command with its first word in the spelling used by [`npc_bypass`].
+///
+/// Most commands can be written with any mix of upper and lower case, and the pages do
+/// that. A few commands of special NPCs are not in the list, because for them the case
+/// matters.
+fn with_canonical_verb(command: &str) -> Cow<'_, str> {
+    let raw_verb = first_word(command);
+    match canonical_handler_verb(raw_verb) {
+        Some(verb) if verb != raw_verb => {
+            Cow::Owned(format!("{verb}{}", &command[raw_verb.len()..]))
+        }
+        _ => Cow::Borrowed(command),
+    }
+}
+
+/// `Chat <n>`: opens page `n` of the NPC. A quest can answer in place of the first page.
+fn open_npc_page(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    npc_object_id: i32,
+    command: &str,
+) {
+    let page = command
+        .strip_prefix("Chat")
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .unwrap_or(0);
+    let npc_id = crate::game_loop::npc::npc_id_of(world, npc_object_id).unwrap_or(0);
+    if page == 0 && quests::notify_first_talk(world, client_id, object_id, npc_object_id, npc_id) {
+        return;
+    }
+    crate::game_loop::combat::target::show_chat_window(world, client_id, npc_object_id, page);
+}
+
+/// `multisell <id>` opens an exchange window. `exc_multisell <id>` only lists what the
+/// player has the items for.
+fn open_multisell(
+    world: &mut World,
+    client_id: u32,
+    object_id: i32,
+    npc_object_id: i32,
+    command: &str,
+) {
+    let list = command
+        .split_once(' ')
+        .and_then(|(verb, id)| Some((verb, id.trim().parse::<i32>().ok()?)));
+    let Some((verb, list_id)) = list else {
+        warn!("Bypass: bad multisell command [{command}].");
+        return;
+    };
+    multisell::separate_and_send(
+        world,
+        client_id,
+        object_id,
+        Some(npc_object_id),
+        list_id,
+        verb == "exc_multisell",
+    );
 }
 
 /// A page about shadow weapons for the player's level, with a link to buy them.
