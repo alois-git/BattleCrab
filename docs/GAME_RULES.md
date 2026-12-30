@@ -1557,6 +1557,8 @@ price named (CT_0 looks at the first line of the item only).
 - **Castle owners in the Seven Signs** (aCis) — the members of a clan with a castle, and of the
   clans allied with it, join Dawn for free and cannot join Dusk. What counts is the clan they
   were in when the competition began.
+- **Mammon's merchant and blacksmith** (aCis and C4) — they trade only with the side that owns
+  the Seal of Avarice or the Seal of Gnosis.
 - **Teleports of the Dawn and Dusk priests** (aCis, prices as in C4) — a priest sends only the
   members of its own side to the hunting grounds. In the seal validation every priest serves
   only the winning side, for less Ancient Adena.

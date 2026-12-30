@@ -41,9 +41,6 @@ pub struct FeatureConfig {
     /// `AltSevenSignsLazyUpdate`: when false, every sign-up and stone saves
     /// the Seven Signs status at once.
     pub seven_signs_lazy_update: bool,
-    /// `StrictSevenSigns`: only the winners who hold the seal may talk to the
-    /// Merchant (Avarice) and Blacksmith (Gnosis) of Mammon.
-    pub seven_signs_strict: bool,
     /// `AltOpenCatacumbs` / `AltOpenNecropolis`: anyone may enter, whatever
     /// the period and the seals.
     pub seven_signs_open_catacombs: bool,
@@ -124,7 +121,6 @@ impl Default for FeatureConfig {
             seven_signs_join_dawn_fee: 50_000,
             seven_signs_manors_agreement_id: 6388,
             seven_signs_lazy_update: true,
-            seven_signs_strict: true,
             seven_signs_open_catacombs: false,
             seven_signs_open_necropolises: false,
             seven_signs_dawn_gates_p_def_multiplier: 1.1,
@@ -244,7 +240,6 @@ impl FeatureConfig {
             ),
             seven_signs_lazy_update: p
                 .get_bool("AltSevenSignsLazyUpdate", d.seven_signs_lazy_update),
-            seven_signs_strict: p.get_bool("StrictSevenSigns", false),
             seven_signs_open_catacombs: p
                 .get_bool("AltOpenCatacumbs", d.seven_signs_open_catacombs),
             seven_signs_open_necropolises: p

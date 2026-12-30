@@ -527,6 +527,12 @@ fn open_multisell(
         warn!("Bypass: bad multisell command [{command}].");
         return;
     };
+    let npc_id = crate::game_loop::npc::npc_id_of(world, npc_object_id).unwrap_or(0);
+    if crate::game_loop::seven_signs::npc_pages::blacksmith_refuses_exchange(
+        world, object_id, npc_id,
+    ) {
+        return;
+    }
     multisell::separate_and_send(
         world,
         client_id,

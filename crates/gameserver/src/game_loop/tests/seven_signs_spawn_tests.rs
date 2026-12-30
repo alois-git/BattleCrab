@@ -9,7 +9,6 @@ use crate::game_loop::seven_signs::spawns::{
 };
 use crate::game_loop::{auto_spawn, seven_signs};
 use crate::model::seven_signs::{Cabal, Period, Seal};
-use crate::network::server_packets::sm_ids;
 use models::entity::{random_spawn, random_spawn_loc};
 
 const TANTAN: i32 = 32012;
@@ -314,7 +313,7 @@ fn the_mammon_spawn_is_announced_only_when_configured() {
 }
 
 #[test]
-fn strict_seven_signs_keeps_the_mammon_merchant_for_the_seal_holders() {
+fn the_mammon_merchant_serves_only_the_side_with_the_seal() {
     let (mut world, _db) = world_with(Period::SealValidation);
     world.data.npc_data.insert_for_test({
         let mut t = crate::data::npc_data::default_template(MAMMON_MERCHANT);
@@ -333,16 +332,11 @@ fn strict_seven_signs_keeps_the_mammon_merchant_for_the_seal_holders() {
         0,
         0,
     );
-    world.cfg.feature.seven_signs_strict = true;
     drain(&mut rx);
     handle_action(&mut world, 1, &action_body(700, 0));
     handle_action(&mut world, 1, &action_body(700, 0));
-    let out = drain(&mut rx);
-    assert!(
-        out.iter()
-            .any(|p| sysmsg_id(p) == Some(sm_ids::ONLY_A_LORD_OF_DAWN_MAY_USE_THIS))
-    );
-    assert!(out.iter().all(|p| decode_npc_html(p).is_none()));
+    let refusal = served_html(&mut rx).expect("a page");
+    assert!(refusal.contains("only deal with those who control the Seal of Avarice"));
 
     world.seven_signs.sign_up(100, Cabal::Dawn, Seal::Avarice);
     handle_action(&mut world, 1, &action_body(700, 0));
@@ -357,6 +351,23 @@ fn strict_seven_signs_keeps_the_mammon_merchant_for_the_seal_holders() {
         squash(&html),
         squash(&expected.replace("%objectId%", "700"))
     );
+}
+
+#[test]
+fn the_blacksmith_of_mammon_exchanges_only_in_the_seal_validation_and_for_a_side() {
+    let (mut world, _db) = world_with(Period::SealValidation);
+    let refuses = |world: &World| {
+        crate::game_loop::seven_signs::npc_pages::blacksmith_refuses_exchange(
+            world,
+            100,
+            MAMMON_BLACKSMITH,
+        )
+    };
+    assert!(refuses(&world), "not signed up");
+    world.seven_signs.sign_up(100, Cabal::Dawn, Seal::Gnosis);
+    assert!(!refuses(&world));
+    world.seven_signs.period = Period::Competition;
+    assert!(refuses(&world));
 }
 
 #[test]

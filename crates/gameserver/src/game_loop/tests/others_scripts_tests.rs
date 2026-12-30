@@ -16,6 +16,13 @@ const DIST: &str = crate::data::DIST_GAME;
 /// open it.
 const BLACKSMITH_LIST: i32 = 311262509;
 
+/// The Blacksmith of Mammon trades only in the seal validation, with the members of a side.
+fn let_the_blacksmith_trade_with(world: &mut World, player: i32) {
+    use crate::model::seven_signs::{Cabal, Period, Seal};
+    world.seven_signs.period = Period::SealValidation;
+    world.seven_signs.sign_up(player, Cabal::Dawn, Seal::Gnosis);
+}
+
 /// `bypass -h npc_<oid>_multisell 311262509` on the Blacksmith of Mammon opens
 /// the window: the list is npc-restricted, so this only works because the
 /// bypass passes the NPC through to `separateAndSend`.
@@ -34,6 +41,7 @@ fn multisell_bypass_opens_an_npc_restricted_list() {
         0,
     );
     let mut rx = ingame_player(&mut world, 1, 8801, 60, 0, 0);
+    let_the_blacksmith_trade_with(&mut world, 8801);
     drain(&mut rx);
 
     bypass_from_open_page(
@@ -1248,6 +1256,7 @@ fn mammon_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     );
     world.id_pool = 0x7000_0000..0x7000_1000;
     let rx = ingame_player(&mut world, 1, 8801, 60, 0, 0);
+    let_the_blacksmith_trade_with(&mut world, 8801);
     // The player talked to the blacksmith: `MultiSellChoose` checks him again.
     world
         .objects
