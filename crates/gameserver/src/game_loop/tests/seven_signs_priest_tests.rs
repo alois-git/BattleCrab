@@ -557,11 +557,37 @@ fn mammon_pays_one_adena_per_ancient_adena() {
 }
 
 #[test]
+fn a_priest_teleports_its_own_side_and_the_winners_for_less() {
+    const REFUSED: &str = "Door of Dimension";
+    const FULL_PRICE: &str = "5500 Ancient Adena";
+    const LOW_PRICE: &str = "3300 Ancient Adena";
+    let mut town = Town::new(WARRIOR);
+    let expect = |town: &mut Town, npc: i32, text: &str| {
+        town.talk(npc);
+        drain(&mut town.rx);
+        bypass_from_open_page(&mut town.world, CID, "Script HuntingGroundsTeleport");
+        let served = served_html(&mut town.rx).expect("a page");
+        assert!(served.contains(text), "{npc}: {served}");
+    };
+    expect(&mut town, DAWN_PRIEST, REFUSED);
+    town.sign(Cabal::Dawn, Seal::Avarice);
+    expect(&mut town, DAWN_PRIEST, FULL_PRICE);
+    expect(&mut town, DUSK_PRIEST, REFUSED);
+
+    town.world.seven_signs.period = Period::SealValidation;
+    town.world.seven_signs.dawn_stone_score = 1;
+    expect(&mut town, DAWN_PRIEST, LOW_PRICE);
+    town.world.seven_signs.dawn_stone_score = 0;
+    town.world.seven_signs.dusk_stone_score = 1;
+    expect(&mut town, DAWN_PRIEST, REFUSED);
+}
+
+#[test]
 fn the_hunting_ground_teleport_costs_ancient_adena() {
     let mut town = Town::new(WARRIOR);
     town.give(ANCIENT_ADENA, 500);
     let out = town.link(DAWN_PRIEST, "SevenSigns 11 0 0 0 600");
-    assert!(messages(&out).contains(&sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA));
+    assert!(messages(&out).contains(&sm_ids::INCORRECT_ITEM_COUNT_2));
     assert_eq!(town.count(ANCIENT_ADENA), 500);
     town.link(DAWN_PRIEST, "SevenSigns 11 1000 2000 -300 300");
     assert_eq!(town.count(ANCIENT_ADENA), 200);

@@ -1552,6 +1552,9 @@ price named (CT_0 looks at the first line of the item only).
 - **Seal stones** (aCis and C4) — a blue or green stone adds 1 point to the score of a side,
   a red one 10. Their price in Ancient Adena is 3, 5 and 10. A player can hand in as many as
   they like, but only during the competition and to a priest of their own side.
+- **Teleports of the Dawn and Dusk priests** (aCis, prices as in C4) — a priest sends only the
+  members of its own side to the hunting grounds. In the seal validation every priest serves
+  only the winning side, for less Ancient Adena.
 - **Clan skills** (aCis) — they work only while the clan has more than 0 reputation. The clan
   window shows the clan's place by reputation, for the first 99 clans. aCis computes the
   places once a day, this server at once.

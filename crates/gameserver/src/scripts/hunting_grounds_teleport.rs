@@ -1,8 +1,8 @@
-//! The town priests' list of hunting grounds. During the seal validation it is cheaper for
-//! registered players who voted for the Seal of Gnosis and whose side holds it.
+//! The town priests' list of hunting grounds, for the members of their side. During the seal
+//! validation only the winners get a list, and it is cheaper.
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::model::seven_signs::{Cabal, Seal};
+use crate::model::seven_signs::Cabal;
 
 const PRIESTS: [i32; 22] = [
     31078, 31079, 31080, 31081, 31082, 31083, 31084, 31085, 31086, 31087, 31088, 31089, 31090,
@@ -38,21 +38,23 @@ impl QuestScript for HuntingGroundsTeleport {
     fn on_talk(&self, ctx: &mut QuestCtx) -> Option<String> {
         let state = &ctx.world.seven_signs;
         let player_cabal = state.player_cabal(ctx.player);
-        if player_cabal == Cabal::None {
-            let refusal = if DAWN_PRIESTS.contains(&ctx.npc_id) {
+        let is_dawn_priest = DAWN_PRIESTS.contains(&ctx.npc_id);
+        let is_seal_validation = state.is_seal_validation();
+        let welcome_side = if is_seal_validation {
+            state.leading_cabal()
+        } else if is_dawn_priest {
+            Cabal::Dawn
+        } else {
+            Cabal::Dusk
+        };
+        if player_cabal == Cabal::None || player_cabal != welcome_side {
+            let refusal = if is_dawn_priest {
                 "dawn_tele-no.htm"
             } else {
                 "dusk_tele-no.htm"
             };
             return Some(refusal.into());
         }
-        let voted_gnosis = state
-            .players
-            .get(&ctx.player)
-            .is_some_and(|p| p.seal == Seal::Gnosis as i32);
-        let cheaper = state.is_seal_validation()
-            && player_cabal == state.seal_owner(Seal::Gnosis)
-            && voted_gnosis;
         let town = match ctx.npc_id {
             31078 | 31085 => "gludin",
             31079 | 31086 => "gludio",
@@ -67,7 +69,7 @@ impl QuestScript for HuntingGroundsTeleport {
             31997 | 31998 => "schuttgart",
             _ => return Some(String::new()),
         };
-        let list = if cheaper { "low" } else { "hg" };
+        let list = if is_seal_validation { "low" } else { "hg" };
         Some(format!("{list}_{town}.htm"))
     }
 }

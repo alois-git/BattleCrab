@@ -597,12 +597,7 @@ fn teleport_to_hunting_ground(world: &mut World, priest: &Priest, command: &str)
             true,
         )
     {
-        send_sm(
-            world,
-            priest.player,
-            sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA,
-            &[],
-        );
+        send_sm(world, priest.player, sm_ids::INCORRECT_ITEM_COUNT_2, &[]);
         return;
     }
     crate::game_loop::combat::death::restart::teleport_player(world, priest.player, x, y, z);
