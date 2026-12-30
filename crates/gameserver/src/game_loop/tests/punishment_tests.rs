@@ -50,6 +50,7 @@ fn add_jail_zone(world: &mut World) {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
 }
 

@@ -657,6 +657,11 @@ rule is used instead (scripts `raid_boss_standard`, `raid_boss_party`,
 - **Valakas** is also stored at once when his fight begins or is given up, so a
   crash does not bring him back at the wrong place.
 
+- **Logging out in a boss lair** (aCis) — a player who logs out in the lair of Antharas,
+  Baium, Valakas, Zaken or Sailren, or in a similar area, can come back within 5 minutes.
+  After that they wake up in town. For 30 minutes after a server start everyone can come
+  back once. From some areas, such as the Dimensional Rift, a player always goes to town.
+
 ### Each boss
 
 aCis and C4 agree on most of this. Where they differ, the source is named.

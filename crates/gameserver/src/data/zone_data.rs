@@ -4,8 +4,6 @@
 //! To find the zones at a point quickly, the map is divided into squares of 32768 units,
 //! the size of one map tile. Each square lists the zones that touch it, and only those are
 //! checked.
-//!
-//! The times of a `NoRestartZone` are not stored.
 
 use quick_xml::events::Event;
 use tracing::info;
@@ -167,6 +165,19 @@ pub struct Zone {
     pub condition: Option<ConditionZoneParams>,
     /// `MotherTreeZone` parameters; `None` for every other kind.
     pub mother_tree: Option<MotherTreeParams>,
+    /// `NoRestartZone` parameters; `None` for every other kind.
+    pub no_restart: Option<NoRestartParams>,
+}
+
+/// When a player who logged out in this zone may log in again at the same place. In all
+/// other cases the player wakes up in town. With `server_start_grace_seconds` 0 the player
+/// always does.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct NoRestartParams {
+    /// `restartTime`: for this long after a server start, everyone may come back once.
+    pub server_start_grace_seconds: u32,
+    /// `restartAllowedTime`: how long after the logout the player may come back.
+    pub return_timeout_seconds: u32,
 }
 
 /// The faster recovery at a mother tree, and the messages for entering and leaving it.
@@ -704,6 +715,7 @@ fn parse_file(
         mp_regen_bonus: i32,
         enter_msg_id: i32,
         leave_msg_id: i32,
+        no_restart: NoRestartParams,
     }
     let mut cur: Option<Pending> = None;
 
@@ -779,6 +791,7 @@ fn parse_file(
                         swamp,
                         condition,
                         mother_tree,
+                        no_restart: (p.kind == ZoneKind::NoRestart).then_some(p.no_restart),
                     });
                 }
                 continue;
@@ -824,6 +837,7 @@ fn parse_file(
                     mp_regen_bonus: 0,
                     enter_msg_id: 0,
                     leave_msg_id: 0,
+                    no_restart: NoRestartParams::default(),
                 });
                 // Skip a zone of an unknown kind.
                 if let Some(ty) = attr_str(&e, "type")
@@ -886,6 +900,12 @@ fn parse_file(
                     "MpRegenBonus" => p.mp_regen_bonus = val.parse().unwrap_or(0),
                     "enterMsgId" => p.enter_msg_id = val.parse().unwrap_or(0),
                     "leaveMsgId" => p.leave_msg_id = val.parse().unwrap_or(0),
+                    "restartTime" => {
+                        p.no_restart.server_start_grace_seconds = val.parse().unwrap_or(0);
+                    }
+                    "restartAllowedTime" => {
+                        p.no_restart.return_timeout_seconds = val.parse().unwrap_or(0);
+                    }
                     "move_bonus" => p.move_bonus = val.parse().unwrap_or(p.move_bonus),
                     "eventId" => p.event_id = val.parse().unwrap_or(0),
                     // Upper and lower case do not matter here.
@@ -1047,6 +1067,7 @@ mod tests {
             swamp: None,
             condition: None,
             mother_tree: None,
+            no_restart: None,
         });
         assert_eq!(data.mask_at(500, 500, 0), ZoneKind::Peace.bit());
         assert_eq!(data.mask_at(1500, 500, 0), 0);

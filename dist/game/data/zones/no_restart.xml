@@ -3,7 +3,7 @@
 	<!-- No Restart Zones -->
 	<zone name="zaken_no_restart" id="70053" type="NoRestartZone" shape="NPoly" minZ="-4815" maxZ="-315"> <!-- 21_24 -->
 		<stat name="restartTime" val="1800" />
-		<stat name="restartAllowedTime" val="600" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="50797" Y="213515" />
 		<node X="57617" Y="213510" />
 		<node X="57669" Y="221683" />
@@ -11,7 +11,7 @@
 	</zone>
 	<zone name="antaras_no_restart" id="70050" type="NoRestartZone" shape="NPoly" minZ="-8380" maxZ="-4880"> <!-- 25_21 -->
 		<stat name="restartTime" val="1800" />
-		<stat name="restartAllowedTime" val="600" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="173469" Y="110431" />
 		<node X="188081" Y="110284" />
 		<node X="188132" Y="119249" />
@@ -19,13 +19,15 @@
 	</zone>
 	<zone name="baium_no_restart" id="70051" type="NoRestartZone" shape="NPoly" minZ="10000" maxZ="11061"> <!-- 23_18 -->
 		<stat name="restartTime" val="1800" />
-		<stat name="restartAllowedTime" val="600" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="111074" Y="16177" />
 		<node X="114562" Y="12623" />
 		<node X="118194" Y="15790" />
 		<node X="114825" Y="19589" />
 	</zone>
 	<zone name="valakas_ground_zone" id="13010" type="NoRestartZone" shape="NPoly" minZ="-1800" maxZ="-472">
+		<stat name="restartTime" val="1800" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="213943" Y="-118713" />
 		<node X="211024" Y="-117979" />
 		<node X="209362" Y="-116022" />
@@ -40,7 +42,7 @@
 	</zone>
 	<zone name="anakimNlilith" type="NoRestartZone" shape="NPoly" minZ="-5504" maxZ="-5104"> <!-- 25_17 -->
 		<stat name="restartTime" val="1800" />
-		<stat name="restartAllowedTime" val="600" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="183938" Y="-13697" />
 		<node X="186190" Y="-13692" />
 		<node X="186176" Y="-8513" />
@@ -48,7 +50,7 @@
 	</zone>
 	<zone name="fire_no_restart1" type="NoRestartZone" shape="NPoly" minZ="-3326" maxZ="-1326"> <!-- 25_14 -->
 		<stat name="restartTime" val="1800" />
-		<stat name="restartAllowedTime" val="600" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="183373" Y="-117179" />
 		<node X="184098" Y="-116718" />
 		<node X="184137" Y="-115290" />
@@ -59,7 +61,7 @@
 	</zone>
 	<zone name="fire_no_restart2" type="NoRestartZone" shape="NPoly" minZ="-2208" maxZ="792"> <!-- 25_14 -->
 		<stat name="restartTime" val="1800" />
-		<stat name="restartAllowedTime" val="600" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="183432" Y="-117590" />
 		<node X="196325" Y="-119107" />
 		<node X="196377" Y="-103657" />
@@ -147,13 +149,15 @@
 	</zone>
 	<zone name="valakas_no_restart" id="70052" type="NoRestartZone" shape="NPoly" minZ="-2572" maxZ="5428"> <!-- 26_14 -->
 		<stat name="restartTime" val="1800" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="196866" Y="-130845" />
 		<node X="229289" Y="-130860" />
 		<node X="229176" Y="-98508" />
 		<node X="196880" Y="-98498" />
 	</zone>
 	<zone name="sailen_no_restart" id="70049" type="NoRestartZone" shape="NPoly" minZ="-2560" maxZ="440"> <!-- 20_17 -->
-		<stat name="restartTime" val="0" />
+		<stat name="restartTime" val="1800" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="29177" Y="-7187" />
 		<node X="28958" Y="-5798" />
 		<node X="27844" Y="-5035" />
@@ -172,6 +176,7 @@
 	</zone>
 	<zone name="23_14_ice_fairy_no_restart01" type="NoRestartZone" shape="NPoly" minZ="-5136" maxZ="864">
 		<stat name="restartTime" val="1800" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="101450" Y="-130042" />
 		<node X="110723" Y="-130284" />
 		<node X="112423" Y="-125170" />
@@ -182,6 +187,7 @@
 	</zone>
 	<zone name="23_14_ice_fairy_no_restart02" type="NoRestartZone" shape="NPoly" minZ="-5280" maxZ="-1280">
 		<stat name="restartTime" val="1800" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="110637" Y="-130411" />
 		<node X="111992" Y="-129365" />
 		<node X="113242" Y="-128876" />
@@ -193,6 +199,7 @@
 	</zone>
 	<zone name="23_14_ice_fairy_no_restart03" type="NoRestartZone" shape="NPoly" minZ="-3768" maxZ="-2768">
 		<stat name="restartTime" val="1800" />
+		<stat name="restartAllowedTime" val="300" />
 		<node X="113885" Y="-125859" />
 		<node X="114148" Y="-125769" />
 		<node X="114035" Y="-125527" />

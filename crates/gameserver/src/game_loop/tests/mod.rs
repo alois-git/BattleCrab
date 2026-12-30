@@ -168,6 +168,7 @@ mod move_type_tests;
 mod movement_tests;
 mod multisell_tests;
 mod newbie_buffer_tests;
+mod no_restart_tests;
 mod noble_tests;
 mod npc_arrival_tests;
 mod npc_buffers_tests;
@@ -2531,6 +2532,7 @@ fn insert_zone(
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
 }
 
@@ -2687,6 +2689,7 @@ fn insert_castle_zone(
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
 }
 

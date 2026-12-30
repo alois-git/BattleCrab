@@ -290,6 +290,7 @@ fn insert_square_zone(world: &mut World, kind: ZoneKind, castle_id: i32, clan_ha
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
 }
 

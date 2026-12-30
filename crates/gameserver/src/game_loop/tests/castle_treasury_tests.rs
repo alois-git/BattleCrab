@@ -81,6 +81,7 @@ fn insert_town(world: &mut World, castle_id: i32) {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
 }
 
@@ -873,6 +874,7 @@ fn a_castle_regen_function_adds_its_percentage() {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
     crate::game_loop::siege::treasury::update_castle_function(
         &mut world,

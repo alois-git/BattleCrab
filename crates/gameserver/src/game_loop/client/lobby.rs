@@ -631,6 +631,7 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     pvp::update_pvp_title_and_color(world, object_id, false);
     // Puts a jailed player back into jail, or releases one whose time is over.
     crate::game_loop::moderation::punishment::on_enter_world(world, client_id, object_id);
+    crate::game_loop::space::no_restart::on_enter_world(world, object_id);
     // The tutorial starts here.
     crate::game_loop::quests::notify_login(world, client_id, object_id);
     // Removes what is left of an offline shop.

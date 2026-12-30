@@ -5,6 +5,7 @@ pub(crate) mod boats;
 pub(crate) mod effect_zones;
 pub(crate) mod falling;
 pub(crate) mod instances;
+pub(crate) mod no_restart;
 pub(crate) mod observation;
 pub(crate) mod position;
 pub(crate) mod sight;

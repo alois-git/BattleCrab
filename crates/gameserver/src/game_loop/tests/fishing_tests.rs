@@ -57,6 +57,7 @@ fn zone(kind: ZoneKind, name: &str, max_z: i32) -> Zone {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     }
 }
 

@@ -523,6 +523,7 @@ fn q00636_and_q00637_the_pagan_mark() {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
     *w.objects.get_component_mut::<Position>(&PLAYER).unwrap() = Position {
         x: -16300,

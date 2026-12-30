@@ -1283,6 +1283,7 @@ fn insert_tax_zone_for(world: &mut World, castle_id: i32) {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
 }
 

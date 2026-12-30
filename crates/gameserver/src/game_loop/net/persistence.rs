@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use tracing::info;
 /// Saves a player and removes the character from the world.
 pub(crate) fn store_and_remove_player(world: &mut World, player_object_id: i32) {
+    crate::game_loop::space::no_restart::remember_logout(world, player_object_id);
     // If `RestorePlayerInstance` is on, the player comes back into the same instance at the
     // next login. Otherwise the character is moved to the exit of the instance.
     crate::game_loop::space::instances::on_player_logout(world, player_object_id);

@@ -765,6 +765,7 @@ fn zone_visual_outlines_the_zone_and_clears_it_again() {
         swamp: None,
         condition: None,
         mother_tree: None,
+        no_restart: None,
     });
     drain(&mut gm_rx);
 

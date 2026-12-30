@@ -31,6 +31,7 @@ fn zone_at_origin(kind: ZoneKind, mother_tree: Option<MotherTreeParams>) -> Zone
         swamp: None,
         condition: None,
         mother_tree,
+        no_restart: None,
     }
 }
 

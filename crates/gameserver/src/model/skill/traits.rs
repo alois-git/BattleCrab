@@ -129,8 +129,7 @@ impl TraitType {
             W::Dual => Self::Weapon(P::Dual),
             W::Fist => Self::Weapon(P::Fist),
             W::DualDagger => Self::Weapon(P::DualDagger),
-            // A creature without a weapon fights with its fists, but its weapon type is
-            // still `None` here. Resistance to fists therefore does not work.
+            // As in aCis nothing resists the bare fists of a creature without a weapon.
             W::None | W::FishingRod => Self::None,
         }
     }

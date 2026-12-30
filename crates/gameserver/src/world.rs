@@ -411,6 +411,7 @@ pub struct World {
     /// of `game_loop::autosave_tick`. A crash can lose only what has happened since a
     /// player's last save.
     pub player_autosave_due: HashMap<i32, u64>,
+    pub no_restart_logins: crate::game_loop::space::no_restart::NoRestartLogins,
     /// The tick at which a teleport is finished without the client's `Appearing`, by
     /// player. `TeleportWatchdogTimeout` sets the delay. The entry is removed when
     /// `Appearing` arrives or the player logs out.
@@ -564,6 +565,7 @@ impl World {
             pc_cafe_seq: 0,
             db,
             player_autosave_due: HashMap::new(),
+            no_restart_logins: Default::default(),
             teleport_watchdog_due: HashMap::new(),
             auto_potion_players: std::collections::HashSet::new(),
             auto_play_idle: HashMap::new(),
