@@ -19,6 +19,7 @@ use crate::game_loop::skills::effects::{
 use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::game_loop::space::sight::can_see;
+use crate::model::CastState;
 use crate::model::components::combat::{Casting, Intent, QueuedAction};
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
@@ -29,11 +30,7 @@ use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
 /// The running cast that a timer belongs to, or `None` when that cast is over.
-pub(crate) fn live_cast(
-    world: &World,
-    player_object_id: i32,
-    cast_seq: u64,
-) -> Option<crate::model::CastState> {
+pub(crate) fn live_cast(world: &World, player_object_id: i32, cast_seq: u64) -> Option<CastState> {
     world
         .objects
         .get_component::<Casting>(&player_object_id)
@@ -47,7 +44,7 @@ pub(super) fn live_cast_skill(
     world: &World,
     player_object_id: i32,
     cast_seq: u64,
-) -> Option<(crate::model::CastState, Skill)> {
+) -> Option<(CastState, Skill)> {
     let cast = live_cast(world, player_object_id, cast_seq)?;
     let skill = world
         .data
@@ -148,210 +145,25 @@ pub(crate) fn handle_skill_launch(world: &mut World, player_object_id: i32, cast
 /// The end of a cast, its second phase: takes the MP and HP and applies the effects. The
 /// caster is then free, or waits for the skill's cool time first.
 pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast_seq: u64) {
-    use server_packets::sm_ids;
+    use crate::game_loop::skills::{cubic, effects};
 
     let Some((cast, skill)) = live_cast_skill(world, player_object_id, cast_seq) else {
         return;
     };
-    let client_id = helpers::client_for_player(world, player_object_id);
-
-    // The rest of the cost is checked again. The initial cost is not given back.
-    let scaled_mp_consume =
-        crate::game_loop::skills::effects::mp_consume_for(world, player_object_id, &skill);
-    let Some(v) = world.objects.get_component::<Vitals>(&player_object_id) else {
-        return;
-    };
-    let insufficient_mp = v.cur_mp < scaled_mp_consume as f64;
-    let insufficient_hp = v.cur_hp < f64::from(skill.hp_consume);
-    if insufficient_mp || insufficient_hp {
-        if let Some(client_id) = client_id {
-            let sm = if insufficient_mp {
-                sm_ids::NOT_ENOUGH_MP
-            } else {
-                sm_ids::NOT_ENOUGH_HP
-            };
-            helpers::send_sm_and_action_failed(world, client_id, sm, &[]);
-        }
-        stop_casting(world, player_object_id);
+    if !pay_rest_of_cost(world, player_object_id, &skill) {
         return;
     }
 
-    let mut updates = Vec::new();
-    if let Some(vitals) = world.objects.get_component_mut::<Vitals>(&player_object_id) {
-        // A skill without an MP cost stays free, whatever the MP rates are.
-        if skill.mp_consume > 0 {
-            vitals.cur_mp = (vitals.cur_mp - scaled_mp_consume as f64).max(0.0);
-            updates.push((
-                server_packets::status_update_type::CUR_MP,
-                vitals.cur_mp as i32,
-            ));
-        }
-        if skill.hp_consume > 0 {
-            vitals.cur_hp = (vitals.cur_hp - f64::from(skill.hp_consume)).max(1.0);
-            updates.push((
-                server_packets::status_update_type::CUR_HP,
-                vitals.cur_hp as i32,
-            ));
-        }
-    }
-    if !updates.is_empty() {
-        if let Some(client_id) = client_id {
-            helpers::send_to_client(
-                world,
-                client_id,
-                server_packets::status_update(player_object_id, &updates),
-            );
-        }
-        crate::game_loop::party::notify_party_vitals(world, player_object_id);
+    let affected = targets_still_affected(world, &cast, &skill);
+    // The witnesses are chosen before the effects, which can move or kill somebody.
+    let witnesses = npcs_seeing_cast_of(world, player_object_id);
+    for &target_oid in &affected {
+        apply_cast_to_target(world, player_object_id, target_oid, &skill);
     }
 
-    // The creatures chosen at the launch, minus those that died since (unless
-    // the skill is for corpses). The main target stays in: each effect decides
-    // what it does to a dead one.
-    let hits_the_dead = crate::game_loop::skills::affect::affects_the_dead(&skill);
-    let affected: Vec<i32> = cast
-        .affected
-        .iter()
-        .copied()
-        .filter(|&oid| target_state(world, oid).is_some())
-        .filter(|&oid| {
-            hits_the_dead || oid == cast.target_object_id || !helpers::is_dead(world, oid)
-        })
-        .collect();
-    // Every NPC within 1000 units of the caster sees the cast, not only the targets.
-    const SKILL_SEE_RANGE: f64 = 1000.0;
-    let caster_pos = maybe_position(world, player_object_id);
-    let caster_region = position::region_cell_of(world, player_object_id);
-    let skill_see_witnesses: Vec<i32> = match (caster_pos, caster_region) {
-        (Some(pos), Some(region)) => world
-            .npcs_visible_from(region)
-            .into_iter()
-            .filter(|oid| {
-                world
-                    .objects
-                    .get_component::<Position>(oid)
-                    .is_some_and(|p| pos.distance_2d(p) <= SKILL_SEE_RANGE)
-            })
-            .collect(),
-        _ => Vec::new(),
-    };
-    let first_affected = affected.first().copied();
-    let affected_for_hate = affected.clone();
-    let has_effects_to_apply = !affected.is_empty() || !skill.self_effects.is_empty();
-
-    for target_oid in affected {
-        // The effects on an earlier target may have killed or removed this one.
-        if target_state(world, target_oid).is_none() {
-            continue;
-        }
-        if cursed_weapon::blocks_support_skill(world, player_object_id, target_oid, &skill) {
-            apply_cast_consequences(world, player_object_id, target_oid, &skill);
-            continue;
-        }
-        // A reflected debuff puts its lasting effects on its own caster. Instant effects
-        // such as damage still hit the target.
-        let is_reflected = calc_buff_debuff_reflection(world, target_oid, &skill);
-        if is_reflected {
-            // As on C4 the chance is that of the creature the debuff was cast
-            // at. What gets through hits the caster without another roll.
-            if effect_success(world, player_object_id, target_oid, &skill) {
-                let sent_back = Skill {
-                    activate_rate: -1,
-                    ..skill.clone()
-                };
-                apply_effect_part(
-                    world,
-                    target_oid,
-                    player_object_id,
-                    &sent_back,
-                    EffectPart::Lasting,
-                );
-            }
-            apply_effect_part(
-                world,
-                player_object_id,
-                target_oid,
-                &skill,
-                EffectPart::Instant,
-            );
-        } else {
-            apply_skill_effects(world, player_object_id, target_oid, &skill);
-        }
-        if let Some(extra) = matchup_effects(world, player_object_id, target_oid, &skill)
-            && !extra.is_empty()
-        {
-            let scoped = Skill {
-                self_continuous: false,
-                effects: extra,
-                ..skill.clone()
-            };
-            let part = if is_reflected {
-                EffectPart::Instant
-            } else {
-                EffectPart::All
-            };
-            apply_effect_part(world, player_object_id, target_oid, &scoped, part);
-        }
-        // The caster cast a harmful skill at this target, reflected or not.
-        apply_cast_consequences(world, player_object_id, target_oid, &skill);
-    }
-
-    crate::game_loop::skills::effects::spend_skill_charges(world, player_object_id, &skill);
-    crate::game_loop::skills::cubic::on_owner_skill(
-        world,
-        player_object_id,
-        cast.target_object_id,
-        &skill,
-    );
-
-    // Tells the scripts of the NPCs that saw the cast. Support for somebody they fight
-    // draws their hate to the caster. Only support by a player or a summon does this.
-    let caster_is_playable = helpers::is_playable(world, player_object_id);
-    for witness in skill_see_witnesses {
-        crate::game_loop::safe_spots::on_spell_seen(world, witness, player_object_id);
-        crate::game_loop::seven_signs::festival::monsters::on_skill_seen(
-            world,
-            witness,
-            player_object_id,
-        );
-        let npc_id = npc::npc_id_of(world, witness);
-        if let Some(npc_id) = npc_id {
-            crate::game_loop::quests::notify_skill_see(
-                world,
-                player_object_id,
-                witness,
-                npc_id,
-                cast.skill_id,
-                affected_for_hate.contains(&witness),
-            );
-        }
-        // Whoever helps an opponent of a fighting monster draws its hate. This is why
-        // healing the tank can pull the monster to the healer. It happens when the
-        // monster's current target, or the monster itself, is a target of the skill.
-        //
-        // The hate is `effect_point * 150 / (level + 7)`. The creature that is hated most
-        // counts as the monster's current target.
-        let fighting = world
-            .objects
-            .get_component::<crate::model::npc::NpcAi>(&witness)
-            .is_some_and(|ai| ai.intention == crate::model::npc::NpcIntention::Attack)
-            && npc::npc_template(world, witness).is_some_and(|tpl| tpl.is_auto_attackable());
-        if caster_is_playable && skill.effect_point > 0 && fighting {
-            let npc_target = world
-                .objects
-                .get_component::<crate::model::npc::AggroList>(&witness)
-                .and_then(|a| a.most_hated());
-            let relevant = affected_for_hate
-                .iter()
-                .any(|&t| Some(t) == npc_target || t == witness);
-            if relevant {
-                let level = npc::npc_template(world, witness).map_or(1, |tpl| tpl.level);
-                let hate = f64::from(skill.effect_point) * 150.0 / f64::from(level + 7)
-                    * npc::ai::hit_response::hate_ratio(world, witness, player_object_id);
-                crate::game_loop::npc::minions::add_hate(world, witness, player_object_id, hate);
-            }
-        }
-    }
+    effects::spend_skill_charges(world, player_object_id, &skill);
+    cubic::on_owner_skill(world, player_object_id, cast.target_object_id, &skill);
+    notify_witnesses(world, player_object_id, &skill, &affected, &witnesses);
 
     // Some skills also have an effect on their caster, for example Blinding Blow (321).
     if !skill.self_effects.is_empty() {
@@ -362,19 +174,17 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
         };
         apply_skill_effects(world, player_object_id, player_object_id, &self_skill);
     }
-
-    if has_effects_to_apply {
+    if !affected.is_empty() || !skill.self_effects.is_empty() {
         shots::spend_skill_shot(world, player_object_id, &skill);
     }
 
     // The skills that an augmentation casts after a magic or a physical skill.
-    crate::game_loop::skills::effects::fire_option_cast_triggers(
+    effects::fire_option_cast_triggers(
         world,
         player_object_id,
-        first_affected.unwrap_or(cast.target_object_id),
+        affected.first().copied().unwrap_or(cast.target_object_id),
         skill.magic_type,
     );
-
     crate::game_loop::items::item_skills::cast_weapon_skill_on_magic(
         world,
         player_object_id,
@@ -405,6 +215,212 @@ pub(crate) fn handle_skill_finish(world: &mut World, player_object_id: i32, cast
             },
         );
     }
+}
+
+/// Takes the MP and HP that the skill costs at its end. If the caster no longer has enough,
+/// the cast stops and this returns `false`. The initial cost is not given back.
+fn pay_rest_of_cost(world: &mut World, caster_oid: i32, skill: &Skill) -> bool {
+    use server_packets::{sm_ids, status_update_type};
+
+    let client_id = helpers::client_for_player(world, caster_oid);
+    let scaled_mp_consume =
+        crate::game_loop::skills::effects::mp_consume_for(world, caster_oid, skill);
+    let Some(vitals) = world.objects.get_component_mut::<Vitals>(&caster_oid) else {
+        return false;
+    };
+
+    let missing = if vitals.cur_mp < scaled_mp_consume as f64 {
+        Some(sm_ids::NOT_ENOUGH_MP)
+    } else if vitals.cur_hp < f64::from(skill.hp_consume) {
+        Some(sm_ids::NOT_ENOUGH_HP)
+    } else {
+        None
+    };
+    if let Some(message_id) = missing {
+        if let Some(client_id) = client_id {
+            helpers::send_sm_and_action_failed(world, client_id, message_id, &[]);
+        }
+        stop_casting(world, caster_oid);
+        return false;
+    }
+
+    let mut updates = Vec::new();
+    // A skill without an MP cost stays free, whatever the MP rates are.
+    if skill.mp_consume > 0 {
+        vitals.cur_mp = (vitals.cur_mp - scaled_mp_consume as f64).max(0.0);
+        updates.push((status_update_type::CUR_MP, vitals.cur_mp as i32));
+    }
+    if skill.hp_consume > 0 {
+        vitals.cur_hp = (vitals.cur_hp - f64::from(skill.hp_consume)).max(1.0);
+        updates.push((status_update_type::CUR_HP, vitals.cur_hp as i32));
+    }
+    if !updates.is_empty() {
+        if let Some(client_id) = client_id {
+            helpers::send_to_client(
+                world,
+                client_id,
+                server_packets::status_update(caster_oid, &updates),
+            );
+        }
+        crate::game_loop::party::notify_party_vitals(world, caster_oid);
+    }
+    true
+}
+
+/// The creatures chosen at the launch, minus those that died since (unless the skill is for
+/// corpses). The main target stays in: each effect decides what it does to a dead one.
+fn targets_still_affected(world: &World, cast: &CastState, skill: &Skill) -> Vec<i32> {
+    let hits_the_dead = crate::game_loop::skills::affect::affects_the_dead(skill);
+    cast.affected
+        .iter()
+        .copied()
+        .filter(|&oid| target_state(world, oid).is_some())
+        .filter(|&oid| {
+            hits_the_dead || oid == cast.target_object_id || !helpers::is_dead(world, oid)
+        })
+        .collect()
+}
+
+/// Every NPC near the caster sees the cast, not only the targets.
+fn npcs_seeing_cast_of(world: &World, caster_oid: i32) -> Vec<i32> {
+    const SKILL_SEE_RANGE: f64 = 1000.0;
+
+    let (Some(caster_pos), Some(caster_region)) = (
+        maybe_position(world, caster_oid),
+        position::region_cell_of(world, caster_oid),
+    ) else {
+        return Vec::new();
+    };
+    world
+        .npcs_visible_from(caster_region)
+        .into_iter()
+        .filter(|oid| {
+            world
+                .objects
+                .get_component::<Position>(oid)
+                .is_some_and(|p| caster_pos.distance_2d(p) <= SKILL_SEE_RANGE)
+        })
+        .collect()
+}
+
+/// Applies a finished cast to one of its targets.
+fn apply_cast_to_target(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
+    // The effects on an earlier target may have killed or removed this one.
+    if target_state(world, target_oid).is_none() {
+        return;
+    }
+    if !cursed_weapon::blocks_support_skill(world, caster_oid, target_oid, skill) {
+        let is_reflected = calc_buff_debuff_reflection(world, target_oid, skill);
+        if is_reflected {
+            apply_reflected_debuff(world, caster_oid, target_oid, skill);
+        } else {
+            apply_skill_effects(world, caster_oid, target_oid, skill);
+        }
+        apply_matchup_effects(world, caster_oid, target_oid, skill, is_reflected);
+    }
+    // The caster cast a harmful skill at this target, reflected or not.
+    apply_cast_consequences(world, caster_oid, target_oid, skill);
+}
+
+/// A reflected debuff puts its lasting effects on its own caster. Instant effects such as
+/// damage still hit the target.
+fn apply_reflected_debuff(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
+    // As on C4 the chance is that of the creature the debuff was cast
+    // at. What gets through hits the caster without another roll.
+    if effect_success(world, caster_oid, target_oid, skill) {
+        let sent_back = Skill {
+            activate_rate: -1,
+            ..skill.clone()
+        };
+        apply_effect_part(
+            world,
+            target_oid,
+            caster_oid,
+            &sent_back,
+            EffectPart::Lasting,
+        );
+    }
+    apply_effect_part(world, caster_oid, target_oid, skill, EffectPart::Instant);
+}
+
+/// Applies the effects that the skill has only against monsters or only against players.
+fn apply_matchup_effects(
+    world: &mut World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+    is_reflected: bool,
+) {
+    let extra = matchup_effects(world, caster_oid, target_oid, skill).unwrap_or_default();
+    if extra.is_empty() {
+        return;
+    }
+    let scoped = Skill {
+        self_continuous: false,
+        effects: extra,
+        ..skill.clone()
+    };
+    let part = if is_reflected {
+        EffectPart::Instant
+    } else {
+        EffectPart::All
+    };
+    apply_effect_part(world, caster_oid, target_oid, &scoped, part);
+}
+
+/// Tells the scripts of the NPCs that saw the cast. Whoever helps an opponent of a fighting
+/// monster also draws its hate. This is why healing the tank can pull the monster to the
+/// healer. Only support by a player or a summon does this.
+fn notify_witnesses(
+    world: &mut World,
+    caster_oid: i32,
+    skill: &Skill,
+    affected: &[i32],
+    witnesses: &[i32],
+) {
+    let is_support_by_playable = helpers::is_playable(world, caster_oid) && skill.effect_point > 0;
+    for &witness in witnesses {
+        crate::game_loop::safe_spots::on_spell_seen(world, witness, caster_oid);
+        crate::game_loop::seven_signs::festival::monsters::on_skill_seen(
+            world, witness, caster_oid,
+        );
+        if let Some(npc_id) = npc::npc_id_of(world, witness) {
+            crate::game_loop::quests::notify_skill_see(
+                world,
+                caster_oid,
+                witness,
+                npc_id,
+                skill.id,
+                affected.contains(&witness),
+            );
+        }
+        if is_support_by_playable && is_fighting_one_of(world, witness, affected) {
+            let level = npc::npc_template(world, witness).map_or(1, |tpl| tpl.level);
+            let hate = f64::from(skill.effect_point) * 150.0 / f64::from(level + 7)
+                * npc::ai::hit_response::hate_ratio(world, witness, caster_oid);
+            npc::minions::add_hate(world, witness, caster_oid, hate);
+        }
+    }
+}
+
+/// Whether the monster is attacking, and its current target or the monster itself is among
+/// these creatures. The creature it hates most counts as its current target.
+fn is_fighting_one_of(world: &World, monster: i32, creatures: &[i32]) -> bool {
+    use crate::model::npc::{AggroList, NpcAi, NpcIntention};
+
+    let is_fighting = world
+        .objects
+        .get_component::<NpcAi>(&monster)
+        .is_some_and(|ai| ai.intention == NpcIntention::Attack)
+        && npc::npc_template(world, monster).is_some_and(|tpl| tpl.is_auto_attackable());
+    let current_target = world
+        .objects
+        .get_component::<AggroList>(&monster)
+        .and_then(|a| a.most_hated());
+    is_fighting
+        && creatures
+            .iter()
+            .any(|&oid| Some(oid) == current_target || oid == monster)
 }
 
 /// The cool time is over and the caster is free.

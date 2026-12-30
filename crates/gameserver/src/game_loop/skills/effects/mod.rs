@@ -1,7 +1,7 @@
 //! Applies the effects of a skill to one target. Instant effects are handled here and in
 //! [`instant`], lasting ones in `continuous`.
 
-use crate::game_loop::helpers::client_for_player;
+use crate::game_loop::helpers::{self, client_for_player};
 use crate::game_loop::skills::skill_by_id;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::components::combat::FearSource;
@@ -271,6 +271,16 @@ pub(crate) enum EffectPart {
     Lasting,
 }
 
+impl EffectPart {
+    fn includes(self, effect: &SkillEffect) -> bool {
+        match self {
+            EffectPart::All => true,
+            EffectPart::Instant => !acts_when_it_starts(effect),
+            EffectPart::Lasting => acts_when_it_starts(effect),
+        }
+    }
+}
+
 /// Lasting effects that already do something when they start.
 fn acts_when_it_starts(effect: &SkillEffect) -> bool {
     matches!(
@@ -303,7 +313,34 @@ pub(crate) fn apply_effect_part(
     skill: &Skill,
     part: EffectPart,
 ) {
-    // The magic critical is rolled once for the whole skill.
+    let ctx = prepare_cast_ctx(world, caster_oid, target_oid, skill);
+    for effect in &skill.effects {
+        // Each damage effect can be dodged on its own. The debuff of the same skill may
+        // still succeed.
+        let is_applied = part.includes(effect)
+            && !(is_damage_effect(effect)
+                && skill_evasion_dodges(world, caster_oid, target_oid, skill));
+        if is_applied {
+            apply_effect(world, &ctx, skill, effect);
+        }
+    }
+    if part != EffectPart::Instant
+        && apply_continuous_effects(world, caster_oid, target_oid, skill, None)
+    {
+        act_on_landed_buff(world, caster_oid, target_oid, skill);
+    }
+}
+
+/// Rolls the magic critical, once for the whole skill, and looks up the charged shots.
+///
+/// The shots are only read here. The cast spends them once, after its last effect
+/// (`shots::spend_skill_shot`).
+fn prepare_cast_ctx(
+    world: &World,
+    caster_oid: i32,
+    target_oid: i32,
+    skill: &Skill,
+) -> instant::CastCtx {
     let m_crit_rate = world
         .objects
         .get_component::<CombatStats>(&caster_oid)
@@ -311,8 +348,6 @@ pub(crate) fn apply_effect_part(
         .unwrap_or(0.0);
     let mcrit = formulas::magic::calc_magic_crit(m_crit_rate, world.roll(1000));
 
-    // The shots are only read here. The cast spends them once, after its last
-    // effect (`shots::spend_skill_shot`).
     let is_charged = |shot| super::shots::is_shot_charged(world, caster_oid, shot);
     let sps = skill.uses_spiritshot() && is_charged(crate::model::ShotType::Spiritshots);
     let bss = skill.uses_spiritshot() && is_charged(crate::model::ShotType::BlessedSpiritshots);
@@ -323,10 +358,9 @@ pub(crate) fn apply_effect_part(
     } else {
         1.0
     };
-
     let ss = !skill.uses_spiritshot() && is_charged(crate::model::ShotType::Soulshots);
 
-    let ctx = instant::CastCtx {
+    instant::CastCtx {
         caster_oid,
         target_oid,
         mcrit,
@@ -334,428 +368,555 @@ pub(crate) fn apply_effect_part(
         sps,
         bss,
         magic_shots_bonus,
+    }
+}
+
+fn apply_effect(world: &mut World, ctx: &instant::CastCtx, skill: &Skill, effect: &SkillEffect) {
+    use crate::game_loop::activities::fishing::combat::{FishingMove, apply_fishing_move};
+
+    let instant::CastCtx {
+        caster_oid,
+        target_oid,
+        ..
+    } = *ctx;
+    match effect {
+        SkillEffect::Feed { ride, wyvern, .. } => feed_mount(world, target_oid, *ride, *wyvern),
+        SkillEffect::SummonCubic {
+            cubic_id,
+            cubic_level,
+            chances,
+        } => {
+            crate::game_loop::skills::cubic::give_cubic(
+                world,
+                caster_oid,
+                target_oid,
+                *cubic_id,
+                *cubic_level,
+                *chances,
+            );
+        }
+        SkillEffect::SummonNpc {
+            npc_id,
+            npc_count,
+            despawn_delay,
+        } => {
+            summon_npc(
+                world,
+                target_oid,
+                skill,
+                *npc_id,
+                *npc_count,
+                *despawn_delay,
+            );
+        }
+        SkillEffect::MagicalAttack { power } => instant::magical_attack(world, ctx, skill, *power),
+        SkillEffect::ManaHeal { power } => {
+            mana_heal(
+                world,
+                caster_oid,
+                target_oid,
+                skill,
+                *power,
+                ManaHealKind::Flat,
+            );
+        }
+        SkillEffect::ManaHealByLevel { power } => {
+            mana_heal(
+                world,
+                caster_oid,
+                target_oid,
+                skill,
+                *power,
+                ManaHealKind::ByLevel,
+            );
+        }
+        SkillEffect::ManaHealPercent { power } => {
+            mana_heal(
+                world,
+                caster_oid,
+                target_oid,
+                skill,
+                *power,
+                ManaHealKind::Percent,
+            );
+        }
+        SkillEffect::MpRestore { amount, percent } => {
+            mp_restore(world, caster_oid, target_oid, *amount, *percent);
+        }
+        // This only asks the dead player. The resurrection happens when they accept,
+        // see `death::handle_revive_answer`.
+        SkillEffect::Resurrection {
+            power,
+            hp_percent,
+            mp_percent,
+            cp_percent,
+        } => {
+            crate::game_loop::death::revive_request(
+                world,
+                caster_oid,
+                target_oid,
+                *power,
+                *hp_percent,
+                *mp_percent,
+                *cp_percent,
+                skill.id,
+            );
+        }
+        // The player already holds the collar of the pet.
+        SkillEffect::SummonPet => {
+            crate::game_loop::servitor::summon_pet(world, target_oid);
+        }
+        SkillEffect::Summon {
+            npc_id,
+            life_time,
+            consume_item_id,
+            consume_item_count,
+            owner_exp_share,
+        } => {
+            let servitor = crate::game_loop::servitor::summon_servitor(
+                world,
+                target_oid,
+                *npc_id,
+                skill.id,
+                *life_time,
+                *consume_item_id,
+                *consume_item_count,
+            );
+            if let Some(servitor) = servitor {
+                world.objects.add_components(
+                    &servitor,
+                    crate::model::components::summons::OwnerExpShare(*owner_exp_share),
+                );
+            }
+        }
+        SkillEffect::Confuse { chance } => confuse(world, ctx, skill, *chance),
+        SkillEffect::FlyAway { radius } => fly::throw_away(world, caster_oid, target_oid, *radius),
+        SkillEffect::FlySelf { .. } => fly::finish_charge(world, caster_oid),
+        SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
+        SkillEffect::CpDamPercent { power } => ct0::cp_dam_percent(world, target_oid, *power),
+        SkillEffect::MpByLevel { power } => ct0::mp_by_level(world, caster_oid, *power),
+        SkillEffect::RunAway { chance, seconds } => {
+            ct0::run_away(world, caster_oid, target_oid, skill, *chance, *seconds);
+        }
+        SkillEffect::Distrust { chance, seconds } => {
+            ct0::distrust(world, caster_oid, target_oid, skill, *chance, *seconds);
+        }
+        SkillEffect::StaticDamage { power } => {
+            ct0::static_damage(world, caster_oid, target_oid, skill, *power);
+        }
+        SkillEffect::RandomizeHate { chance } => {
+            randomize_hate(world, caster_oid, target_oid, skill, *chance);
+        }
+        // Drains MP instead of HP, with its own formula, critical limit and chance.
+        SkillEffect::MagicalAttackMp {
+            power,
+            critical,
+            critical_limit,
+        } => instant::magical_attack_mp(world, ctx, skill, *power, *critical, *critical_limit),
+        // `PhysicalAttackHpLink` has one more factor at the end of the formula.
+        SkillEffect::PhysicalAttack {
+            power,
+            p_atk_mod,
+            p_def_mod,
+            critical_chance,
+            ignore_shield_defence,
+        }
+        | SkillEffect::PhysicalAttackHpLink {
+            power,
+            p_atk_mod,
+            p_def_mod,
+            critical_chance,
+            ignore_shield_defence,
+        } => {
+            let hp_link = matches!(effect, SkillEffect::PhysicalAttackHpLink { .. });
+            physical_attack(
+                world,
+                caster_oid,
+                target_oid,
+                skill,
+                ctx.ss,
+                *power,
+                *p_atk_mod,
+                *p_def_mod,
+                *critical_chance,
+                *ignore_shield_defence,
+                hp_link,
+            );
+        }
+        SkillEffect::CallSkill {
+            skill_id,
+            skill_level,
+            chance,
+        } => {
+            call_skill(world, ctx, skill, (*skill_id, *skill_level), *chance);
+        }
+        // The bonus is set at once, so that a cast during the night works immediately.
+        SkillEffect::NightStatModify { .. } => {
+            let night =
+                crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
+            crate::game_loop::stats::night_stats::refresh_one(world, target_oid, night);
+        }
+        SkillEffect::Betray => betray(world, caster_oid, target_oid),
+        // Chant of Gate (1429) teleports the party to the caster without asking them.
+        SkillEffect::CallParty => {
+            call_party(world, caster_oid);
+        }
+        SkillEffect::Blow {
+            power,
+            chance_bonus,
+            critical_chance,
+            backstab,
+        } => instant::blow(
+            world,
+            ctx,
+            skill,
+            *power,
+            *chance_bonus,
+            *critical_chance,
+            *backstab,
+        ),
+        SkillEffect::Lethal {
+            full_lethal,
+            half_lethal,
+        } => instant::lethal(world, ctx, skill, *full_lethal, *half_lethal),
+        SkillEffect::HpDrain { power, percentage } => {
+            instant::hp_drain(world, ctx, skill, *power, *percentage)
+        }
+        // Unlock (27) on a door.
+        SkillEffect::OpenDoor { chance, is_item } => {
+            instant::open_door(world, ctx, skill, *chance, *is_item)
+        }
+        // Unlock (27) on a chest. The levels decide, not a roll: a chest of a suitable
+        // level opens, any other one attacks. An opened chest drops its loot but gives
+        // no XP.
+        SkillEffect::OpenChest => instant::open_chest(world, ctx),
+        SkillEffect::Bluff { chance } => {
+            bluff(world, caster_oid, target_oid, skill, *chance);
+        }
+        // Erase (1395) sends away the summon it is cast on.
+        SkillEffect::Unsummon { chance } => instant::unsummon(world, ctx, skill, *chance),
+        // Curse Death Link (1159) is stronger the fewer HP the caster has: `power * (2
+        // - 2 * HP / max HP)`. At full HP it does nothing.
+        SkillEffect::DeathLink { power } => instant::death_link(world, ctx, skill, *power),
+        SkillEffect::HpByLevel { power } => hp_by_level(world, caster_oid, *power),
+        SkillEffect::Heal { power } => instant::heal(world, ctx, skill, *power),
+        SkillEffect::HealPercent { power } => instant::heal_percent(world, ctx, skill, *power),
+        SkillEffect::FocusMomentum {
+            amount,
+            max_charges,
+        } => {
+            focus_momentum(world, target_oid, *amount, *max_charges);
+        }
+        SkillEffect::EnergyAttack {
+            power,
+            critical_chance,
+            p_def_mod,
+            ignore_shield_defence,
+        } => instant::energy_attack(
+            world,
+            ctx,
+            skill,
+            *power,
+            *critical_chance,
+            *p_def_mod,
+            *ignore_shield_defence,
+        ),
+        SkillEffect::GiveItem {
+            item_id,
+            item_count,
+            item_enchant_level,
+        } => {
+            give_item(
+                world,
+                target_oid,
+                *item_id,
+                *item_count,
+                *item_enchant_level,
+            );
+        }
+        SkillEffect::GiveItemRandom { groups } => {
+            give_item_random(world, target_oid, groups);
+        }
+        SkillEffect::GiveSp { sp } => give_sp(world, caster_oid, target_oid, *sp),
+        SkillEffect::ChangeAppearance { part, value } => {
+            change_appearance(world, target_oid, *part, *value);
+        }
+        // Lowers a player's Death Penalty by one level.
+        SkillEffect::Recovery => {
+            if world
+                .objects
+                .has_component::<crate::model::Player>(&target_oid)
+            {
+                crate::game_loop::combat::death::death_penalty::decrease(world, target_oid);
+            }
+        }
+        SkillEffect::FishingCast => {
+            crate::game_loop::activities::fishing::cast_line(world, caster_oid);
+        }
+        SkillEffect::Pumping { power } => {
+            apply_fishing_move(world, caster_oid, FishingMove::Pumping, *power, skill.level);
+        }
+        SkillEffect::Reeling { power } => {
+            apply_fishing_move(world, caster_oid, FishingMove::Reeling, *power, skill.level);
+        }
+        SkillEffect::TeleportToTarget => {
+            teleport_to_target(world, caster_oid, target_oid);
+        }
+        SkillEffect::Escape { dest } => {
+            if may_escape(world, caster_oid, target_oid) {
+                escape_to(world, target_oid, *dest);
+            }
+        }
+        // The scrolls that lead to a fixed place.
+        SkillEffect::Teleport { x, y, z } => {
+            if may_escape(world, caster_oid, target_oid) {
+                crate::game_loop::death::teleport_player(world, target_oid, *x, *y, *z);
+            }
+        }
+        // Changes HP by a fixed amount or by a percentage of the maximum HP. It does
+        // not work on raid bosses, doors or protected HP.
+        SkillEffect::Hp { amount, percent } => instant::hp(world, ctx, *amount, *percent),
+        SkillEffect::CallPc {
+            item_id,
+            item_count,
+        } => {
+            call_pc_player(world, caster_oid, target_oid, *item_id, *item_count);
+            call_pc(world, caster_oid, target_oid, skill);
+        }
+        SkillEffect::CreateHeadquarter { advanced } => {
+            // The siege rules are checked inside.
+            crate::game_loop::siege::place_siege_flag(world, caster_oid, *advanced);
+        }
+        SkillEffect::TakeCastle => {
+            crate::game_loop::siege::engrave(world, caster_oid, target_oid);
+        }
+        SkillEffect::OpenRecipeBook { dwarven } => {
+            open_recipe_book(world, caster_oid, *dwarven);
+        }
+        SkillEffect::Spoil => {
+            apply_spoil(world, caster_oid, target_oid, skill);
+        }
+        SkillEffect::Sweeper => {
+            apply_sweeper(world, caster_oid, target_oid);
+        }
+        SkillEffect::Sow => {
+            apply_sow(world, caster_oid, target_oid);
+        }
+        SkillEffect::Harvesting => {
+            apply_harvesting(world, caster_oid, target_oid);
+        }
+        SkillEffect::ConsumeBody => {
+            apply_consume_body(world, caster_oid, target_oid);
+        }
+        SkillEffect::DispelAll => dispel_all(world, target_oid, skill.magic_level),
+        SkillEffect::DispelBySlot { dispel } => instant::dispel_by_slot(world, ctx, skill, dispel),
+        SkillEffect::DispelBySlotProbability { dispel, rate } => {
+            instant::dispel_by_slot_probability(world, ctx, dispel, *rate)
+        }
+        SkillEffect::DispelByCategory { slot, rate, max } => {
+            dispel_by_category(world, target_oid, skill, slot, *rate, *max);
+        }
+        // The player can be attacked freely while the debuff lasts.
+        SkillEffect::PvpFlag => {
+            crate::game_loop::combat::pvp::update_pvp_flag(world, target_oid, 1);
+        }
+        SkillEffect::FakeDeath { .. } => fake_death(world, target_oid),
+        // May make the target lose its own target and stop what it is doing.
+        SkillEffect::TargetCancel { chance } => instant::target_cancel(world, ctx, skill, *chance),
+        // The chance to dodge skills of this magic type. It ends with the buff.
+        SkillEffect::SkillEvasion { magic_type, amount } => {
+            add_skill_evasion(world, target_oid, *magic_type, *amount);
+        }
+        SkillEffect::SkillTurning {
+            chance,
+            static_chance,
+        } => {
+            skill_turning(
+                world,
+                caster_oid,
+                target_oid,
+                skill,
+                *chance,
+                *static_chance,
+            );
+        }
+        SkillEffect::TargetMe => target_me(world, caster_oid, target_oid, skill, None),
+        SkillEffect::TargetMeProbability { chance } => {
+            target_me(world, caster_oid, target_oid, skill, Some(*chance));
+        }
+        // The caster becomes the creature that the monster hates most, by a small
+        // margin. Others can therefore still win it back.
+        SkillEffect::GetAgro => force_attack_target(world, target_oid, caster_oid),
+        SkillEffect::AddHate { power } => add_hate(world, caster_oid, target_oid, *power),
+        SkillEffect::DeleteHate { chance } => {
+            delete_hate(world, caster_oid, target_oid, skill, *chance)
+        }
+        SkillEffect::DeleteHateOfMe { chance } => {
+            delete_hate_of_me(world, caster_oid, target_oid, skill, *chance);
+        }
+        SkillEffect::Relax { .. } | SkillEffect::ChameleonRest { .. } => {
+            sit_down_to_rest(world, target_oid);
+        }
+        // Balance Life (1043) gives every member of the party the same percentage of
+        // HP. The total stays the same.
+        SkillEffect::RebalanceHp => {
+            rebalance_party_hp(world, caster_oid, skill);
+        }
+        SkillEffect::Cp { amount, percent } => cp(world, target_oid, *amount, *percent),
+        // These effects do nothing here.
+        //
+        // They change stats, act on every tick, or act when the bearer attacks or is
+        // attacked. All of that starts with their buff.
+        SkillEffect::StatModifier(_)
+        | SkillEffect::DamOverTime { .. }
+        | SkillEffect::HealOverTime { .. }
+        | SkillEffect::ManaDamOverTime { .. }
+        | SkillEffect::ManaHealOverTime { .. }
+        | SkillEffect::MpConsumePerLevel { .. }
+        | SkillEffect::DefenceTrait { .. }
+        | SkillEffect::AttackTrait { .. }
+        | SkillEffect::MagicMpCost { .. }
+        | SkillEffect::Reuse { .. }
+        | SkillEffect::DamageShield { .. }
+        | SkillEffect::PolearmSingleTarget
+        | SkillEffect::TriggerSkillByDamage { .. }
+        | SkillEffect::ChangeFishingMastery
+        | SkillEffect::Debuff
+        | SkillEffect::ProtectionBlessing
+        | SkillEffect::Lucky
+        | SkillEffect::Grow => {}
+        // These work only through the flag of their buff, see `game_loop::abnormal`.
+        // Monsters that look for players check `SILENT_MOVE`
+        // (`npc_ai::notices_target`).
+        SkillEffect::BlockActions { .. }
+        | SkillEffect::Root
+        | SkillEffect::Mute
+        | SkillEffect::PhysicalMute
+        | SkillEffect::DebuffBlock
+        | SkillEffect::SilentMove
+        | SkillEffect::BuffBlock
+        | SkillEffect::Passive
+        | SkillEffect::BlockMove
+        | SkillEffect::ImmobilePetBuff
+        | SkillEffect::NoblesseBless
+        | SkillEffect::DamageBlock { .. } => {}
+        // This acts when the buff is removed by death, see [`handle_buff_expire`].
+        SkillEffect::ResurrectionSpecial { .. } => {}
+        // These act once their buff has succeeded, see [`act_on_landed_buff`].
+        SkillEffect::Fear { .. } | SkillEffect::ClanGate => {}
+    }
+}
+
+/// A mounted player feeds the mount. A pet that eats by itself is handled in
+/// `servitor::apply_food_skill`.
+fn feed_mount(world: &mut World, player_oid: i32, ride: i32, wyvern: i32) {
+    const WYVERN_MOUNT_TYPE: u8 = 2;
+
+    let Some((mount_type, current)) =
+        helpers::player(world, player_oid).map(|p| (p.mount_type, p.mount_feed))
+    else {
+        return;
     };
-
-    for effect in &skill.effects {
-        let is_in_this_part = match part {
-            EffectPart::All => true,
-            EffectPart::Instant => !acts_when_it_starts(effect),
-            EffectPart::Lasting => acts_when_it_starts(effect),
-        };
-        if !is_in_this_part {
-            continue;
-        }
-        // Each damage effect can be dodged on its own. The debuff of the same skill may
-        // still succeed.
-        if is_damage_effect(effect) && skill_evasion_dodges(world, caster_oid, target_oid, skill) {
-            continue;
-        }
-        match effect {
-            // A mounted player feeds the mount. A pet that eats by itself is handled in
-            // `servitor::apply_food_skill`.
-            SkillEffect::Feed { ride, wyvern, .. } => {
-                let mount_type = world
-                    .objects
-                    .get_component::<crate::model::Player>(&target_oid)
-                    .map_or(0, |p| p.mount_type);
-                if mount_type != 0 {
-                    // Mount type 2 is the wyvern.
-                    let amount = if mount_type == 2 { *wyvern } else { *ride };
-                    let current = world
-                        .objects
-                        .get_component::<crate::model::Player>(&target_oid)
-                        .map_or(0, |p| p.mount_feed);
-                    crate::game_loop::admin::mounts::set_current_feed(
-                        world,
-                        target_oid,
-                        current + amount,
-                    );
-                }
-            }
-            SkillEffect::SummonCubic { cubic_id, cubic_level, chances } => {
-                crate::game_loop::skills::cubic::give_cubic(world, caster_oid, target_oid, *cubic_id, *cubic_level, *chances);
-            }
-            SkillEffect::SummonNpc { npc_id, npc_count, despawn_delay } => {
-                summon_npc(world, target_oid, skill, *npc_id, *npc_count, *despawn_delay);
-            }
-            SkillEffect::MagicalAttack { power } => instant::magical_attack(world, &ctx, skill, *power),
-            SkillEffect::ManaHeal { power } => {
-                mana_heal(world, caster_oid, target_oid, skill, *power, ManaHealKind::Flat);
-            }
-            SkillEffect::ManaHealByLevel { power } => {
-                mana_heal(world, caster_oid, target_oid, skill, *power, ManaHealKind::ByLevel);
-            }
-            SkillEffect::ManaHealPercent { power } => {
-                mana_heal(world, caster_oid, target_oid, skill, *power, ManaHealKind::Percent);
-            }
-            SkillEffect::MpRestore { amount, percent } => {
-                mp_restore(world, caster_oid, target_oid, *amount, *percent);
-            }
-            // This only asks the dead player. The resurrection happens when they accept,
-            // see `death::handle_revive_answer`.
-            SkillEffect::Resurrection { power, hp_percent, mp_percent, cp_percent } => {
-                crate::game_loop::death::revive_request(
-                    world,
-                    caster_oid,
-                    target_oid,
-                    *power,
-                    *hp_percent,
-                    *mp_percent,
-                    *cp_percent,
-                    skill.id,
-                );
-            }
-            // The player already holds the collar of the pet.
-            SkillEffect::SummonPet => {
-                crate::game_loop::servitor::summon_pet(world, target_oid);
-            }
-            SkillEffect::Summon {
-                npc_id,
-                life_time,
-                consume_item_id,
-                consume_item_count,
-                owner_exp_share,
-            } => {
-                let servitor = crate::game_loop::servitor::summon_servitor(
-                    world,
-                    target_oid,
-                    *npc_id,
-                    skill.id,
-                    *life_time,
-                    *consume_item_id,
-                    *consume_item_count,
-                );
-                if let Some(servitor) = servitor {
-                    world.objects.add_components(
-                        &servitor,
-                        crate::model::components::summons::OwnerExpShare(*owner_exp_share),
-                    );
-                }
-            }
-            // A monster attacks a random creature nearby. A player only changes the
-            // selected target.
-            SkillEffect::Confuse { chance } => {
-                if !confuse_chance_passes(world, caster_oid, target_oid, skill, *chance) {
-                    crate::game_loop::helpers::send_sm_bare_to_player(
-                        world,
-                        caster_oid,
-                        server_packets::sm_ids::YOUR_CONFUSION_SPELL_FAILED,
-                    );
-                    continue;
-                }
-                let Some(victim) = confusion_victim(world, target_oid) else { continue };
-                retarget_onto(world, target_oid, victim);
-            }
-            SkillEffect::FlyAway { radius } => fly::throw_away(world, caster_oid, target_oid, *radius),
-            SkillEffect::FlySelf { .. } => fly::finish_charge(world, caster_oid),
-            SkillEffect::ElementSeed { element } => ct0::add_element_seed(world, target_oid, *element),
-            SkillEffect::CpDamPercent { power } => ct0::cp_dam_percent(world, target_oid, *power),
-            SkillEffect::MpByLevel { power } => ct0::mp_by_level(world, caster_oid, *power),
-            SkillEffect::RunAway { chance, seconds } => {
-                ct0::run_away(world, caster_oid, target_oid, skill, *chance, *seconds);
-            }
-            SkillEffect::Distrust { chance, seconds } => {
-                ct0::distrust(world, caster_oid, target_oid, skill, *chance, *seconds);
-            }
-            // The buff itself does the work of these three. `ClanGate` also sends its
-            // message below, when the buff is active.
-            SkillEffect::ChangeFishingMastery | SkillEffect::Debuff | SkillEffect::ClanGate => {}
-            SkillEffect::StaticDamage { power } => {
-                ct0::static_damage(world, caster_oid, target_oid, skill, *power);
-            }
-            SkillEffect::RandomizeHate { chance } => {
-                randomize_hate(world, caster_oid, target_oid, skill, *chance);
-            }
-            // Drains MP instead of HP, with its own formula, critical limit and chance.
-            SkillEffect::MagicalAttackMp { power, critical, critical_limit } => instant::magical_attack_mp(world, &ctx, skill, *power, *critical, *critical_limit),
-            SkillEffect::PhysicalAttack { power, p_atk_mod, p_def_mod, critical_chance, ignore_shield_defence }
-            // The same formula with one more factor at the end.
-            | SkillEffect::PhysicalAttackHpLink { power, p_atk_mod, p_def_mod, critical_chance, ignore_shield_defence } => {
-                let hp_link = matches!(effect, SkillEffect::PhysicalAttackHpLink { .. });
-                physical_attack(
-                    world,
-                    caster_oid,
-                    target_oid,
-                    skill,
-                    ss,
-                    *power,
-                    *p_atk_mod,
-                    *p_def_mod,
-                    *critical_chance,
-                    *ignore_shield_defence,
-                    hp_link,
-                );
-            }
-            // Works only through its buff.
-            SkillEffect::PolearmSingleTarget => {}
-            // Casts another skill at once and for free. A skill that calls itself at the
-            // same level is skipped, because it would never end.
-            SkillEffect::CallSkill {
-                skill_id,
-                skill_level,
-                chance,
-            } => {
-                if *skill_id == skill.id && *skill_level == skill.level {
-                    continue;
-                }
-                if *chance < 100 && world.roll(100) > *chance {
-                    continue;
-                }
-                let Some(called) = skill_by_id(world, *skill_id, *skill_level)
-                else {
-                    continue;
-                };
-                apply_skill_effects(world, caster_oid, target_oid, &called);
-            }
-            // The bonus is set at once, so that a cast during the night works immediately.
-            SkillEffect::NightStatModify { .. } => {
-                let night = crate::game_loop::upkeep::game_time::is_night_at(commons::util::now_millis());
-                crate::game_loop::stats::night_stats::refresh_one(world, target_oid, night);
-            }
-            // This acts when the buff is removed by death, see [`handle_buff_expire`].
-            SkillEffect::ResurrectionSpecial { .. } => {}
-            SkillEffect::Betray => betray(world, caster_oid, target_oid),
-            // The buff itself roots the servitor.
-            SkillEffect::ImmobilePetBuff => {}
-            // Chant of Gate (1429) teleports the party to the caster without asking them.
-            SkillEffect::CallParty => {
-                call_party(world, caster_oid);
-            }
-            SkillEffect::Blow { power, chance_bonus, critical_chance, backstab } => instant::blow(world, &ctx, skill, *power, *chance_bonus, *critical_chance, *backstab),
-            SkillEffect::Lethal { full_lethal, half_lethal } => instant::lethal(world, &ctx, skill, *full_lethal, *half_lethal),
-            SkillEffect::HpDrain { power, percentage } => instant::hp_drain(world, &ctx, skill, *power, *percentage),
-            // Unlock (27) on a door.
-            SkillEffect::OpenDoor { chance, is_item } => instant::open_door(world, &ctx, skill, *chance, *is_item),
-            // Unlock (27) on a chest. The levels decide, not a roll: a chest of a suitable
-            // level opens, any other one attacks. An opened chest drops its loot but gives
-            // no XP.
-            SkillEffect::OpenChest => instant::open_chest(world, &ctx),
-            SkillEffect::Bluff { chance } => {
-                bluff(world, caster_oid, target_oid, skill, *chance);
-            }
-            // Erase (1395) sends away the summon it is cast on.
-            SkillEffect::Unsummon { chance } => instant::unsummon(world, &ctx, skill, *chance),
-            // Curse Death Link (1159) is stronger the fewer HP the caster has: `power * (2
-            // - 2 * HP / max HP)`. At full HP it does nothing.
-            SkillEffect::DeathLink { power } => instant::death_link(world, &ctx, skill, *power),
-            SkillEffect::HpByLevel { power } => hp_by_level(world, caster_oid, *power),
-            SkillEffect::Heal { power } => instant::heal(world, &ctx, skill, *power),
-            SkillEffect::HealPercent { power } => instant::heal_percent(world, &ctx, skill, *power),
-            SkillEffect::FocusMomentum { amount, max_charges } => {
-                focus_momentum(world, target_oid, *amount, *max_charges);
-            }
-            SkillEffect::EnergyAttack { power, critical_chance, p_def_mod, ignore_shield_defence } => instant::energy_attack(world, &ctx, skill, *power, *critical_chance, *p_def_mod, *ignore_shield_defence),
-            SkillEffect::GiveItem { item_id, item_count, item_enchant_level } => {
-                give_item(world, target_oid, *item_id, *item_count, *item_enchant_level);
-            }
-            SkillEffect::GiveItemRandom { groups } => {
-                give_item_random(world, target_oid, groups);
-            }
-            SkillEffect::GiveSp { sp } => give_sp(world, caster_oid, target_oid, *sp),
-            SkillEffect::ChangeAppearance { part, value } => {
-                change_appearance(world, target_oid, *part, *value);
-            }
-            // Lowers a player's Death Penalty by one level.
-            SkillEffect::Recovery => {
-                if world.objects.has_component::<crate::model::Player>(&target_oid) {
-                    crate::game_loop::combat::death::death_penalty::decrease(world, target_oid);
-                }
-            }
-            SkillEffect::FishingCast => {
-                crate::game_loop::activities::fishing::cast_line(world, caster_oid);
-            }
-            SkillEffect::Pumping { power } => {
-                crate::game_loop::activities::fishing::combat::apply_fishing_move(
-                    world,
-                    caster_oid,
-                    crate::game_loop::activities::fishing::combat::FishingMove::Pumping,
-                    *power,
-                    skill.level,
-                );
-            }
-            SkillEffect::Reeling { power } => {
-                crate::game_loop::activities::fishing::combat::apply_fishing_move(
-                    world,
-                    caster_oid,
-                    crate::game_loop::activities::fishing::combat::FishingMove::Reeling,
-                    *power,
-                    skill.level,
-                );
-            }
-            SkillEffect::TeleportToTarget => {
-                teleport_to_target(world, caster_oid, target_oid);
-            }
-            SkillEffect::Escape { dest } => {
-                if may_escape(world, caster_oid, target_oid) {
-                    escape_to(world, target_oid, *dest);
-                }
-            }
-            // The scrolls that lead to a fixed place.
-            SkillEffect::Teleport { x, y, z } => {
-                if may_escape(world, caster_oid, target_oid) {
-                    crate::game_loop::death::teleport_player(world, target_oid, *x, *y, *z);
-                }
-            }
-            // Changes HP by a fixed amount or by a percentage of the maximum HP. It does
-            // not work on raid bosses, doors or protected HP.
-            SkillEffect::Hp { amount, percent } => instant::hp(world, &ctx, *amount, *percent),
-            SkillEffect::CallPc { item_id, item_count } => {
-                call_pc_player(world, caster_oid, target_oid, *item_id, *item_count);
-                call_pc(world, caster_oid, target_oid, skill);
-            }
-            SkillEffect::CreateHeadquarter { advanced } => {
-                // The siege rules are checked inside.
-                crate::game_loop::siege::place_siege_flag(world, caster_oid, *advanced);
-            }
-            SkillEffect::TakeCastle => {
-                crate::game_loop::siege::engrave(world, caster_oid, target_oid);
-            }
-            SkillEffect::OpenRecipeBook { dwarven } => {
-                open_recipe_book(world, caster_oid, *dwarven);
-            }
-            SkillEffect::Spoil => {
-                apply_spoil(world, caster_oid, target_oid, skill);
-            }
-            SkillEffect::Sweeper => {
-                apply_sweeper(world, caster_oid, target_oid);
-            }
-            SkillEffect::Sow => {
-                apply_sow(world, caster_oid, target_oid);
-            }
-            SkillEffect::Harvesting => {
-                apply_harvesting(world, caster_oid, target_oid);
-            }
-            SkillEffect::ConsumeBody => {
-                apply_consume_body(world, caster_oid, target_oid);
-            }
-            // Its critical first hit comes below, because it only happens if the debuff
-            // succeeded.
-            SkillEffect::DamOverTime { .. } => {}
-            SkillEffect::DispelAll => dispel_all(world, target_oid, skill.magic_level),
-            SkillEffect::Grow => {}
-            SkillEffect::DispelBySlot { dispel } => instant::dispel_by_slot(world, &ctx, skill, dispel),
-            SkillEffect::DispelBySlotProbability { dispel, rate } => instant::dispel_by_slot_probability(world, &ctx, dispel, *rate),
-            SkillEffect::DispelByCategory { slot, rate, max } => {
-                dispel_by_category(world, target_oid, skill, slot, *rate, *max);
-            }
-            // The player can be attacked freely while the debuff lasts.
-            SkillEffect::PvpFlag => {
-                crate::game_loop::combat::pvp::update_pvp_flag(world, target_oid, 1);
-            }
-            SkillEffect::StatModifier(_) => {} // collected below
-            // These effects work only through the flag of their buff, see
-            // `game_loop::abnormal`.
-            SkillEffect::BlockActions { .. }
-            | SkillEffect::Root
-            | SkillEffect::Mute
-            | SkillEffect::PhysicalMute
-            | SkillEffect::DebuffBlock
-            // Monsters that look for players check the `SILENT_MOVE` flag
-            // (`npc_ai::notices_target`).
-            | SkillEffect::SilentMove
-            | SkillEffect::Lucky
-            | SkillEffect::BuffBlock
-            | SkillEffect::Passive
-            | SkillEffect::BlockMove
-            | SkillEffect::TriggerSkillByDamage { .. }
-            | SkillEffect::NoblesseBless
-            | SkillEffect::DamageBlock { .. } => {}
-            SkillEffect::FakeDeath { .. } => fake_death(world, target_oid),
-            // The victim runs for the first time further below, when the fear has
-            // succeeded.
-            SkillEffect::Fear { .. } => {}
-            // May make the target lose its own target and stop what it is doing.
-            SkillEffect::TargetCancel { chance } => instant::target_cancel(world, &ctx, skill, *chance),
-            // The chance to dodge skills of this magic type. It ends with the buff.
-            SkillEffect::SkillEvasion { magic_type, amount } => {
-                // Not every NPC has `StatModifiers`, so they are added if they are missing.
-                let mut mods = world
-                    .objects
-                    .get_component::<StatModifiers>(&target_oid)
-                    .cloned()
-                    .unwrap_or_default();
-                *mods.skill_evasion.entry(*magic_type).or_insert(0.0) += *amount;
-                world.objects.add_components(&target_oid, mods);
-            }
-            SkillEffect::SkillTurning {
-                chance,
-                static_chance,
-            } => {
-                skill_turning(world, caster_oid, target_oid, skill, *chance, *static_chance);
-            }
-            SkillEffect::TargetMe => target_me(world, caster_oid, target_oid, skill, None),
-            SkillEffect::TargetMeProbability { chance } => {
-                target_me(world, caster_oid, target_oid, skill, Some(*chance));
-            }
-            // The caster becomes the creature that the monster hates most, by a small
-            // margin. Others can therefore still win it back.
-            SkillEffect::GetAgro => force_attack_target(world, target_oid, caster_oid),
-            SkillEffect::AddHate { power } => add_hate(world, caster_oid, target_oid, *power),
-            SkillEffect::DeleteHate { chance } => {
-                delete_hate(world, caster_oid, target_oid, skill, *chance)
-            }
-            SkillEffect::DeleteHateOfMe { chance } => {
-                delete_hate_of_me(world, caster_oid, target_oid, skill, *chance);
-            }
-            // These effects work through the ticks of their buff.
-            SkillEffect::HealOverTime { .. } | SkillEffect::ManaDamOverTime { .. } | SkillEffect::ManaHealOverTime { .. } | SkillEffect::MpConsumePerLevel { .. } => {}
-            // The player sits down.
-            SkillEffect::Relax { .. } | SkillEffect::ChameleonRest { .. } => {
-                if world.objects.has_component::<crate::model::Player>(&target_oid)
-                    && !crate::game_loop::character::sit_stand::is_sitting(world, target_oid)
-                {
-                    crate::game_loop::character::sit_stand::sit_down(world, target_oid);
-                }
-            }
-            // Balance Life (1043) gives every member of the party the same percentage of
-            // HP. The total stays the same.
-            SkillEffect::RebalanceHp => {
-                rebalance_party_hp(world, caster_oid, skill);
-            }
-            SkillEffect::Cp { amount, percent } => cp(world, target_oid, *amount, *percent),
-            SkillEffect::ProtectionBlessing => {}
-            // These effects work through their buff and act when the bearer attacks or is
-            // attacked.
-            SkillEffect::DefenceTrait { .. }
-            | SkillEffect::AttackTrait { .. } => {}
-            // These also work only through their buff.
-            SkillEffect::MagicMpCost { .. }
-            | SkillEffect::Reuse { .. }
-            | SkillEffect::DamageShield { .. } => {}
-        }
+    if mount_type == 0 {
+        return;
     }
+    let amount = if mount_type == WYVERN_MOUNT_TYPE {
+        wyvern
+    } else {
+        ride
+    };
+    crate::game_loop::admin::mounts::set_current_feed(world, player_oid, current + amount);
+}
 
-    if part != EffectPart::Instant
-        && apply_continuous_effects(world, caster_oid, target_oid, skill, None)
+/// A monster attacks a random creature nearby. A player only changes the selected target.
+fn confuse(world: &mut World, ctx: &instant::CastCtx, skill: &Skill, chance: i32) {
+    if !confuse_chance_passes(world, ctx.caster_oid, ctx.target_oid, skill, chance) {
+        helpers::send_sm_bare_to_player(
+            world,
+            ctx.caster_oid,
+            server_packets::sm_ids::YOUR_CONFUSION_SPELL_FAILED,
+        );
+        return;
+    }
+    if let Some(victim) = confusion_victim(world, ctx.target_oid) {
+        retarget_onto(world, ctx.target_oid, victim);
+    }
+}
+
+/// Casts another skill at once and for free. A skill that calls itself at the same level is
+/// skipped, because it would never end.
+fn call_skill(
+    world: &mut World,
+    ctx: &instant::CastCtx,
+    caller: &Skill,
+    (skill_id, skill_level): (i32, i32),
+    chance: i32,
+) {
+    if skill_id == caller.id && skill_level == caller.level {
+        return;
+    }
+    if chance < 100 && world.roll(100) > chance {
+        return;
+    }
+    if let Some(called) = skill_by_id(world, skill_id, skill_level) {
+        apply_skill_effects(world, ctx.caster_oid, ctx.target_oid, &called);
+    }
+}
+
+fn add_skill_evasion(world: &mut World, target_oid: i32, magic_type: i32, amount: f64) {
+    // Not every NPC has `StatModifiers`, so they are added if they are missing.
+    let mut mods = world
+        .objects
+        .get_component::<StatModifiers>(&target_oid)
+        .cloned()
+        .unwrap_or_default();
+    *mods.skill_evasion.entry(magic_type).or_insert(0.0) += amount;
+    world.objects.add_components(&target_oid, mods);
+}
+
+fn sit_down_to_rest(world: &mut World, player_oid: i32) {
+    use crate::game_loop::character::sit_stand;
+    if world
+        .objects
+        .has_component::<crate::model::Player>(&player_oid)
+        && !sit_stand::is_sitting(world, player_oid)
     {
-        // The victim runs away from the caster at once. The next runs follow with the ticks
-        // of the buff. A sitting victim only stands up at first.
-        if skill
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::Fear { .. }))
-            && fear_can_start(world, target_oid)
-        {
-            crate::game_loop::skills::cast::abort_cast(world, target_oid);
-            crate::game_loop::character::sit_stand::interrupt_rest(world, target_oid);
-            crate::game_loop::activities::fishing::stop_fishing(world, target_oid);
-            if let Some(caster_at) = maybe_position(world, caster_oid) {
-                let source = FearSource {
-                    x: caster_at.x,
-                    y: caster_at.y,
-                };
-                world.objects.add_components(&target_oid, source);
-                run_from(world, Some((source.x, source.y)), target_oid, FEAR_DISTANCE);
-            }
-        }
-        if skill
-            .effects
-            .iter()
-            .any(|e| matches!(e, SkillEffect::ClanGate))
-        {
-            ct0::tell_clan_that_the_gate_is_open(world, target_oid);
-        }
+        sit_stand::sit_down(world, player_oid);
     }
+}
+
+/// What a lasting effect does at once when its buff has succeeded.
+fn act_on_landed_buff(world: &mut World, caster_oid: i32, target_oid: i32, skill: &Skill) {
+    let is_fear = |e: &SkillEffect| matches!(e, SkillEffect::Fear { .. });
+    if skill.effects.iter().any(is_fear) && fear_can_start(world, target_oid) {
+        flee_from_caster(world, caster_oid, target_oid);
+    }
+    let is_clan_gate = |e: &SkillEffect| matches!(e, SkillEffect::ClanGate);
+    if skill.effects.iter().any(is_clan_gate) {
+        ct0::tell_clan_that_the_gate_is_open(world, target_oid);
+    }
+}
+
+/// The victim of a fear runs away from the caster at once. The next runs follow with the
+/// ticks of the buff. A sitting victim only stands up at first.
+fn flee_from_caster(world: &mut World, caster_oid: i32, victim_oid: i32) {
+    crate::game_loop::skills::cast::abort_cast(world, victim_oid);
+    crate::game_loop::character::sit_stand::interrupt_rest(world, victim_oid);
+    crate::game_loop::activities::fishing::stop_fishing(world, victim_oid);
+    let Some(caster_at) = maybe_position(world, caster_oid) else {
+        return;
+    };
+    let source = FearSource {
+        x: caster_at.x,
+        y: caster_at.y,
+    };
+    world.objects.add_components(&victim_oid, source);
+    run_from(
+        world,
+        Some((caster_at.x, caster_at.y)),
+        victim_oid,
+        FEAR_DISTANCE,
+    );
 }
 
 /// No escape skill takes anybody out of an Olympiad match.
