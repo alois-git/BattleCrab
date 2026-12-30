@@ -5,6 +5,11 @@
 		<npc>31733</npc> <!-- Adventurers' Guildsman -->
 		<npc>31734</npc> <!-- Adventurers' Guildsman -->
 		<npc>31738</npc> <!-- Adventurers' Guildsman -->
+		<npc>31991</npc> <!-- Adventure Guildsman -->
+		<npc>31992</npc> <!-- Adventure Guildsman -->
+		<npc>31993</npc> <!-- Adventure Guildsman -->
+		<npc>31994</npc> <!-- Adventure Guildsman -->
+		<npc>31995</npc> <!-- Adventure Guildsman -->
 	</npcs>
 	<item>
 		<!-- Skull of the Dead: C-Grade -->
