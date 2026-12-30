@@ -2,14 +2,18 @@
 //! the windows of the members.
 
 use crate::game_loop::helpers::send_to_player;
+use crate::game_loop::skills::skill_by_id;
 
 use crate::geo::distance::within_2d_xy;
 
 use crate::model::Player;
 
+use crate::model::components::skills::Buffs;
 use crate::model::components::social::PartyRef;
 use crate::model::components::space::Position;
 use crate::model::components::stats::{PlayerVitals, Vitals};
+use crate::model::components::summons::PetOf;
+use crate::model::skill::target::OperateType;
 use crate::network::server_packets::{self, PartyMemberView};
 use crate::scheduler::ScheduledTask;
 
@@ -21,6 +25,11 @@ pub(crate) const REQUEST_TIMEOUT_TICKS: u64 = 15 * 10;
 const PARTY_REQUEST_TIMEOUT_TICKS: u64 = 30 * 10;
 /// How often the members get each other's positions: every 12 seconds.
 const POSITION_BROADCAST_TICKS: u64 = 12 * 10;
+
+// Whose buffs `PartySpelled` carries.
+const PLAYER_BUFFS: i32 = 0;
+const PET_BUFFS: i32 = 1;
+const SERVITOR_BUFFS: i32 = 2;
 
 /// Finds a player who is online. Capital and small letters do not matter.
 pub(crate) fn find_player_by_name(world: &World, name: &str) -> Option<(u32, i32)> {
@@ -123,6 +132,40 @@ pub(crate) fn notify_party_vitals(world: &World, object_id: i32) {
 /// Updates the party windows of the others after a level up.
 pub(crate) fn notify_party_all(world: &World, object_id: i32) {
     notify_party_window(world, object_id);
+}
+
+/// Shows the party the buffs of a member, or of a member's pet or servitor. Without a party
+/// only the owner sees the buffs of a summon. Toggles are left out, as in aCis.
+pub(crate) fn show_buffs_to_party(world: &World, object_id: i32) {
+    let owner = crate::game_loop::servitor::owner_of(world, object_id);
+    let party = world
+        .objects
+        .get_component::<PartyRef>(&owner.unwrap_or(object_id))
+        .map(|party| party.0);
+    if party.is_none() && owner.is_none() {
+        return;
+    }
+    let Some(buffs) = world.objects.get_component::<Buffs>(&object_id) else {
+        return;
+    };
+    let mut shown = crate::network::enter_world::buffs_with_icon(buffs, world.tick);
+    shown.retain(|&(skill_id, level, _)| {
+        skill_by_id(world, skill_id, level)
+            .is_none_or(|skill| skill.operate_type != OperateType::Toggle)
+    });
+    let kind = if owner.is_none() {
+        PLAYER_BUFFS
+    } else if world.objects.has_component::<PetOf>(&object_id) {
+        PET_BUFFS
+    } else {
+        SERVITOR_BUFFS
+    };
+    let packet = server_packets::party_spelled(kind, object_id, &shown);
+    match (party, owner) {
+        (Some(party_id), _) => broadcast_to_party(world, party_id, &packet, None),
+        (None, Some(owner)) => send_to_player(world, owner, packet),
+        (None, None) => {}
+    }
 }
 
 fn notify_party_window(world: &World, object_id: i32) {

@@ -673,3 +673,59 @@ fn a_party_buff_reaches_the_summons_of_the_members() {
         assert_eq!(live_buffs(&world, oid), vec![CHANT], "{oid}");
     }
 }
+
+/// The `(kind, object id, skill ids)` of every `PartySpelled` a player got.
+fn party_buff_lists(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Vec<(i32, i32, Vec<i32>)> {
+    let int = |p: &[u8], at: usize| i32::from_le_bytes(p[at..at + 4].try_into().unwrap());
+    drain(rx)
+        .iter()
+        .filter(|p| p[0] == crate::network::server_packets::opcodes::PARTY_SPELLED)
+        .map(|p| {
+            let skills = (0..int(p, 9) as usize).map(|i| int(p, 13 + i * 10));
+            (int(p, 1), int(p, 5), skills.collect())
+        })
+        .collect()
+}
+
+#[test]
+fn the_party_sees_the_buffs_of_members_and_summons() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let mut mate_rx = ingame_caster(&mut world, 2, 4301, 50, 0);
+    make_party(&mut world, &[OWNER, 4301], LootRule::FindersKeepers);
+    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
+    learn_buff(&mut world, TargetType::Self_, AffectScope::Party);
+    party_buff_lists(&mut rx);
+    party_buff_lists(&mut mate_rx);
+
+    handle_request_magic_skill_use(&mut world, CID, &magic_skill_use_body(CHANT, false));
+    advance_ticks(&mut world, 20);
+    let seen_by_mate = party_buff_lists(&mut mate_rx);
+    for expected in [(0, OWNER), (0, 4301), (2, servitor)] {
+        assert!(
+            seen_by_mate.contains(&(expected.0, expected.1, vec![CHANT])),
+            "{expected:?} in {seen_by_mate:?}"
+        );
+    }
+
+    crate::game_loop::skills::effects::handle_buff_expire(&mut world, OWNER, CHANT);
+    assert!(party_buff_lists(&mut mate_rx).contains(&(0, OWNER, vec![])));
+}
+
+#[test]
+fn a_new_member_and_the_party_see_each_others_buffs() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let _mate_rx = ingame_caster(&mut world, 2, 4301, 50, 0);
+    let mut new_rx = ingame_caster(&mut world, 3, 4302, 80, 0);
+    let party = make_party(&mut world, &[OWNER, 4301], LootRule::FindersKeepers);
+    learn_buff(&mut world, TargetType::Self_, AffectScope::Party);
+    handle_request_magic_skill_use(&mut world, CID, &magic_skill_use_body(CHANT, false));
+    advance_ticks(&mut world, 20);
+    assert!(party_buff_lists(&mut new_rx).is_empty());
+
+    crate::game_loop::party::add_party_member(&mut world, party, 4302);
+    let seen = party_buff_lists(&mut new_rx);
+    assert!(seen.contains(&(0, OWNER, vec![CHANT])), "{seen:?}");
+    assert!(seen.contains(&(0, 4302, vec![])), "{seen:?}");
+}

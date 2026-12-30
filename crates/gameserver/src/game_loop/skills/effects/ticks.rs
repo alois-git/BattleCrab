@@ -574,6 +574,7 @@ fn handle_buff_expire_inner(world: &mut World, player_object_id: i32, skill_id: 
             crate::network::enter_world::abnormal_status_update(buffs, now),
         );
     }
+    crate::game_loop::party::show_buffs_to_party(world, player_object_id);
     if was_short_buff {
         helpers::send_to_player(
             world,

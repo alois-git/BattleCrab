@@ -217,6 +217,8 @@ pub(crate) fn send_pet_info(world: &World, owner_oid: i32, servitor_oid: i32, ki
         return;
     };
     send_to_player(world, owner_oid, pkt);
+    // `PetInfo` clears the buff icons of the summon in the client.
+    crate::game_loop::party::show_buffs_to_party(world, servitor_oid);
     send_pet_status_update(world, owner_oid, servitor_oid);
 }
 

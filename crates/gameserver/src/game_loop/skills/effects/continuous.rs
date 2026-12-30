@@ -314,6 +314,7 @@ fn show_buff_icons(world: &World, player_oid: i32, new_skill_id: i32) {
     };
     let now = world.tick;
     helpers::send_to_player(world, player_oid, abnormal_status_update(buffs, now));
+    crate::game_loop::party::show_buffs_to_party(world, player_oid);
     let Some(potion) = buffs
         .0
         .iter()

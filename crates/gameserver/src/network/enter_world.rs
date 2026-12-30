@@ -310,24 +310,37 @@ pub fn abnormal_status_update(
 ) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ABNORMAL_STATUS_UPDATE);
-    // Passive effects such as the grade penalty have no icon. Healing potions are sent with
-    // `ShortBuffStatusUpdate` instead.
-    let shown = buffs
-        .0
-        .iter()
-        .filter(|b| !b.passive && b.displayed && !is_short_buff(b));
-    w.write_i16(shown.clone().count() as i16);
-    for buff in shown {
-        let remaining_secs = if buff.expires_at_tick == u64::MAX {
-            -1
-        } else {
-            (buff.expires_at_tick.saturating_sub(now_tick) / 10) as i32
-        };
-        w.write_i32(buff.skill_id);
-        w.write_i16(buff.skill_level as i16);
+    let shown = buffs_with_icon(buffs, now_tick);
+    w.write_i16(shown.len() as i16);
+    for (skill_id, level, remaining_secs) in shown {
+        w.write_i32(skill_id);
+        w.write_i16(level as i16);
         w.write_i32(remaining_secs);
     }
     w.into_bytes()
+}
+
+/// `(skill id, level, remaining seconds)` of each buff with an icon in the buff list.
+///
+/// Passive effects such as the grade penalty have no icon. Healing potions are sent with
+/// `ShortBuffStatusUpdate` instead.
+pub fn buffs_with_icon(
+    buffs: &crate::model::components::skills::Buffs,
+    now_tick: u64,
+) -> Vec<(i32, i32, i32)> {
+    buffs
+        .0
+        .iter()
+        .filter(|b| !b.passive && b.displayed && !is_short_buff(b))
+        .map(|buff| {
+            let remaining_secs = if buff.expires_at_tick == u64::MAX {
+                -1
+            } else {
+                (buff.expires_at_tick.saturating_sub(now_tick) / 10) as i32
+            };
+            (buff.skill_id, buff.skill_level, remaining_secs)
+        })
+        .collect()
 }
 
 /// Tells the client that the character stands where it is (0x01). The target equals the

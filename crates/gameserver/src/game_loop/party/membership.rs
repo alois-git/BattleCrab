@@ -73,8 +73,9 @@ pub(crate) fn add_party_member(world: &mut World, party_id: u32, new_member: i32
             }
         }
     }
-    // Everyone now sees the others as party members.
+    // Everyone now sees the others as party members, with their buffs.
     for &m in &members {
+        super::show_buffs_to_party(world, m);
         broadcast_user_info(world, m);
     }
 
