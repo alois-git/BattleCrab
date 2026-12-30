@@ -4,7 +4,9 @@
 use super::cursed_weapon;
 use crate::game_loop::character::{inventory, sit_stand};
 use crate::game_loop::helpers::is_dead;
+use crate::game_loop::helpers::player;
 use crate::game_loop::helpers::send_action_failed;
+use crate::game_loop::helpers::send_sm_bare_to_client;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::moderation::punishment;
 use crate::game_loop::net::broadcast;
@@ -14,9 +16,9 @@ use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::{items, quests};
 use crate::model::components::commerce::GroundItem;
 use crate::model::components::space::{Position, RegionCell};
-use crate::model::inventory::Inventory;
+use crate::model::inventory::{Inventory, ItemInstance};
 use crate::network::client_packets as cp;
-use crate::network::server_packets::{self, GroundItemView};
+use crate::network::server_packets::{self, GroundItemView, sm_ids};
 use crate::scheduler::ScheduledTask;
 use crate::world::{World, region_of};
 
@@ -274,7 +276,7 @@ pub(crate) fn pickup_ground_item(
     }
     // For a while only the owner, their party or their command channel can take the item.
     if is_reserved_for_others(world, &g, player_oid) {
-        use crate::network::server_packets::{SmParam, sm_ids};
+        use crate::network::server_packets::SmParam;
         let sm = if g.item_id == crate::data::item_data::ADENA_ID {
             server_packets::system_message_with(
                 sm_ids::YOU_HAVE_FAILED_TO_PICK_UP_S1_ADENA,
@@ -322,7 +324,7 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
         crate::game_loop::helpers::send_sm_and_action_failed(
             world,
             client_id,
-            server_packets::sm_ids::YOU_CANNOT_DISCARD_OR_DESTROY_AN_ITEM_WHILE_TRADING_AT_A_PRIVATE_STORE,
+            sm_ids::YOU_CANNOT_DISCARD_OR_DESTROY_AN_ITEM_WHILE_TRADING_AT_A_PRIVATE_STORE,
             &[],
         );
         return;
@@ -346,194 +348,201 @@ pub(crate) fn handle_request_drop_item(world: &mut World, client_id: u32, body: 
     if pkt.count == 0 {
         return;
     }
-    let Some((item_id, held, enchant, is_stackable, is_quest, dropable, augmented)) = world
+    let Some(item) = world
         .objects
         .get_component::<Inventory>(&player_oid)
-        .and_then(|inv| {
-            inv.by_object_id(pkt.object_id).map(|it| {
-                (
-                    it.item_id,
-                    it.count,
-                    it.enchant_level,
-                    crate::game_loop::items::augment_trade_allowed(world, it),
-                    it.is_augmented(),
-                )
-            })
-        })
-        .map(|(id, cnt, ench, augment_ok, augmented)| {
-            let t = world.data.item_data.get(id);
-            (
-                id,
-                cnt,
-                ench,
-                t.map(|t| t.is_stackable).unwrap_or(false),
-                t.map(|t| t.is_quest_item).unwrap_or(false),
-                t.map(|t| t.is_dropable()).unwrap_or(false) && augment_ok,
-                augmented,
-            )
-        })
+        .and_then(|inv| inv.by_object_id(pkt.object_id))
+        .copied()
     else {
         return;
     };
-    let Some(ppos) = maybe_position(world, player_oid) else {
+    let Some(player_pos) = maybe_position(world, player_oid) else {
         return;
     };
-    // Game masters may drop everything. For quest items and items that cannot be dropped,
-    // `GMTradeRestrictedItems` must be on as well.
-    let can_drop_all = world
-        .objects
-        .get_component::<crate::model::Player>(&player_oid)
-        .is_some_and(|p| p.can_override_cond(crate::game_loop::admin::DROP_ALL_ITEMS_ORDINAL));
-    let gm_bound_exempt = world.cfg.general.gm_trade_restricted_items && can_drop_all;
-    let cannot_discard = if augmented {
-        server_packets::sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED
-    } else {
-        server_packets::sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED
-    };
-    if !world.cfg.general.allow_discard_item && !can_drop_all {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(cannot_discard, &[]),
-        );
+    if let Err(refusal) = check_drop(world, player_oid, &item, &pkt, &player_pos) {
+        match refusal {
+            DropRefusal::Silent => {}
+            DropRefusal::Message(message_id) => {
+                send_sm_bare_to_client(world, client_id, message_id);
+            }
+            DropRefusal::Text(text) => items::send_item_message(world, client_id, &text),
+        }
         return;
     }
-    // A collar cannot be dropped while its pet carries items, because nobody could reach
-    // them any more.
-    let loaded_collar = world.data.pet_data.is_pet_collar(item_id)
-        && world
-            .objects
-            .get_component::<crate::model::inventory::PetInventory>(&player_oid)
-            .is_some_and(|inv| !inv.0.items().is_empty());
-    // If the player has fewer than asked for, nothing is dropped.
-    if (!dropable && !gm_bound_exempt)
-        || loaded_collar
-        || pkt.count > held
-        || world.data.zone_data.no_item_drop_at(ppos.x, ppos.y, ppos.z)
-    {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(cannot_discard, &[]),
-        );
-        return;
-    }
-    if (is_quest && !gm_bound_exempt) || (!is_stackable && pkt.count > 1) {
-        return;
-    }
-    // `Config.JAIL_DISABLE_TRANSACTION && player.isJailed()`.
-    if world.cfg.general.jail_disable_transaction
-        && world
-            .objects
-            .get_component::<crate::model::Player>(&player_oid)
-            .is_some_and(|p| p.jailed)
-    {
-        items::send_item_message(world, client_id, "You cannot drop items in Jail.");
-        return;
-    }
-    // With an open store nothing can be dropped, because the item may be for sale.
-    if world
-        .objects
-        .get_component::<crate::model::Player>(&player_oid)
-        .is_some_and(|p| p.store_type != 0)
-    {
-        send_to_client(world, client_id, server_packets::system_message_with( server_packets::sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM, &[], ));
-        return;
-    }
-    if crate::game_loop::activities::fishing::is_fishing(world, player_oid) {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2,
-                &[],
-            ),
-        );
-        return;
-    }
-    if world
-        .objects
-        .get_component::<crate::model::Player>(&player_oid)
-        .is_some_and(|p| p.is_flying())
-    {
-        return;
-    }
-    // Some quest items are only marked by their type. Here `GMTradeRestrictedItems` does
-    // not matter for game masters.
-    if world
-        .data
-        .item_data
-        .get(item_id)
-        .is_some_and(|t| t.type2 == TYPE2_QUEST)
-        && !can_drop_all
-    {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED_OR_EXCHANGED,
-                &[],
-            ),
-        );
-        return;
-    }
-    let dx = (pkt.x - ppos.x) as i64;
-    let dy = (pkt.y - ppos.y) as i64;
-    if ((dx * dx) + (dy * dy)) > (DROP_RADIUS * DROP_RADIUS)
-        || (pkt.z - ppos.z).abs() > DROP_MAX_Z_DIFF
-    {
-        send_to_client(
-            world,
-            client_id,
-            server_packets::system_message_with(
-                server_packets::sm_ids::THAT_IS_TOO_FAR_FROM_YOU_TO_DISCARD,
-                &[],
-            ),
-        );
-        return;
-    }
-    // Nothing can be dropped during a cast. This prevents cheating.
-    if let Some(casting) = world
-        .objects
-        .get_component::<crate::model::components::combat::Casting>(&player_oid)
-        && world
-            .objects
-            .get_component::<crate::model::components::skills::SkillBook>(&player_oid)
-            .is_some_and(|book| book.0.contains_key(&casting.0.skill_id))
-    {
-        // Some skills have no name in the data.
-        let text = match world.data.skill_data.name(casting.0.skill_id) {
-            Some(name) => format!("You cannot drop an item while casting {name}."),
-            None => "You cannot drop an item while casting.".to_string(),
-        };
-        items::send_item_message(world, client_id, &text);
-        return;
-    }
-    let count = pkt.count;
 
     items::unequip_if_worn(world, client_id, player_oid, pkt.object_id);
-
     let Some(change) =
-        inventory::remove_inventory_item_change(world, player_oid, pkt.object_id, count)
+        inventory::remove_inventory_item_change(world, player_oid, pkt.object_id, pkt.count)
     else {
         return;
     };
     inventory::send_inventory_update(world, player_oid, vec![change]);
     // The item stops in front of a wall or a closed door.
-    let (dx, dy, dz) = world
-        .geo
-        .get_valid_location(ppos.x, ppos.y, ppos.z, pkt.x, pkt.y, pkt.z);
+    let (x, y, z) = world.geo.get_valid_location(
+        player_pos.x,
+        player_pos.y,
+        player_pos.z,
+        pkt.x,
+        pkt.y,
+        pkt.z,
+    );
     spawn_ground_item(
         world,
-        item_id,
-        count,
-        enchant,
-        dx,
-        dy,
-        dz,
+        item.item_id,
+        pkt.count,
+        item.enchant_level,
+        x,
+        y,
+        z,
         player_oid,
         DropSource::Player,
     );
+}
+
+/// Why an item cannot be dropped, and what the player is told.
+enum DropRefusal {
+    Silent,
+    Message(i16),
+    Text(String),
+}
+
+fn check_drop(
+    world: &World,
+    player_oid: i32,
+    item: &ItemInstance,
+    pkt: &cp::items::RequestDropItem,
+    player_pos: &Position,
+) -> Result<(), DropRefusal> {
+    check_item_can_be_dropped(world, player_oid, item, pkt.count, player_pos)?;
+    check_player_is_free_to_drop(world, player_oid)?;
+
+    // Some quest items are only marked by their type. Here `GMTradeRestrictedItems` does
+    // not matter for game masters.
+    let has_quest_type = world
+        .data
+        .item_data
+        .get(item.item_id)
+        .is_some_and(|t| t.type2 == TYPE2_QUEST);
+    if has_quest_type && !can_drop_all_items(world, player_oid) {
+        return Err(DropRefusal::Message(
+            sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED_OR_EXCHANGED,
+        ));
+    }
+
+    let dx = (pkt.x - player_pos.x) as i64;
+    let dy = (pkt.y - player_pos.y) as i64;
+    if dx * dx + dy * dy > DROP_RADIUS * DROP_RADIUS
+        || (pkt.z - player_pos.z).abs() > DROP_MAX_Z_DIFF
+    {
+        return Err(DropRefusal::Message(
+            sm_ids::THAT_IS_TOO_FAR_FROM_YOU_TO_DISCARD,
+        ));
+    }
+    check_not_casting(world, player_oid)
+}
+
+fn check_item_can_be_dropped(
+    world: &World,
+    player_oid: i32,
+    item: &ItemInstance,
+    count: i64,
+    player_pos: &Position,
+) -> Result<(), DropRefusal> {
+    let cannot_discard = DropRefusal::Message(if item.is_augmented() {
+        sm_ids::THE_AUGMENTED_ITEM_CANNOT_BE_DISCARDED
+    } else {
+        sm_ids::THAT_ITEM_CANNOT_BE_DISCARDED
+    });
+    // Game masters may drop everything. For quest items and items that cannot be dropped,
+    // `GMTradeRestrictedItems` must be on as well.
+    let can_drop_all = can_drop_all_items(world, player_oid);
+    let can_drop_bound_items = world.cfg.general.gm_trade_restricted_items && can_drop_all;
+    if !world.cfg.general.allow_discard_item && !can_drop_all {
+        return Err(cannot_discard);
+    }
+
+    let template = world.data.item_data.get(item.item_id);
+    let is_dropable =
+        template.is_some_and(|t| t.is_dropable()) && items::augment_trade_allowed(world, item);
+    let (x, y, z) = (player_pos.x, player_pos.y, player_pos.z);
+    if (!is_dropable && !can_drop_bound_items)
+        || is_collar_of_loaded_pet(world, player_oid, item.item_id)
+        || count > item.count
+        || world.data.zone_data.no_item_drop_at(x, y, z)
+    {
+        return Err(cannot_discard);
+    }
+
+    let is_quest_item = template.is_some_and(|t| t.is_quest_item);
+    let is_stackable = template.is_some_and(|t| t.is_stackable);
+    if (is_quest_item && !can_drop_bound_items) || (!is_stackable && count > 1) {
+        return Err(DropRefusal::Silent);
+    }
+    Ok(())
+}
+
+fn can_drop_all_items(world: &World, player_oid: i32) -> bool {
+    player(world, player_oid)
+        .is_some_and(|p| p.can_override_cond(crate::game_loop::admin::DROP_ALL_ITEMS_ORDINAL))
+}
+
+/// A collar cannot be dropped while its pet carries items, because nobody could reach them
+/// any more.
+fn is_collar_of_loaded_pet(world: &World, player_oid: i32, item_id: i32) -> bool {
+    world.data.pet_data.is_pet_collar(item_id)
+        && world
+            .objects
+            .get_component::<crate::model::inventory::PetInventory>(&player_oid)
+            .is_some_and(|inv| !inv.0.items().is_empty())
+}
+
+/// Nobody can drop items in jail, with an open store, while fishing or while flying.
+fn check_player_is_free_to_drop(world: &World, player_oid: i32) -> Result<(), DropRefusal> {
+    let player = player(world, player_oid);
+    // `Config.JAIL_DISABLE_TRANSACTION && player.isJailed()`.
+    if world.cfg.general.jail_disable_transaction && player.is_some_and(|p| p.jailed) {
+        return Err(DropRefusal::Text(
+            "You cannot drop items in Jail.".to_string(),
+        ));
+    }
+    // The item may be for sale in the store.
+    if player.is_some_and(|p| p.store_type != 0) {
+        return Err(DropRefusal::Message(
+            sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM,
+        ));
+    }
+    if crate::game_loop::activities::fishing::is_fishing(world, player_oid) {
+        return Err(DropRefusal::Message(
+            sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2,
+        ));
+    }
+    if player.is_some_and(|p| p.is_flying()) {
+        return Err(DropRefusal::Silent);
+    }
+    Ok(())
+}
+
+/// Nothing can be dropped during a cast. This prevents cheating.
+fn check_not_casting(world: &World, player_oid: i32) -> Result<(), DropRefusal> {
+    use crate::model::components::{combat::Casting, skills::SkillBook};
+    let Some(casting) = world.objects.get_component::<Casting>(&player_oid) else {
+        return Ok(());
+    };
+    let skill_id = casting.0.skill_id;
+    let knows_skill = world
+        .objects
+        .get_component::<SkillBook>(&player_oid)
+        .is_some_and(|book| book.0.contains_key(&skill_id));
+    if !knows_skill {
+        return Ok(());
+    }
+    // Some skills have no name in the data.
+    Err(DropRefusal::Text(
+        match world.data.skill_data.name(skill_id) {
+            Some(name) => format!("You cannot drop an item while casting {name}."),
+            None => "You cannot drop an item while casting.".to_string(),
+        },
+    ))
 }
 
 /// Puts the saved items back on the ground at boot. The time an item was already lying
