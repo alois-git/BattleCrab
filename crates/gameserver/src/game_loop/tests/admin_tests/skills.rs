@@ -687,3 +687,29 @@ fn admin_skill_test_plays_the_animation_at_the_gm() {
     assert!(!has_opcode(&pkts, server_packets::opcodes::MAGIC_SKILL_USE));
     assert_eq!(count_system_messages(&pkts), 1);
 }
+
+/// The command also gives the skills that a trainer sells, although `AutoLearnSkills` is off.
+#[test]
+fn give_all_skills_gives_the_skills_of_the_trainer() {
+    let (mut world, ..) = admin_world();
+    let _gm_rx = ingame_player_access(&mut world, 1, 7841, 100);
+    let _target_rx = ingame_player_access(&mut world, 2, 7842, 0);
+    assert!(!world.cfg.character.auto_learn_skills);
+    let class_id = world
+        .objects
+        .get_component::<Player>(&7842)
+        .unwrap()
+        .class_id;
+    world
+        .data
+        .skill_trees
+        .insert_for_test(class_id, skill_learn(91, 1, "Sold by a trainer", 1, 100));
+    world
+        .objects
+        .add_components(&7841, model::components::combat::TargetRef(Some(7842)));
+
+    on_packet(&mut world, 1, build_admin("give_all_skills"));
+
+    let book = world.objects.get_component::<SkillBook>(&7842).unwrap();
+    assert_eq!(book.0.get(&91), Some(&1));
+}

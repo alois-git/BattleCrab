@@ -111,7 +111,7 @@ pub(super) fn admin_give_all_skills(world: &mut World, client_id: u32, object_id
 
 fn give_all_skills(world: &mut World, client_id: u32, object_id: i32) -> Guard<()> {
     let target = target::current_player(world, object_id).or_sm(sm_ids::INVALID_TARGET)?;
-    super::death::reward_skills(world, target);
+    super::death::give_all_available_skills(world, target);
     refresh_skill_list(world, target);
     let name = player_name_or_empty(world, target);
     send_message(
