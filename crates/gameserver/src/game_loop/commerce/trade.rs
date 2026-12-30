@@ -316,8 +316,9 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
                 .sum::<i64>()
         })
         .unwrap_or(0);
-    let add = pkt.count.min(held - already);
-    if add <= 0 {
+    // An offer of more than the player holds adds nothing (aCis).
+    let add = pkt.count;
+    if add <= 0 || add > held - already {
         return;
     }
     if let Some(t) = world.objects.get_component_mut::<Trade>(&me) {

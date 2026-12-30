@@ -295,8 +295,12 @@ pub(crate) fn validate_weight(world: &World, object_id: i32, added: i64) -> bool
     total_load(inventory, &world.data) + added <= i64::from(max_load(world, object_id))
 }
 
-/// Whether the bag has room for this many more slots. Quest items do not count.
+/// Whether the bag has room for this many more slots. Quest items do not count. What needs no
+/// new slot always fits, even if the bag holds more than it should (aCis).
 pub(crate) fn validate_capacity(world: &World, object_id: i32, slots: i64) -> bool {
+    if slots == 0 {
+        return true;
+    }
     let Some(inventory) = world.objects.get_component::<Inventory>(&object_id) else {
         return false;
     };

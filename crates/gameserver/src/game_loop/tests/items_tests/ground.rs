@@ -905,3 +905,12 @@ fn a_full_bag_leaves_the_item_on_the_ground() {
             .has_component::<model::components::commerce::GroundItem>(&sword)
     );
 }
+
+#[test]
+fn a_full_bag_still_takes_more_of_a_stack() {
+    let mut world = party_world(LootRule::FindersKeepers);
+    inventory::add_inventory_item(&mut world, FINDER, 57, 10).expect("adena");
+    world.cfg.character.inventory_max_no_dwarf = 0;
+    pick_up_at_feet(&mut world, 57, 400);
+    assert_eq!(held(&world, FINDER, 57), 210);
+}
