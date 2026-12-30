@@ -607,15 +607,22 @@ pub(crate) async fn write_player(
         .filter(entity::character_skills_save::Column::ClassIndex.eq(s.class_index))
         .exec(tx)
         .await?;
+    // A skill can have a running buff and a running cooldown at once. Both go into one row,
+    // because the skill and its level are the key of the table.
+    let mut cooldowns_without_buff: Vec<_> = s.skill_reuses.iter().collect();
     for (i, b) in s.skill_buffs.iter().enumerate() {
+        let cooldown = cooldowns_without_buff
+            .iter()
+            .position(|r| (r.reuse_key, r.skill_level) == (b.skill_id, b.skill_level))
+            .map(|found| cooldowns_without_buff.swap_remove(found));
         entity::character_skills_save::Entity::insert(entity::character_skills_save::ActiveModel {
             char_id: Set(char_id),
             skill_id: Set(b.skill_id),
             skill_level: Set(b.skill_level),
             skill_sub_level: Set(0),
             remaining_time: Set(b.remaining_time_secs),
-            reuse_delay: Set(0),
-            systime: Set(0),
+            reuse_delay: Set(cooldown.map_or(0, |r| r.reuse_delay)),
+            systime: Set(cooldown.map_or(0, |r| r.systime_ms)),
             restore_type: Set(0),
             class_index: Set(s.class_index),
             buff_index: Set(i as i32 + 1),
@@ -624,7 +631,7 @@ pub(crate) async fn write_player(
         .await?;
     }
     let buff_rows = s.skill_buffs.len() as i32;
-    for (i, r) in s.skill_reuses.iter().enumerate() {
+    for (i, r) in cooldowns_without_buff.iter().enumerate() {
         entity::character_skills_save::Entity::insert(entity::character_skills_save::ActiveModel {
             char_id: Set(char_id),
             skill_id: Set(r.reuse_key),

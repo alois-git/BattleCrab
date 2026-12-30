@@ -1123,13 +1123,23 @@ async fn active_buffs_persist_with_frozen_countdown() {
             remaining_time_secs: 0,
         },
     ];
-    // A cooldown shares the table; it must not come back as a buff.
-    save.skill_reuses = vec![db::SkillReuseRow {
-        reuse_key: 1177,
-        skill_level: 3,
-        reuse_delay: 300_000,
-        systime_ms: now + 120_000,
-    }];
+    // Cooldowns share the table; they must not come back as buffs. Might has a running buff
+    // and a running cooldown, which once made the whole save fail.
+    save.skill_reuses = vec![
+        db::SkillReuseRow {
+            reuse_key: 1177,
+            skill_level: 3,
+            reuse_delay: 300_000,
+            systime_ms: now + 120_000,
+        },
+        db::SkillReuseRow {
+            reuse_key: 1068,
+            skill_level: 3,
+            reuse_delay: 60_000,
+            systime_ms: now + 50_000,
+        },
+    ];
+    save.base.exp += 1234;
     cmd_tx
         .send(DbCommand::StorePlayer {
             save: Box::new(save),
@@ -1154,11 +1164,20 @@ async fn active_buffs_persist_with_frozen_countdown() {
                 (b[1].skill_id, b[1].skill_level, b[1].remaining_time_secs),
                 (1068, 3, 5)
             );
+            let mut cooldowns: Vec<_> = chars[0]
+                .skill_reuses
+                .iter()
+                .map(|r| (r.reuse_key, r.skill_level, r.reuse_delay, r.systime_ms))
+                .collect();
+            cooldowns.sort();
             assert_eq!(
-                chars[0].skill_reuses.len(),
-                1,
-                "the reuse row loads as a reuse, not a buff"
+                cooldowns,
+                [
+                    (1068, 3, 60_000, now + 50_000),
+                    (1177, 3, 300_000, now + 120_000)
+                ]
             );
+            assert_eq!(chars[0].exp, loaded.exp + 1234);
         }
         _ => panic!("expected CharactersLoaded"),
     }

@@ -382,7 +382,6 @@ async fn load_skill_reuses(
     entity::character_skills_save::Entity::find()
         .filter(entity::character_skills_save::Column::CharId.eq(owner_id))
         .filter(entity::character_skills_save::Column::ClassIndex.eq(class_index))
-        .filter(entity::character_skills_save::Column::RestoreType.eq(1))
         .all(db)
         .await
         .unwrap_or_default()

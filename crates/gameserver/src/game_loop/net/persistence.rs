@@ -390,7 +390,13 @@ fn buffs_to_save(
                 remaining_time_secs,
             })
         });
-    hidden_rows.chain(rows).collect()
+    // The same skill and level can be hidden and active. It is the key of the table, so it is
+    // saved once.
+    let mut saved = std::collections::HashSet::new();
+    hidden_rows
+        .chain(rows)
+        .filter(|row| saved.insert((row.skill_id, row.skill_level)))
+        .collect()
 }
 
 /// Saves a player who stays in the world.
