@@ -10498,7 +10498,7 @@
 		</mpInitialConsume>
 		<effects>
 			<effect name="MpConsumePerLevel">
-				<power>2</power>
+				<power>1</power>
 				<ticks>5</ticks>
 			</effect>
 			<effect name="StatModify" ticks="5">
@@ -10517,7 +10517,7 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="MpConsumePerLevel" fromLevel="4" toLevel="4" fromSubLevel="101" toSubLevel="130">
-				<power>2</power>
+				<power>1</power>
 			</effect>
 			<effect name="StatModify" fromLevel="4" toLevel="4" fromSubLevel="101" toSubLevel="130">
 				<stat>pDef</stat>

@@ -332,6 +332,8 @@ Each point says where this server differs from CT_0.
 - **Smaller rules** — a good skill on a flagged or red player needs Ctrl. An HP
   cost can be paid with the last HP and leaves 1. Reflected damage has no cap.
   Fighter toggles take `base × (0.0027 L² − 0.00002 L³ + 0.0203 L + 1.2171)` MP.
+  Their base is that of C4 and aCis: Guard Stance 1, Vicious Stance 0.4, and Fortitude,
+  Parry Stance and Riposte Stance 0.5.
 - **Cubics** — a cubic has the level of its skill; this server looked for level 0
   and summoned nothing. An attack cubic acts on the target of its owner, at each
   attack and at each harmful skill that is not cast all around the owner, with

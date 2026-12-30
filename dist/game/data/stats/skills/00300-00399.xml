@@ -1817,7 +1817,7 @@
 		</mpInitialConsume>
 		<effects>
 			<effect name="MpConsumePerLevel">
-				<power>0.8</power>
+				<power>0.4</power>
 				<ticks>5</ticks>
 			</effect>
 			<effect name="StatModify" ticks="5">
@@ -1847,7 +1847,7 @@
 				<mode>DIFF</mode>
 			</effect>
 			<effect name="MpConsumePerLevel" fromLevel="20" toLevel="20" fromSubLevel="101" toSubLevel="130">
-				<power>0.8</power>
+				<power>0.4</power>
 			</effect>
 			<effect name="StatModify" fromLevel="20" toLevel="20" fromSubLevel="101" toSubLevel="130">
 				<stat>critDmgAdd</stat>
@@ -1885,26 +1885,15 @@
 			</effect>
 			<effect name="MpConsumePerLevel" fromLevel="20" toLevel="20" fromSubLevel="141" toSubLevel="170">
 				<power>
-					<value fromLevel="20" toLevel="20" fromSubLevel="141" toSubLevel="141">0.79</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="142" toSubLevel="143">0.78</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="144" toSubLevel="144">0.77</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="145" toSubLevel="146">0.76</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="147" toSubLevel="147">0.75</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="148" toSubLevel="149">0.74</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="150" toSubLevel="150">0.73</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="151" toSubLevel="152">0.72</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="153" toSubLevel="153">0.71</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="154" toSubLevel="155">0.7</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="156" toSubLevel="156">0.69</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="157" toSubLevel="158">0.68</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="159" toSubLevel="159">0.67</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="160" toSubLevel="161">0.66</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="162" toSubLevel="162">0.65</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="163" toSubLevel="164">0.64</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="165" toSubLevel="165">0.63</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="166" toSubLevel="167">0.62</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="168" toSubLevel="168">0.61</value>
-					<value fromLevel="20" toLevel="20" fromSubLevel="169" toSubLevel="170">0.6</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="141" toSubLevel="143">0.39</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="144" toSubLevel="147">0.38</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="148" toSubLevel="150">0.37</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="151" toSubLevel="154">0.36</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="155" toSubLevel="157">0.35</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="158" toSubLevel="161">0.34</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="162" toSubLevel="164">0.33</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="165" toSubLevel="168">0.32</value>
+					<value fromLevel="20" toLevel="20" fromSubLevel="169" toSubLevel="170">0.31</value>
 				</power>
 			</effect>
 			<effect name="StatModify" fromLevel="20" toLevel="20" fromSubLevel="141" toSubLevel="170">
@@ -3611,6 +3600,10 @@
 		<magicLevel>76</magicLevel>
 		<mpInitialConsume>35</mpInitialConsume>
 		<effects>
+			<effect name="MpConsumePerLevel">
+				<power>0.5</power>
+				<ticks>5</ticks>
+			</effect>
 			<effect name="DefenceTrait">
 				<SHOCK>30</SHOCK>
 				<PARALYZE>30</PARALYZE>
@@ -3707,7 +3700,7 @@
 		<mpInitialConsume>36</mpInitialConsume>
 		<effects>
 			<effect name="MpConsumePerLevel">
-				<power>1</power>
+				<power>0.5</power>
 				<ticks>5</ticks>
 			</effect>
 			<effect name="StatModify" ticks="5">
@@ -3747,7 +3740,7 @@
 		<mpInitialConsume>35</mpInitialConsume>
 		<effects>
 			<effect name="MpConsumePerLevel">
-				<power>1</power>
+				<power>0.5</power>
 				<ticks>5</ticks>
 			</effect>
 			<effect name="StatModify" ticks="5">
