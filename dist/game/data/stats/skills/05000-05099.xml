@@ -81,16 +81,17 @@
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>15</abnormalTime>
+		<abnormalTime>2</abnormalTime>
 		<abnormalType>FLY_AWAY</abnormalType>
-		<activateRate>80</activateRate>
+		<activateRate>-1</activateRate>
 		<affectRange>300</affectRange>
 		<attributeType>DARK</attributeType>
 		<hitTime>5800</hitTime>
 		<isDebuff>true</isDebuff>
-		<magicLevel>84</magicLevel>
+		<magicLevel>85</magicLevel>
 		<power>5964</power>
 		<reuseDelay>80000</reuseDelay>
+		<trait>SHOCK</trait>
 		<effects>
 			<effect name="PhysicalDamage" />
 			<effect name="FlyAway">
@@ -162,6 +163,13 @@
 			<value level="5">A2</value>
 		</operateType>
 		<targetType>TARGET</targetType>
+		<abnormalLevel>
+			<value level="1">0</value>
+			<value level="2">0</value>
+			<value level="3">1</value>
+			<value level="4">1</value>
+			<value level="5">1</value>
+		</abnormalLevel>
 		<abnormalType>
 			<value level="1">NONE</value>
 			<value level="2">NONE</value>
@@ -169,13 +177,26 @@
 			<value level="4">HEAL_EFFECT_DOWN</value>
 			<value level="5">STUN</value>
 		</abnormalType>
-		<abnormalTime>10</abnormalTime>
+		<abnormalTime>
+			<value level="1">0</value>
+			<value level="2">0</value>
+			<value level="3">5</value>
+			<value level="4">5</value>
+			<value level="5">5</value>
+		</abnormalTime>
+		<activateRate>
+			<value level="1">-1</value>
+			<value level="2">-1</value>
+			<value level="3">-1</value>
+			<value level="4">10</value>
+			<value level="5">10</value>
+		</activateRate>
 		<basicProperty>
 			<value level="1">NONE</value>
 			<value level="2">NONE</value>
 			<value level="3">NONE</value>
 			<value level="4">MEN</value>
-			<value level="5">CON</value>
+			<value level="5">MEN</value>
 		</basicProperty>
 		<castRange>
 			<value level="1">6000</value>
@@ -213,7 +234,8 @@
 			<value level="4">1</value>
 			<value level="5">1</value>
 		</lvlBonusRate>
-		<magicLevel>85</magicLevel>
+		<magicLevel>90</magicLevel>
+		<trait>DERANGEMENT</trait>
 		<power>
 			<value level="1">0</value>
 			<value level="2">0</value>
@@ -373,8 +395,8 @@
 		<icon>icon.skill5012</icon>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
-		<abnormalLevel>10</abnormalLevel>
-		<abnormalTime>5</abnormalTime>
+		<abnormalLevel>1</abnormalLevel>
+		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
 		<abnormalVisualEffect>GHOST_STUN</abnormalVisualEffect>
 		<activateRate>80</activateRate>
@@ -384,7 +406,7 @@
 		<effectRange>60</effectRange>
 		<hitTime>1500</hitTime>
 		<isDebuff>true</isDebuff>
-		<lvlBonusRate>1</lvlBonusRate>
+		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>85</magicLevel>
 		<reuseDelay>15000</reuseDelay>
 		<trait>SHOCK</trait>
@@ -492,17 +514,20 @@
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectRange>200</affectRange>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>15</abnormalTime>
-		<abnormalType>STUN</abnormalType>
+		<abnormalTime>20</abnormalTime>
+		<abnormalType>PARALYZE</abnormalType>
 		<abnormalVisualEffect>FLOATING_ROOT</abnormalVisualEffect>
 		<activateRate>80</activateRate>
+		<basicProperty>MEN</basicProperty>
+		<lvlBonusRate>2</lvlBonusRate>
 		<castRange>500</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>750</effectRange>
 		<hitTime>3000</hitTime>
 		<isDebuff>true</isDebuff>
-		<magicLevel>85</magicLevel>
+		<magicLevel>90</magicLevel>
 		<reuseDelay>80000</reuseDelay>
+		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="Paralyze" />
 		</effects>
@@ -679,6 +704,26 @@
 			<value level="11">90</value>
 			<value level="12">95</value>
 		</magicLevel>
+		<effects>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>
+					<value level="1">-10</value>
+					<value level="2">-20</value>
+					<value level="3">-20</value>
+					<value level="4">-30</value>
+					<value level="5">-30</value>
+					<value level="6">-30</value>
+					<value level="7">-30</value>
+					<value level="8">-30</value>
+					<value level="9">-30</value>
+					<value level="10">-30</value>
+					<value level="11">-30</value>
+					<value level="12">-30</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5023" toLevel="12" name="Hold">
 		<!-- Temporarily holds and immobilizes target. -->
@@ -696,8 +741,24 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
-		<magicLevel>10</magicLevel>
+		<magicLevel>
+			<value level="1">10</value>
+			<value level="2">20</value>
+			<value level="3">30</value>
+			<value level="4">40</value>
+			<value level="5">50</value>
+			<value level="6">60</value>
+			<value level="7">70</value>
+			<value level="8">75</value>
+			<value level="9">80</value>
+			<value level="10">85</value>
+			<value level="11">90</value>
+			<value level="12">95</value>
+		</magicLevel>
 		<trait>HOLD</trait>
+		<effects>
+			<effect name="Root" />
+		</effects>
 	</skill>
 	<skill id="5024" toLevel="12" name="Decrease Atk.Speed">
 		<!-- Level 1: Instantly reduces Atk. Spd. Effect 1. -->
@@ -752,6 +813,26 @@
 			<value level="11">90</value>
 			<value level="12">95</value>
 		</magicLevel>
+		<effects>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>
+					<value level="1">-17</value>
+					<value level="2">-20</value>
+					<value level="3">-20</value>
+					<value level="4">-23</value>
+					<value level="5">-23</value>
+					<value level="6">-23</value>
+					<value level="7">-23</value>
+					<value level="8">-23</value>
+					<value level="9">-23</value>
+					<value level="10">-23</value>
+					<value level="11">-23</value>
+					<value level="12">-23</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5025" toLevel="1" name="Raid Boss - Level 30">
 		<!-- His exploits are famous among Wererats. After assigning the South to the Sukar Wererats, he and a group of followers journeyed north in search of wealth. Unlike other Wererats, he possesses an enterprising spirit and began plundering the tombs of Orc tribal chiefs. Chased away by vengeful spirits, now he and his band rob unwary travelers passing through the region. -->
@@ -860,6 +941,17 @@
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>1</magicLevel>
+		<effects>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>
+					<value level="1">-17</value>
+					<value level="2">-20</value>
+					<value level="3">-23</value>
+				</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5038" toLevel="16" name="Summon PVP Penalty">
 		<operateType>P</operateType>
@@ -2277,8 +2369,28 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
-		<magicLevel>40</magicLevel>
+		<magicLevel>
+			<value level="1">40</value>
+			<value level="2">45</value>
+			<value level="3">50</value>
+			<value level="4">55</value>
+			<value level="5">60</value>
+			<value level="6">65</value>
+			<value level="7">70</value>
+			<value level="8">75</value>
+			<value level="9">80</value>
+			<value level="10">85</value>
+			<value level="11">90</value>
+			<value level="12">95</value>
+		</magicLevel>
 		<reuseDelay>7000</reuseDelay>
+		<effects>
+			<effect name="StatModify">
+				<stat>runSpd</stat>
+				<amount>-30</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5069" toLevel="12" name="Decrease Atk.Spd.">
 		<!-- Instantly reduces Atk. Spd. Effect 3. -->
@@ -2310,8 +2422,28 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
-		<magicLevel>40</magicLevel>
+		<magicLevel>
+			<value level="1">40</value>
+			<value level="2">45</value>
+			<value level="3">50</value>
+			<value level="4">55</value>
+			<value level="5">60</value>
+			<value level="6">65</value>
+			<value level="7">70</value>
+			<value level="8">75</value>
+			<value level="9">80</value>
+			<value level="10">85</value>
+			<value level="11">90</value>
+			<value level="12">95</value>
+		</magicLevel>
 		<reuseDelay>8000</reuseDelay>
+		<effects>
+			<effect name="StatModify">
+				<stat>pAtkSpd</stat>
+				<amount>-23</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5070" toLevel="12" name="Decrease Casting Spd">
 		<!-- Instantly reduces Casting Spd. Effect 3. -->
@@ -2343,8 +2475,28 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
-		<magicLevel>40</magicLevel>
+		<magicLevel>
+			<value level="1">40</value>
+			<value level="2">45</value>
+			<value level="3">50</value>
+			<value level="4">55</value>
+			<value level="5">60</value>
+			<value level="6">65</value>
+			<value level="7">70</value>
+			<value level="8">75</value>
+			<value level="9">80</value>
+			<value level="10">85</value>
+			<value level="11">90</value>
+			<value level="12">95</value>
+		</magicLevel>
 		<reuseDelay>8000</reuseDelay>
+		<effects>
+			<effect name="StatModify">
+				<stat>mAtkSpd</stat>
+				<amount>-23</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5071" toLevel="12" name="Decrease P.Atk">
 		<!-- Instantly reduces P. Atk. Effect 3. -->
@@ -2376,8 +2528,28 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
-		<magicLevel>40</magicLevel>
+		<magicLevel>
+			<value level="1">40</value>
+			<value level="2">45</value>
+			<value level="3">50</value>
+			<value level="4">55</value>
+			<value level="5">60</value>
+			<value level="6">65</value>
+			<value level="7">70</value>
+			<value level="8">75</value>
+			<value level="9">80</value>
+			<value level="10">85</value>
+			<value level="11">90</value>
+			<value level="12">95</value>
+		</magicLevel>
 		<reuseDelay>8000</reuseDelay>
+		<effects>
+			<effect name="StatModify">
+				<stat>pAtk</stat>
+				<amount>-23</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5072" toLevel="12" name="Decrease M. Atk.">
 		<!-- Instantly reduces M. Atk. Effect 3. -->
@@ -2408,8 +2580,28 @@
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
-		<magicLevel>40</magicLevel>
+		<magicLevel>
+			<value level="1">40</value>
+			<value level="2">45</value>
+			<value level="3">50</value>
+			<value level="4">55</value>
+			<value level="5">60</value>
+			<value level="6">65</value>
+			<value level="7">70</value>
+			<value level="8">75</value>
+			<value level="9">80</value>
+			<value level="10">85</value>
+			<value level="11">90</value>
+			<value level="12">95</value>
+		</magicLevel>
 		<reuseDelay>8000</reuseDelay>
+		<effects>
+			<effect name="StatModify">
+				<stat>mAtk</stat>
+				<amount>-50</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="5073" toLevel="12" name="Quest Trap - Power Shot">
 		<operateType>A1</operateType>
@@ -2789,7 +2981,7 @@
 		<icon>icon.skill5081</icon>
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
-		<abnormalLevel>1</abnormalLevel>
+		<abnormalLevel>0</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>SILENCE_PHYSICAL</abnormalType>
 		<abnormalVisualEffect>SILENCE</abnormalVisualEffect>
@@ -2800,12 +2992,7 @@
 		<effectRange>60</effectRange>
 		<hitTime>1500</hitTime>
 		<isDebuff>true</isDebuff>
-		<magicLevel>
-			<value level="1">80</value>
-			<value level="2">82</value>
-			<value level="3">84</value>
-			<value level="4">86</value>
-		</magicLevel>
+		<magicLevel>85</magicLevel>
 		<mpConsume>
 			<value level="1">75</value>
 			<value level="2">75</value>
@@ -2813,10 +3000,10 @@
 			<value level="4">20</value>
 		</mpConsume>
 		<power>
-			<value level="1">3000</value>
-			<value level="2">3200</value>
-			<value level="3">3400</value>
-			<value level="4">3600</value>
+			<value level="1">1715</value>
+			<value level="2">3540</value>
+			<value level="3">7306</value>
+			<value level="4">8602</value>
 		</power>
 		<reuseDelay>8000</reuseDelay>
 		<effects>
@@ -2938,7 +3125,7 @@
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
 		<activateRate>20</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>CON</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -2963,7 +3150,7 @@
 		<abnormalVisualEffect>DOT_POISON</abnormalVisualEffect>
 		<activateRate>50</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>NONE</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -3067,7 +3254,7 @@
 		<hitTime>2300</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
-		<magicLevel>85</magicLevel>
+		<magicLevel>70</magicLevel>
 		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="Fear" />

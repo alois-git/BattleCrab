@@ -131,8 +131,9 @@ pub(crate) fn on_raid_boss_killed(world: &mut World, boss_oid: i32) {
         let group_points = raiders.damage / total_damage * boss_points;
         for (player, share) in share_points(world, &raiders, group_points) {
             let level = level_of(world, player).unwrap_or(0);
-            let points = f64::from(share) * exp_sp_level_gap_multiplier(level, boss_level);
-            earn_points(world, player, boss_id, points as i32);
+            let points = (f64::from(share) * exp_sp_level_gap_multiplier(level, boss_level)) as i32;
+            let points_with_rate = f64::from(points) * world.cfg.rates.rate_xp;
+            earn_points(world, player, boss_id, points_with_rate as i32);
         }
     }
 }

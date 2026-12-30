@@ -667,7 +667,7 @@
 		</activateRate>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>400</castRange>
 		<effectPoint>
 			<value level="1">-1621</value>
@@ -834,7 +834,7 @@
 		<affectRange>200</affectRange>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>
 			<value level="1">-1621</value>
 			<value level="2">-1831</value>

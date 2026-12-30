@@ -214,7 +214,7 @@
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>80</activateRate>
-		<basicProperty>NONE</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1100</effectRange>
@@ -243,7 +243,7 @@
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
 		<activateRate>80</activateRate>
-		<basicProperty>NONE</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1100</effectRange>
@@ -484,7 +484,7 @@
 		<activateRate>50</activateRate>
 		<affectLimit>10-10</affectLimit>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<castRange>600</castRange>
 		<coolTime>2000</coolTime>
 		<effectPoint>-100</effectPoint>

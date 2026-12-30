@@ -46,7 +46,7 @@
 		</abnormalTime>
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
 		<activateRate>90</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -111,7 +111,7 @@
 		<abnormalType>SLEEP</abnormalType>
 		<abnormalVisualEffect>SLEEP</abnormalVisualEffect>
 		<activateRate>70</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -161,7 +161,7 @@
 		<abnormalType>ROOT_MAGICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>70</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -233,7 +233,9 @@
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>50</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<attributeType>EARTH</attributeType>
+		<attributeValue>20</attributeValue>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -268,21 +270,21 @@
 			<value level="12">116</value>
 		</mpConsume>
 		<effects>
-			<effect name="StatModify" fromLevel="1" toLevel="12">
+			<effect name="StatModify">
 				<stat>runSpd</stat>
 				<amount>
-					<value level="1">-10</value>
-					<value level="2">-20</value>
-					<value level="3">-20</value>
-					<value level="4">-30</value>
-					<value level="5">-30</value>
-					<value level="6">-30</value>
-					<value level="7">-30</value>
-					<value level="8">-30</value>
-					<value level="9">-30</value>
-					<value level="10">-30</value>
-					<value level="11">-30</value>
-					<value level="12">-30</value>
+					<value level="1">-15</value>
+					<value level="2">-30</value>
+					<value level="3">-30</value>
+					<value level="4">-45</value>
+					<value level="5">-45</value>
+					<value level="6">-45</value>
+					<value level="7">-45</value>
+					<value level="8">-45</value>
+					<value level="9">-45</value>
+					<value level="10">-45</value>
+					<value level="11">-45</value>
+					<value level="12">-45</value>
 				</amount>
 				<mode>PER</mode>
 			</effect>
@@ -360,18 +362,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">19</value>
-					<value level="2">28</value>
-					<value level="3">38</value>
-					<value level="4">49</value>
-					<value level="5">60</value>
-					<value level="6">69</value>
-					<value level="7">75</value>
-					<value level="8">75</value>
-					<value level="9">78</value>
-					<value level="10">78</value>
-					<value level="11">79</value>
-					<value level="12">79</value>
+					<value level="1">9</value>
+					<value level="2">13</value>
+					<value level="3">17</value>
+					<value level="4">22</value>
+					<value level="5">27</value>
+					<value level="6">31</value>
+					<value level="7">34</value>
+					<value level="8">34</value>
+					<value level="9">35</value>
+					<value level="10">35</value>
+					<value level="11">34</value>
+					<value level="12">34</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>
@@ -383,11 +385,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>PARALYZE</abnormalType>
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
 		<activateRate>30</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -461,7 +463,7 @@
 		<abnormalType>DOT_MP</abnormalType>
 		<abnormalVisualEffect>DOT_BLEEDING</abnormalVisualEffect>
 		<activateRate>90</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -1042,7 +1044,7 @@
 		<abnormalType>ROOT_MAGICALLY</abnormalType>
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>95</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>800</castRange>
 		<coolTime>2000</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -1503,7 +1505,7 @@
 		<affectRange>200</affectRange>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>900</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1400</effectRange>
@@ -1513,7 +1515,7 @@
 		<power>51</power>
 		<reuseDelay>75000</reuseDelay>
 		<effects>
-			<effect name="PhysicalDamage" />
+			<effect name="MagicalDamage" />
 			<effect name="StatModify">
 				<stat>healEffect</stat>
 				<amount>-50</amount>
@@ -1535,7 +1537,7 @@
 		<affectRange>200</affectRange>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>40</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>400</effectRange>
@@ -1549,7 +1551,7 @@
 			<effect name="MagicalDamage" />
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-30</amount>
+				<amount>-45</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -1562,7 +1564,7 @@
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>60</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>REUSE_DELAY_UP</abnormalType>
 		<affectRange>200</affectRange>
 		<effectPoint>-100</effectPoint>
@@ -1657,7 +1659,7 @@
 		<power>100</power>
 		<effects>
 			<effect name="DamOverTime">
-				<power>98</power>
+				<power>49</power>
 				<ticks>5</ticks>
 			</effect>
 		</effects>
@@ -1916,7 +1918,7 @@
 		<activateRate>60</activateRate>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>1000</castRange>
 		<coolTime>200</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -1985,7 +1987,7 @@
 			<effect name="MagicalDamage" />
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-20</amount>
+				<amount>-30</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -2498,6 +2500,8 @@
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
+		<attributeType>EARTH</attributeType>
+		<attributeValue>20</attributeValue>
 		<castRange>1000</castRange>
 		<effectPoint>-1</effectPoint>
 		<effectRange>2000</effectRange>
@@ -2508,7 +2512,7 @@
 		<effects>
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-30</amount>
+				<amount>-45</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -2619,18 +2623,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">16</value>
-					<value level="2">24</value>
-					<value level="3">32</value>
-					<value level="4">41</value>
-					<value level="5">50</value>
-					<value level="6">58</value>
-					<value level="7">63</value>
-					<value level="8">63</value>
-					<value level="9">66</value>
-					<value level="10">66</value>
-					<value level="11">68</value>
-					<value level="12">68</value>
+					<value level="1">12</value>
+					<value level="2">18</value>
+					<value level="3">24</value>
+					<value level="4">31</value>
+					<value level="5">38</value>
+					<value level="6">44</value>
+					<value level="7">48</value>
+					<value level="8">48</value>
+					<value level="9">50</value>
+					<value level="10">50</value>
+					<value level="11">51</value>
+					<value level="12">51</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>

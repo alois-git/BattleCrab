@@ -128,7 +128,7 @@
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>DOT_ATTR</abnormalType>
 		<activateRate>35</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>400</castRange>
 		<effectPoint>-409</effectPoint>
 		<effectRange>900</effectRange>

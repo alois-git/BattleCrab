@@ -136,11 +136,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
-			<value level="1">2</value>
-			<value level="2">3</value>
-			<value level="3">4</value>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ARMOR_FIRE</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -152,9 +152,9 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">20</value>
-			<value level="2">40</value>
-			<value level="3">70</value>
+			<value level="1">60</value>
+			<value level="2">70</value>
+			<value level="3">80</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">16</value>
@@ -172,7 +172,7 @@
 				<stat>fireRes</stat>
 				<amount>
 					<value level="1">-15</value>
-					<value level="2">-25</value>
+					<value level="2">-20</value>
 					<value level="3">-30</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -181,7 +181,7 @@
 				<stat>waterRes</stat>
 				<amount>
 					<value level="1">7</value>
-					<value level="2">12</value>
+					<value level="2">10</value>
 					<value level="3">15</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -255,7 +255,7 @@
 		<activateRate>70</activateRate>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1100</effectRange>
@@ -309,18 +309,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">18</value>
-					<value level="2">27</value>
-					<value level="3">39</value>
-					<value level="4">53</value>
-					<value level="5">67</value>
-					<value level="6">81</value>
-					<value level="7">91</value>
-					<value level="8">91</value>
-					<value level="9">100</value>
-					<value level="10">100</value>
-					<value level="11">108</value>
-					<value level="12">108</value>
+					<value level="1">14</value>
+					<value level="2">21</value>
+					<value level="3">30</value>
+					<value level="4">40</value>
+					<value level="5">51</value>
+					<value level="6">61</value>
+					<value level="7">68</value>
+					<value level="8">68</value>
+					<value level="9">75</value>
+					<value level="10">75</value>
+					<value level="11">81</value>
+					<value level="12">81</value>
 				</power>
 				<ticks>1</ticks>
 			</effect>
@@ -413,7 +413,7 @@
 		<effectPoint>-100</effectPoint>
 		<hitTime>6000</hitTime> <!-- Epilogue Modification -->
 		<isDebuff>true</isDebuff>
-		<magicLevel>85</magicLevel>
+		<magicLevel>70</magicLevel>
 		<overHit>true</overHit>
 		<power>11000</power>
 		<trait>SHOCK</trait>
@@ -440,7 +440,7 @@
 		<fanRange>0;180;1500;400</fanRange>
 		<hitTime>3000</hitTime> <!-- Epilogue Modification -->
 		<isDebuff>true</isDebuff>
-		<magicLevel>85</magicLevel>
+		<magicLevel>70</magicLevel>
 		<overHit>true</overHit>
 		<power>11000</power>
 		<trait>SHOCK</trait>
@@ -467,7 +467,7 @@
 		<affectRange>900</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>180</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<coolTime>2700</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -475,7 +475,7 @@
 		<hitTime>2300</hitTime> <!-- Epilogue Modification -->
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
-		<magicLevel>85</magicLevel>
+		<magicLevel>70</magicLevel>
 		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="Fear" />
@@ -492,14 +492,14 @@
 		<abnormalTime>120</abnormalTime>
 		<abnormalType>ANTARAS_DEBUFF</abnormalType>
 		<activateRate>90</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<coolTime>1200</coolTime>
 		<effectPoint>-100</effectPoint>
 		<fanRange>0;0;850;850</fanRange>
 		<hitTime>2800</hitTime>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
-		<magicLevel>85</magicLevel>
+		<magicLevel>70</magicLevel>
 		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="StatModify">
@@ -549,7 +549,7 @@
 			</effect>
 			<effect name="StatModify">
 				<stat>critRate</stat>
-				<amount>10</amount>
+				<amount>-90</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -587,14 +587,14 @@
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>60</abnormalTime>
+		<abnormalTime>120</abnormalTime>
 		<abnormalType>TURN_STONE</abnormalType>
 		<abnormalVisualEffect>FLESH_STONE</abnormalVisualEffect>
 		<activateRate>50</activateRate>
 		<affectRange>700</affectRange>
 		<attributeType>EARTH</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>1000</castRange>
 		<coolTime>1800</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -602,7 +602,7 @@
 		<hitTime>2300</hitTime> <!-- Epilogue Modification -->
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
-		<magicLevel>85</magicLevel>
+		<magicLevel>70</magicLevel>
 		<overHit>true</overHit>
 		<power>10</power>
 		<effects>
@@ -729,7 +729,7 @@
 		<abnormalType>PARALYZE</abnormalType>
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
 		<activateRate>50</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>400</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>900</effectRange>
@@ -798,7 +798,7 @@
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
 		<activateRate>25</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>300</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>800</effectRange>
@@ -873,7 +873,7 @@
 		</abnormalTime>
 		<abnormalType>HIT_DOWN</abnormalType>
 		<activateRate>80</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1100</effectRange>
@@ -898,12 +898,12 @@
 		</mpInitialConsume>
 		<reuseDelay>8000</reuseDelay>
 		<effects>
-			<effect name="StatModify" fromLevel="1" toLevel="3">
+			<effect name="StatModify">
 				<stat>accCombat</stat>
 				<amount>
-					<value level="1">-6</value>
-					<value level="2">-9</value>
-					<value level="3">-12</value>
+					<value level="1">-11</value>
+					<value level="2">-12</value>
+					<value level="3">-13</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1232,7 +1232,7 @@
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
 		<activateRate>10</activateRate>
 		<affectRange>150</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>900</castRange>
 		<coolTime>1400</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -1860,7 +1860,7 @@
 		<abnormalTime>5</abnormalTime>
 		<abnormalType>PA_DOWN</abnormalType>
 		<activateRate>10</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
@@ -1892,7 +1892,7 @@
 		<abnormalTime>5</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
 		<activateRate>10</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
@@ -1960,7 +1960,7 @@
 		<abnormalType>POISON</abnormalType>
 		<abnormalVisualEffect>DOT_POISON</abnormalVisualEffect>
 		<activateRate>10</activateRate>
-		<basicProperty>MEN</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
@@ -1982,18 +1982,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">16</value>
-					<value level="2">24</value>
-					<value level="3">32</value>
-					<value level="4">41</value>
-					<value level="5">50</value>
-					<value level="6">58</value>
-					<value level="7">63</value>
-					<value level="8">63</value>
-					<value level="9">66</value>
-					<value level="10">66</value>
-					<value level="11">68</value>
-					<value level="12">68</value>
+					<value level="1">12</value>
+					<value level="2">18</value>
+					<value level="3">24</value>
+					<value level="4">31</value>
+					<value level="5">38</value>
+					<value level="6">44</value>
+					<value level="7">48</value>
+					<value level="8">48</value>
+					<value level="9">49</value>
+					<value level="10">49</value>
+					<value level="11">48</value>
+					<value level="12">48</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>
@@ -2055,18 +2055,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">18</value>
-					<value level="2">25</value>
-					<value level="3">34</value>
-					<value level="4">44</value>
-					<value level="5">54</value>
-					<value level="6">62</value>
-					<value level="7">67</value>
-					<value level="8">67</value>
-					<value level="9">70</value>
-					<value level="10">70</value>
-					<value level="11">71</value>
-					<value level="12">71</value>
+					<value level="1">9</value>
+					<value level="2">13</value>
+					<value level="3">17</value>
+					<value level="4">22</value>
+					<value level="5">27</value>
+					<value level="6">31</value>
+					<value level="7">34</value>
+					<value level="8">34</value>
+					<value level="9">35</value>
+					<value level="10">35</value>
+					<value level="11">34</value>
+					<value level="12">34</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>
@@ -2108,7 +2108,7 @@
 		<activateRate>10</activateRate>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
@@ -2142,7 +2142,7 @@
 					<value level="11">74</value>
 					<value level="12">74</value>
 				</power>
-				<ticks>5</ticks>
+				<ticks>1</ticks>
 			</effect>
 		</effects>
 	</skill>
@@ -2299,7 +2299,7 @@
 		<activateRate>60</activateRate>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<coolTime>200</coolTime>
 		<effectPoint>-100</effectPoint>
@@ -2368,7 +2368,7 @@
 			<effect name="MagicalDamage" />
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-20</amount>
+				<amount>-30</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -2879,7 +2879,7 @@
 		<abnormalTime>5</abnormalTime>
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
 		<activateRate>10</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
 		<lvlBonusRate>1</lvlBonusRate>
@@ -2946,11 +2946,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
-		<abnormalTime>120</abnormalTime>
+		<abnormalTime>30</abnormalTime>
 		<abnormalType>PARALYZE</abnormalType>
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
-		<activateRate>40</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<activateRate>25</activateRate>
+		<basicProperty>MEN</basicProperty>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
@@ -2967,21 +2967,6 @@
 		</magicLevel>
 		<trait>PARALYZE</trait>
 		<effects>
-			<effect name="StatModify">
-				<stat>runSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
 			<effect name="Paralyze" />
 		</effects>
 	</skill>
@@ -3006,7 +2991,7 @@
 		<activateRate>70</activateRate>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>1</lvlBonusRate>
@@ -3024,15 +3009,15 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">102</value>
-					<value level="2">102</value>
-					<value level="3">102</value>
-					<value level="4">125</value>
-					<value level="5">125</value>
-					<value level="6">144</value>
-					<value level="7">144</value>
-					<value level="8">157</value>
-					<value level="9">157</value>
+					<value level="1">77</value>
+					<value level="2">77</value>
+					<value level="3">77</value>
+					<value level="4">94</value>
+					<value level="5">94</value>
+					<value level="6">108</value>
+					<value level="7">108</value>
+					<value level="8">118</value>
+					<value level="9">118</value>
 				</power>
 				<ticks>1</ticks>
 			</effect>
@@ -3076,6 +3061,8 @@
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
+		<attributeType>EARTH</attributeType>
+		<attributeValue>20</attributeValue>
 		<canBeDispelled>false</canBeDispelled>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -3871,7 +3858,7 @@
 		<abnormalVisualEffect>DOT_POISON</abnormalVisualEffect>
 		<activateRate>90</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>MEN</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -3907,18 +3894,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">13</value>
+					<value level="1">12</value>
 					<value level="2">18</value>
-					<value level="3">25</value>
-					<value level="4">32</value>
-					<value level="5">39</value>
-					<value level="6">45</value>
-					<value level="7">49</value>
-					<value level="8">49</value>
-					<value level="9">52</value>
-					<value level="10">52</value>
-					<value level="11">53</value>
-					<value level="12">53</value>
+					<value level="3">24</value>
+					<value level="4">31</value>
+					<value level="5">38</value>
+					<value level="6">44</value>
+					<value level="7">48</value>
+					<value level="8">48</value>
+					<value level="9">49</value>
+					<value level="10">49</value>
+					<value level="11">48</value>
+					<value level="12">48</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>
@@ -3973,7 +3960,7 @@
 		<abnormalType>PA_DOWN</abnormalType>
 		<activateRate>90</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4075,7 +4062,7 @@
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
 		<activateRate>90</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4141,7 +4128,7 @@
 		<abnormalVisualEffect>SLEEP</abnormalVisualEffect>
 		<activateRate>70</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4192,7 +4179,7 @@
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>70</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4264,8 +4251,10 @@
 		<abnormalTime>60</abnormalTime>
 		<abnormalType>SPEED_DOWN</abnormalType>
 		<activateRate>50</activateRate>
+		<attributeType>EARTH</attributeType>
+		<attributeValue>20</attributeValue>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4298,21 +4287,21 @@
 			<value level="12">116</value>
 		</mpConsume>
 		<effects>
-			<effect name="StatModify" fromLevel="1" toLevel="12">
+			<effect name="StatModify">
 				<stat>runSpd</stat>
 				<amount>
-					<value level="1">-10</value>
-					<value level="2">-20</value>
-					<value level="3">-20</value>
-					<value level="4">-30</value>
-					<value level="5">-30</value>
-					<value level="6">-30</value>
-					<value level="7">-30</value>
-					<value level="8">-30</value>
-					<value level="9">-30</value>
-					<value level="10">-30</value>
-					<value level="11">-30</value>
-					<value level="12">-30</value>
+					<value level="1">-15</value>
+					<value level="2">-30</value>
+					<value level="3">-30</value>
+					<value level="4">-45</value>
+					<value level="5">-45</value>
+					<value level="6">-45</value>
+					<value level="7">-45</value>
+					<value level="8">-45</value>
+					<value level="9">-45</value>
+					<value level="10">-45</value>
+					<value level="11">-45</value>
+					<value level="12">-45</value>
 				</amount>
 				<mode>PER</mode>
 			</effect>
@@ -4391,18 +4380,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">19</value>
-					<value level="2">28</value>
-					<value level="3">38</value>
-					<value level="4">49</value>
-					<value level="5">60</value>
-					<value level="6">69</value>
-					<value level="7">75</value>
-					<value level="8">75</value>
-					<value level="9">78</value>
-					<value level="10">78</value>
-					<value level="11">79</value>
-					<value level="12">79</value>
+					<value level="1">9</value>
+					<value level="2">13</value>
+					<value level="3">17</value>
+					<value level="4">22</value>
+					<value level="5">27</value>
+					<value level="6">31</value>
+					<value level="7">34</value>
+					<value level="8">34</value>
+					<value level="9">35</value>
+					<value level="10">35</value>
+					<value level="11">34</value>
+					<value level="12">34</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>
@@ -4421,7 +4410,7 @@
 		<abnormalVisualEffect>PARALYZE</abnormalVisualEffect>
 		<activateRate>30</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4495,7 +4484,7 @@
 		<abnormalVisualEffect>DOT_BLEEDING</abnormalVisualEffect>
 		<activateRate>90</activateRate>
 		<affectRange>200</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<effectPoint>-100</effectPoint>
 		<hitTime>3300</hitTime>
 		<isDebuff>true</isDebuff>
@@ -4886,7 +4875,7 @@
 			<effect name="MagicalDamage" />
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-20</amount>
+				<amount>-30</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -4904,7 +4893,7 @@
 		<abnormalVisualEffect>ROOT</abnormalVisualEffect>
 		<activateRate>70</activateRate>
 		<affectRange>300</affectRange>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>700</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1200</effectRange>
@@ -4977,7 +4966,7 @@
 		<abnormalType>POISON</abnormalType>
 		<abnormalVisualEffect>DOT_POISON</abnormalVisualEffect>
 		<activateRate>90</activateRate>
-		<basicProperty>MEN</basicProperty>
+		<basicProperty>CON</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>
@@ -5015,18 +5004,18 @@
 		<effects>
 			<effect name="DamOverTime">
 				<power>
-					<value level="1">13</value>
+					<value level="1">12</value>
 					<value level="2">18</value>
-					<value level="3">25</value>
-					<value level="4">32</value>
-					<value level="5">39</value>
-					<value level="6">45</value>
-					<value level="7">49</value>
-					<value level="8">49</value>
-					<value level="9">52</value>
-					<value level="10">52</value>
-					<value level="11">53</value>
-					<value level="12">53</value>
+					<value level="3">24</value>
+					<value level="4">31</value>
+					<value level="5">38</value>
+					<value level="6">44</value>
+					<value level="7">48</value>
+					<value level="8">48</value>
+					<value level="9">49</value>
+					<value level="10">49</value>
+					<value level="11">48</value>
+					<value level="12">48</value>
 				</power>
 				<ticks>5</ticks>
 			</effect>
@@ -5078,7 +5067,7 @@
 		</abnormalTime>
 		<abnormalType>PA_DOWN</abnormalType>
 		<activateRate>90</activateRate>
-		<basicProperty>WIT</basicProperty>
+		<basicProperty>MEN</basicProperty>
 		<castRange>750</castRange>
 		<effectPoint>-100</effectPoint>
 		<effectRange>1250</effectRange>

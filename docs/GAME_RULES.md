@@ -1498,7 +1498,7 @@ From aCis:
   free of karma.
 - **Raid points** (aCis) — each boss is worth a number of points (`raidPoints` in the NPC data).
   They are shared by damage, and within a party or command channel by the square of the level.
-  Players far above the level of the boss earn less. On the 1st of the month at 05:00 the top 100
+  Players far above the level of the boss earn less, and `RateXp` multiplies the points. On the 1st of the month at 05:00 the top 100
   earn reputation for a clan of level 5 or more, and the points start again.
 - **Skill trainers** teach one level at a time. CT_0 has no check, so a hand-made message could
   skip levels.

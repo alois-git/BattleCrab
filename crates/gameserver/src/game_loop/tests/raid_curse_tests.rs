@@ -395,6 +395,14 @@ fn a_high_level_player_earns_fewer_raid_points() {
 }
 
 #[test]
+fn the_xp_rate_multiplies_raid_points() {
+    let (mut world, _receivers) = boss_fight(&[PLAYER]);
+    world.cfg.rates.rate_xp = 2.5;
+    kill_boss(&mut world, &[(PLAYER, 100.0)]);
+    assert_eq!(points_of(&world, PLAYER), BOSS_POINTS * 5 / 2);
+}
+
+#[test]
 fn an_ordinary_monster_awards_no_raid_points() {
     let (mut world, _db, _l) = curse_world();
     let _rx = ingame_caster(&mut world, CID, PLAYER, 0, 0);

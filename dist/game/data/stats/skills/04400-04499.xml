@@ -2355,11 +2355,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
-			<value level="1">2</value>
-			<value level="2">3</value>
-			<value level="3">4</value>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ARMOR_WATER</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -2371,9 +2371,9 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">20</value>
-			<value level="2">40</value>
-			<value level="3">70</value>
+			<value level="1">60</value>
+			<value level="2">70</value>
+			<value level="3">80</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">16</value>
@@ -2391,7 +2391,7 @@
 				<stat>fireRes</stat>
 				<amount>
 					<value level="1">7</value>
-					<value level="2">12</value>
+					<value level="2">10</value>
 					<value level="3">15</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2400,7 +2400,7 @@
 				<stat>waterRes</stat>
 				<amount>
 					<value level="1">-15</value>
-					<value level="2">-25</value>
+					<value level="2">-20</value>
 					<value level="3">-30</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2415,11 +2415,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
-			<value level="1">2</value>
-			<value level="2">3</value>
-			<value level="3">4</value>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ARMOR_WIND</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -2431,9 +2431,9 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">20</value>
-			<value level="2">40</value>
-			<value level="3">70</value>
+			<value level="1">60</value>
+			<value level="2">70</value>
+			<value level="3">80</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">16</value>
@@ -2451,7 +2451,7 @@
 				<stat>earthRes</stat>
 				<amount>
 					<value level="1">7</value>
-					<value level="2">12</value>
+					<value level="2">10</value>
 					<value level="3">15</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2460,7 +2460,7 @@
 				<stat>windRes</stat>
 				<amount>
 					<value level="1">-15</value>
-					<value level="2">-25</value>
+					<value level="2">-20</value>
 					<value level="3">-30</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2475,11 +2475,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
-			<value level="1">2</value>
-			<value level="2">3</value>
-			<value level="3">4</value>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ARMOR_EARTH</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -2491,9 +2491,9 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">20</value>
-			<value level="2">40</value>
-			<value level="3">70</value>
+			<value level="1">60</value>
+			<value level="2">70</value>
+			<value level="3">80</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">16</value>
@@ -2511,7 +2511,7 @@
 				<stat>windRes</stat>
 				<amount>
 					<value level="1">7</value>
-					<value level="2">12</value>
+					<value level="2">10</value>
 					<value level="3">15</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2520,7 +2520,7 @@
 				<stat>earthRes</stat>
 				<amount>
 					<value level="1">-15</value>
-					<value level="2">-25</value>
+					<value level="2">-20</value>
 					<value level="3">-30</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2535,11 +2535,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
-			<value level="1">2</value>
-			<value level="2">3</value>
-			<value level="3">4</value>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ARMOR_UNHOLY</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -2551,9 +2551,9 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">20</value>
-			<value level="2">40</value>
-			<value level="3">70</value>
+			<value level="1">60</value>
+			<value level="2">70</value>
+			<value level="3">80</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">20</value>
@@ -2566,7 +2566,7 @@
 				<stat>holyRes</stat>
 				<amount>
 					<value level="1">7</value>
-					<value level="2">12</value>
+					<value level="2">10</value>
 					<value level="3">15</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2575,7 +2575,7 @@
 				<stat>darkRes</stat>
 				<amount>
 					<value level="1">-15</value>
-					<value level="2">-25</value>
+					<value level="2">-20</value>
 					<value level="3">-30</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2590,11 +2590,11 @@
 		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
-			<value level="1">2</value>
-			<value level="2">3</value>
-			<value level="3">4</value>
+			<value level="1">1</value>
+			<value level="2">2</value>
+			<value level="3">3</value>
 		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalTime>60</abnormalTime>
 		<abnormalType>ARMOR_HOLY</abnormalType>
 		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
@@ -2606,9 +2606,9 @@
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">20</value>
-			<value level="2">40</value>
-			<value level="3">70</value>
+			<value level="1">60</value>
+			<value level="2">70</value>
+			<value level="3">80</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">20</value>
@@ -2621,7 +2621,7 @@
 				<stat>darkRes</stat>
 				<amount>
 					<value level="1">7</value>
-					<value level="2">12</value>
+					<value level="2">10</value>
 					<value level="3">15</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2630,7 +2630,7 @@
 				<stat>holyRes</stat>
 				<amount>
 					<value level="1">-15</value>
-					<value level="2">-25</value>
+					<value level="2">-20</value>
 					<value level="3">-30</value>
 				</amount>
 				<mode>DIFF</mode>
@@ -2669,15 +2669,23 @@
 		<magicLevel>35</magicLevel>
 	</skill>
 	<skill id="4470" toLevel="1" name="NPC Spoils">
-		<operateType>A1</operateType>
+		<operateType>A2</operateType>
 		<targetType>TARGET</targetType>
+		<abnormalLevel>1</abnormalLevel>
+		<abnormalTime>2</abnormalTime>
+		<abnormalType>STUN</abnormalType>
+		<activateRate>80</activateRate>
+		<basicProperty>CON</basicProperty>
 		<castRange>40</castRange>
 		<effectPoint>-100</effectPoint>
-		<effectRange>400</effectRange>
+		<effectRange>200</effectRange>
 		<hitTime>1800</hitTime>
-		<magicLevel>35</magicLevel>
+		<isDebuff>true</isDebuff>
+		<lvlBonusRate>2</lvlBonusRate>
+		<magicLevel>95</magicLevel>
 		<mpConsume>12</mpConsume>
-		<reuseDelay>10000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
+		<trait>SHOCK</trait>
 	</skill>
 	<skill id="4471" toLevel="12" name="NPC Anger">
 		<!-- Level 1: Increases NPC's P. Atk. and P. Def. Effect 1. -->
@@ -3312,23 +3320,10 @@
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
 		<targetType>ENEMY_ONLY</targetType>
-		<abnormalLevel>
-			<value level="1">1</value>
-			<value level="2">2</value>
-			<value level="3">2</value>
-			<value level="4">3</value>
-			<value level="5">3</value>
-			<value level="6">3</value>
-			<value level="7">3</value>
-			<value level="8">3</value>
-			<value level="9">3</value>
-			<value level="10">3</value>
-			<value level="11">3</value>
-			<value level="12">3</value>
-		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalLevel>3</abnormalLevel>
+		<abnormalTime>15</abnormalTime>
 		<abnormalType>PD_DOWN</abnormalType>
-		<activateRate>40</activateRate>
+		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3336,20 +3331,20 @@
 		<hitTime>1200</hitTime>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
-		<lvlBonusRate>1</lvlBonusRate>
+		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">10</value>
-			<value level="2">20</value>
-			<value level="3">30</value>
-			<value level="4">40</value>
-			<value level="5">50</value>
+			<value level="1">35</value>
+			<value level="2">40</value>
+			<value level="3">45</value>
+			<value level="4">50</value>
+			<value level="5">55</value>
 			<value level="6">60</value>
-			<value level="7">70</value>
-			<value level="8">75</value>
-			<value level="9">80</value>
-			<value level="10">85</value>
-			<value level="11">90</value>
-			<value level="12">95</value>
+			<value level="7">65</value>
+			<value level="8">70</value>
+			<value level="9">75</value>
+			<value level="10">80</value>
+			<value level="11">85</value>
+			<value level="12">90</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">24</value>
@@ -3367,21 +3362,21 @@
 		</mpConsume>
 		<reuseDelay>6000</reuseDelay>
 		<effects>
-			<effect name="StatModify" fromLevel="1" toLevel="12">
+			<effect name="StatModify">
 				<stat>pDef</stat>
 				<amount>
-					<value level="1">-17</value>
+					<value level="1">-20</value>
 					<value level="2">-20</value>
-					<value level="3">-20</value>
-					<value level="4">-23</value>
+					<value level="3">-21</value>
+					<value level="4">-22</value>
 					<value level="5">-23</value>
-					<value level="6">-23</value>
-					<value level="7">-23</value>
-					<value level="8">-23</value>
-					<value level="9">-23</value>
-					<value level="10">-23</value>
-					<value level="11">-23</value>
-					<value level="12">-23</value>
+					<value level="6">-24</value>
+					<value level="7">-25</value>
+					<value level="8">-26</value>
+					<value level="9">-27</value>
+					<value level="10">-28</value>
+					<value level="11">-29</value>
+					<value level="12">-30</value>
 				</amount>
 				<mode>PER</mode>
 			</effect>
@@ -3402,23 +3397,10 @@
 		<!-- Level 12: Instantly reduces M. Def. Effect 3. -->
 		<operateType>A2</operateType>
 		<targetType>ENEMY_ONLY</targetType>
-		<abnormalLevel>
-			<value level="1">1</value>
-			<value level="2">2</value>
-			<value level="3">2</value>
-			<value level="4">3</value>
-			<value level="5">3</value>
-			<value level="6">3</value>
-			<value level="7">3</value>
-			<value level="8">3</value>
-			<value level="9">3</value>
-			<value level="10">3</value>
-			<value level="11">3</value>
-			<value level="12">3</value>
-		</abnormalLevel>
-		<abnormalTime>30</abnormalTime>
+		<abnormalLevel>3</abnormalLevel>
+		<abnormalTime>15</abnormalTime>
 		<abnormalType>MD_DOWN</abnormalType>
-		<activateRate>40</activateRate>
+		<activateRate>80</activateRate>
 		<basicProperty>MEN</basicProperty>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3426,20 +3408,20 @@
 		<hitTime>1200</hitTime>
 		<isDebuff>true</isDebuff>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
-		<lvlBonusRate>1</lvlBonusRate>
+		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>
-			<value level="1">10</value>
-			<value level="2">20</value>
-			<value level="3">30</value>
-			<value level="4">40</value>
-			<value level="5">50</value>
+			<value level="1">35</value>
+			<value level="2">40</value>
+			<value level="3">45</value>
+			<value level="4">50</value>
+			<value level="5">55</value>
 			<value level="6">60</value>
-			<value level="7">70</value>
-			<value level="8">75</value>
-			<value level="9">80</value>
-			<value level="10">85</value>
-			<value level="11">90</value>
-			<value level="12">95</value>
+			<value level="7">65</value>
+			<value level="8">70</value>
+			<value level="9">75</value>
+			<value level="10">80</value>
+			<value level="11">85</value>
+			<value level="12">90</value>
 		</magicLevel>
 		<mpConsume>
 			<value level="1">24</value>
@@ -3457,21 +3439,21 @@
 		</mpConsume>
 		<reuseDelay>6000</reuseDelay>
 		<effects>
-			<effect name="StatModify" fromLevel="1" toLevel="12">
+			<effect name="StatModify">
 				<stat>mDef</stat>
 				<amount>
-					<value level="1">-17</value>
+					<value level="1">-20</value>
 					<value level="2">-20</value>
-					<value level="3">-20</value>
-					<value level="4">-23</value>
+					<value level="3">-21</value>
+					<value level="4">-22</value>
 					<value level="5">-23</value>
-					<value level="6">-23</value>
-					<value level="7">-23</value>
-					<value level="8">-23</value>
-					<value level="9">-23</value>
-					<value level="10">-23</value>
-					<value level="11">-23</value>
-					<value level="12">-23</value>
+					<value level="6">-24</value>
+					<value level="7">-25</value>
+					<value level="8">-26</value>
+					<value level="9">-27</value>
+					<value level="10">-28</value>
+					<value level="11">-29</value>
+					<value level="12">-30</value>
 				</amount>
 				<mode>PER</mode>
 			</effect>
