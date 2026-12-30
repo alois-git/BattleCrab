@@ -587,6 +587,10 @@ drops; from level 60 the item drops are lower.
   every group of a kill can pay. The Mobius roll tested each line of a group
   against the sum of the chances before it, which paid the later lines too often,
   and `DropMaxOccurrencesNormal = 2` took earlier items such as adena back out.
+- **Party of nine** — the XP and SP bonus is 1.72 as in aCis and C4. CT_0 gives
+  nine members the 1.67 of eight.
+- **Dead party members** — the living members near the kill share all of its XP
+  and SP. In aCis the share of a dead member is lost.
 - **Not from aCis** — siege NPCs (35000 to 35999) and festival monsters keep our
   values. So does the loot of Zaken's Elite Guard (21625) and Tasaba Lizardman
   Shaman (21640), which have none in aCis although they are ordinary monsters.

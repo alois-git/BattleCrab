@@ -88,9 +88,8 @@ impl Party {
     }
 }
 
-/// The XP and SP bonus for 1 to 8 members. A party of 9 gets the bonus for 8. The official
-/// C4 server has the same values, but 1.72 for 9 members.
-pub const BONUS_EXP_SP: [f64; 8] = [1.0, 1.30, 1.39, 1.50, 1.54, 1.58, 1.63, 1.67];
+/// The XP and SP bonus for 1 to 9 members, as in aCis and on the official C4 server.
+pub const BONUS_EXP_SP: [f64; 9] = [1.0, 1.30, 1.39, 1.50, 1.54, 1.58, 1.63, 1.67, 1.72];
 
 pub fn base_exp_sp_bonus(members_count: usize) -> f64 {
     if members_count < 2 {
@@ -191,7 +190,8 @@ mod tests {
         assert_eq!(base_exp_sp_bonus(2), 1.3);
         assert_eq!(base_exp_sp_bonus(3), 1.39);
         assert_eq!(base_exp_sp_bonus(8), 1.67);
-        assert_eq!(base_exp_sp_bonus(9), 1.67, "capped at the table end");
+        assert_eq!(base_exp_sp_bonus(9), 1.72);
+        assert_eq!(base_exp_sp_bonus(10), 1.72, "capped at the table end");
         assert_eq!(exp_sp_bonus(1, 70.0), 1.0, "solo never gets the party rate");
         assert_eq!(exp_sp_bonus(2, 70.0), 1.3 * 70.0);
     }
