@@ -543,9 +543,8 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
     // `AggroDistanceCheckEnabled` is on. In our `NPC.ini` it is off, and
     // `give_up_long_chase` applies the C4 rule instead. The monsters of a festival are
     // exempt.
-    let is_festival_monster = festival::monsters::is_festival_monster(world, npc_oid);
     if world.cfg.npc.aggro_distance_check_enabled
-        && !is_festival_monster
+        && !festival::monsters::is_festival_monster(world, npc_oid)
         && npc_leash_return_home(world, npc_oid)
     {
         return;
@@ -565,31 +564,10 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
         super::intentions::set_top_hate(world, npc_oid, forced);
     }
 
-    check_hate(world, npc_oid);
     let is_ordinary = is_ordinary_monster(world, npc_oid);
-    if is_ordinary && spells::is_wizard(world, npc_oid) {
-        forget_far_enemies(world, npc_oid);
-    }
-    if is_ordinary && give_up_long_chase(world, npc_oid) {
-        return;
-    }
-    let Some(target_oid) = chosen_target(world, npc_oid) else {
-        set_active(world, npc_oid);
+    let Some(target_oid) = choose_living_target(world, npc_oid, is_ordinary) else {
         return;
     };
-
-    // A dead or missing target is forgotten.
-    let target_alive = world
-        .objects
-        .get_component::<components::stats::Vitals>(&target_oid)
-        .is_some_and(|v| !v.dead);
-    if !target_alive {
-        if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
-            aggro.0.remove(&target_oid);
-        }
-        return;
-    }
-
     if has_attack_timed_out(world, npc_oid) {
         give_up_hunt(world, npc_oid);
         return;
@@ -613,43 +591,77 @@ pub(super) fn think_attack(world: &mut World, npc_oid: i32) {
 
     faction_call(world, npc_oid, target_oid);
 
-    // Each of these moves ends the think.
-    if shuffle_off_a_stacked_mob(world, npc_oid, target_oid) {
+    if moves_or_casts_instead(world, npc_oid, target_oid, is_ordinary) {
         return;
     }
-    if !is_festival_monster && !is_ordinary && archer_backs_off(world, npc_oid, target_oid) {
-        return;
-    }
-    // A raid monster can change its target here, so the target is read again below.
-    if raid_target_chaos(world, npc_oid) {
-        return;
-    }
-
-    if is_ordinary && spells::use_skill(world, npc_oid, target_oid) {
-        return;
-    }
-
-    // A monster that starts a cast now neither walks nor swings.
-    let has_cast = if is_festival_monster {
-        festival::monsters::cast_instead_of_hitting(world, npc_oid, target_oid)
-    } else {
-        npc::cast::try_cast(world, npc_oid, target_oid)
-    };
-    if has_cast {
-        return;
-    }
-
     chase_or_swing(world, npc_oid, target_oid);
 }
 
-fn chosen_target(world: &mut World, npc_oid: i32) -> Option<i32> {
-    if follows_c4_target_rules(world, npc_oid) {
+/// `None` ends the think: the monster has given up, or its target is dead.
+fn choose_living_target(world: &mut World, npc_oid: i32, is_ordinary: bool) -> Option<i32> {
+    check_hate(world, npc_oid);
+    if is_ordinary && spells::is_wizard(world, npc_oid) {
+        forget_far_enemies(world, npc_oid);
+    }
+    if is_ordinary && give_up_long_chase(world, npc_oid) {
+        return None;
+    }
+    let target = if follows_c4_target_rules(world, npc_oid) {
         choose_target(world, npc_oid)
     } else {
         world
             .objects
             .get_component::<AggroList>(&npc_oid)
             .and_then(AggroList::most_hated)
+    };
+    let Some(target_oid) = target else {
+        set_active(world, npc_oid);
+        return None;
+    };
+
+    // A dead or missing target is forgotten.
+    let target_alive = world
+        .objects
+        .get_component::<components::stats::Vitals>(&target_oid)
+        .is_some_and(|v| !v.dead);
+    if !target_alive {
+        if let Some(aggro) = world.objects.get_component_mut::<AggroList>(&npc_oid) {
+            aggro.0.remove(&target_oid);
+        }
+        return None;
+    }
+    Some(target_oid)
+}
+
+/// Whether the monster steps aside, changes its target or casts, and so does not swing in
+/// this think.
+fn moves_or_casts_instead(
+    world: &mut World,
+    npc_oid: i32,
+    target_oid: i32,
+    is_ordinary: bool,
+) -> bool {
+    let is_festival_monster = festival::monsters::is_festival_monster(world, npc_oid);
+    if shuffle_off_a_stacked_mob(world, npc_oid, target_oid) {
+        return true;
+    }
+    if !is_festival_monster && !is_ordinary && archer_backs_off(world, npc_oid, target_oid) {
+        return true;
+    }
+    // A raid monster can change its target here, so the target is read again below.
+    if raid_target_chaos(world, npc_oid) {
+        return true;
+    }
+
+    if is_ordinary && spells::use_skill(world, npc_oid, target_oid) {
+        return true;
+    }
+
+    // A monster that starts a cast now neither walks nor swings.
+    if is_festival_monster {
+        festival::monsters::cast_instead_of_hitting(world, npc_oid, target_oid)
+    } else {
+        npc::cast::try_cast(world, npc_oid, target_oid)
     }
 }
 
