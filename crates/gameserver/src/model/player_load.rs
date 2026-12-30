@@ -1,6 +1,7 @@
 //! Builds a player from the database rows and puts it into the world.
 
 use crate::data::GameData;
+use crate::data::player_template::PlayerTemplate;
 use crate::db::CharData;
 
 use crate::game_loop;
@@ -96,6 +97,48 @@ impl PlayerData {
         self.pending_buffs = c.skill_buffs.clone();
     }
 
+    fn compute_stats_with_passive_skills(&mut self, data: &GameData) {
+        self.player.recalculate_stats(
+            data,
+            &self.base_stats,
+            &self.stat_modifiers,
+            &self.inventory,
+            &mut self.speeds,
+            &mut self.combat,
+        );
+        // Final Frenzy (290) and Final Fortress (291) depend on the HP. The saved HP is
+        // used, so a character below 30 % has the bonus right after login.
+        let passive_buffs = conditioned_passive_buffs(
+            data,
+            &self.skills,
+            &self.skill_enchants,
+            &self.inventory,
+            hp_percent_of(self.vitals.cur_hp, self.vitals.max_hp),
+        );
+        for buff in passive_buffs {
+            self.player.apply_buff(
+                data,
+                &self.base_stats,
+                &mut self.stat_modifiers,
+                &self.inventory,
+                &mut self.buffs,
+                &mut self.speeds,
+                &mut self.combat,
+                buff,
+            );
+        }
+    }
+
+    fn set_max_vitals(&mut self, max: &MaxVitals) {
+        let (vitals, player_vitals) = (&mut self.vitals, &mut self.player_vitals);
+        vitals.max_hp = max.hp as i32;
+        vitals.max_mp = max.mp as i32;
+        player_vitals.max_cp = max.cp as i32;
+        vitals.cur_hp = vitals.cur_hp.min(vitals.max_hp as f64);
+        vitals.cur_mp = vitals.cur_mp.min(vitals.max_mp as f64);
+        player_vitals.cur_cp = player_vitals.cur_cp.min(player_vitals.max_cp as f64);
+    }
+
     /// Puts the player into the world, and also into `World.player_regions`. Without that
     /// entry the player would get no broadcast.
     pub fn spawn_into(self, world: &mut crate::world::World) {
@@ -162,80 +205,92 @@ impl Player {
         let access_level = data
             .admin
             .effective_access_level(c.access_level, data.default_access_level);
-        let cond_overrides = if data.admin.is_gm(access_level) {
-            crate::game_loop::admin::all_exceptions_mask()
-        } else {
-            0
-        };
         let t = data
             .player_templates
             .get_or_base(c.class_id, c.base_class_id)
             .cloned()
             .unwrap_or_default();
 
-        // Split stored items by location: warehouse / freight rows go to their
-        // own containers, everything else (inventory + paperdoll) to inventory.
-        let (wh_rows, rest): (Vec<_>, Vec<_>) =
-            c.items.iter().cloned().partition(|r| r.loc == "WAREHOUSE");
-        let (freight_rows, rest): (Vec<_>, Vec<_>) =
-            rest.into_iter().partition(|r| r.loc == "FREIGHT");
-        // The items of the pet are saved under the player's id, so they come with the
-        // player's own.
-        let (pet_rows, inv_rows): (Vec<_>, Vec<_>) = rest
-            .into_iter()
-            .partition(|r| r.loc == "PET" || r.loc == "PET_EQUIP");
-        let warehouse = inventory::Warehouse::from_rows(&wh_rows);
-        let freight = inventory::Freight::from_rows(&freight_rows);
-        let pet_inventory = inventory::PetInventory::from_rows(&pet_rows);
-
         // The equipment must come first, because the stats below need it.
-        let inventory = Inventory::from_rows(&inv_rows);
-        // No buffs are active yet. The maximum values are computed again when they are.
-        let no_mods = StatModifiers::default();
-        let max_hp = calc_max_hp(data, &t, c.level, &no_mods);
-        let max_mp = calc_max_mp(data, &t, c.level, Some(&inventory), &no_mods);
-        let max_cp = calc_max_cp(data, &t, c.level, &no_mods);
-
+        let StoredItems {
+            inventory,
+            warehouse,
+            freight,
+            pet_inventory,
+        } = StoredItems::from_rows(&c.items);
         // Dyes change the base stats themselves, so everything computed from them is right.
-        let mut henna_slots = [None; 3];
-        for &(slot, dye_id) in &c.hennas {
-            if (1..=3).contains(&slot) {
-                henna_slots[(slot - 1) as usize] = Some(dye_id);
-            }
-        }
-        let henna = components::skills::HennaSlots(henna_slots);
-        let hs = data.hennas.stat_sums(&henna_slots);
+        let henna = henna_slots(c);
+        let hs = data.hennas.stat_sums(&henna.0);
         // A complete armor set also raises the base stats.
         let sets = game_loop::items::armor_sets::set_stat_sums_for(&data.armor_sets, &inventory);
-        let base_stats = crate::model::stat_finalize::compose_base_stats_from(&t, &hs, &sets);
-        let mut vitals = Vitals {
-            max_hp: max_hp as i32,
-            cur_hp: c.cur_hp.min(max_hp),
-            max_mp: max_mp as i32,
-            cur_mp: c.cur_mp.min(max_mp),
-            dead: c.cur_hp < 0.5,
-        };
-        let mut player_vitals = PlayerVitals {
-            max_cp: max_cp as i32,
-            cur_cp: c.cur_cp.min(max_cp),
-        };
-        let mut speeds = Speeds {
-            run_spd: t.base_run_spd as f64,
-            walk_spd: t.base_walk_spd as f64,
-            swim_run_spd: t.base_swim_run_spd as f64,
-            swim_walk_spd: t.base_swim_walk_spd as f64,
-            move_multiplier: 1.0,
-            base_run_spd: t.base_run_spd as f64,
-            base_walk_spd: t.base_walk_spd as f64,
-            base_swim_run_spd: t.base_swim_run_spd as f64,
-            base_swim_walk_spd: t.base_swim_walk_spd as f64,
-            running: true,
-            swimming: false,
-            swamp_multiplier: 1.0,
-        };
+        // No buffs are active yet. The maximum values are computed again when they are.
+        let no_mods = StatModifiers::default();
+        let max_vitals = MaxVitals::new(data, &t, c.level, &inventory, &no_mods);
+        let (vitals, player_vitals) = saved_vitals(c, &max_vitals);
+        let (skills, illegal_skills) = restored_skills(data, c, access_level, &inventory);
         // Men and women have different collision sizes.
         let (radius, height) = t.collision(c.sex != 0);
-        let collision = Collision { radius, height };
+
+        let mut restored = PlayerData {
+            player: Self::from_row(data, c, access_level),
+            position: Position {
+                x: c.x,
+                y: c.y,
+                z: c.z,
+                heading: 0,
+            },
+            region: RegionCell(crate::world::region_of(c.x, c.y)),
+            vitals,
+            player_vitals,
+            base_stats: crate::model::stat_finalize::compose_base_stats_from(&t, &hs, &sets),
+            speeds: base_speeds(&t),
+            collision: Collision { radius, height },
+            // Filled in by `recalculate_stats` (incl. atk_range/random_dmg, which it
+            // sets from the equipped weapon or the class template).
+            combat: CombatStats::default(),
+            buffs: Buffs::default(),
+            stat_modifiers: no_mods,
+            inventory,
+            warehouse,
+            freight,
+            skills,
+            skill_enchants: skill_enchants(c),
+            henna,
+            recipe_book: known_recipes(data, c),
+            variables: components::player::PlayerVariables(c.variables.iter().cloned().collect()),
+            pets: components::summons::PlayerPets(
+                c.pets
+                    .iter()
+                    .map(|p| (p.collar_object_id, p.clone()))
+                    .collect(),
+            ),
+            summons: components::summons::PlayerSummons(c.summons.clone()),
+            pet_inventory,
+            shortcuts: Shortcuts::from_list(usable_shortcuts(data, c)),
+            macros: Macros::from_list(c.macros.clone()),
+            friends: components::social::Friends(c.friends.clone()),
+            quests: components::social::Quests(c.quests.clone()),
+            // Filled by the select path via `restore_reuses` (needs the game
+            // tick); empty here keeps the many test callers unchanged.
+            reuses: Reuses::default(),
+            pending_buffs: Vec::new(),
+            illegal_skills,
+        };
+        restored.compute_stats_with_passive_skills(data);
+        // Passive skills can raise the maximum HP, MP and CP, so these are computed again.
+        let max_vitals = MaxVitals::new(
+            data,
+            &t,
+            c.level,
+            &restored.inventory,
+            &restored.stat_modifiers,
+        );
+        restored.set_max_vitals(&max_vitals);
+        restored
+    }
+
+    /// The player as saved. What is not saved starts with its default value.
+    fn from_row(data: &GameData, c: &CharData, access_level: i32) -> Player {
         // A normal player keeps the default colors of the client.
         let access = data.admin.access_level(c.access_level);
         let (name_color, title_color) = if c.access_level != 0 {
@@ -245,7 +300,7 @@ impl Player {
         };
         // A GM also shows the hero glow if `GMHeroAura` is on.
         let hero_aura = access.is_gm && data.gm.hero_aura;
-        let p = Player {
+        Player {
             object_id: c.object_id,
             name: c.name.clone(),
             account: c.account_name.clone(),
@@ -357,167 +412,6 @@ impl Player {
             store_type: 0,
             spawn_protect_end_tick: 0,
             stood_up_from_fake_death_until_tick: 0,
-        };
-        // Filled in by `recalculate_stats` (incl. atk_range/random_dmg, which it
-        // sets from the equipped weapon or the class template).
-        let mut combat = CombatStats::default();
-        let mut mods = StatModifiers::default();
-        let mut buffs = Buffs::default();
-        p.recalculate_stats(
-            data,
-            &base_stats,
-            &mods,
-            &inventory,
-            &mut speeds,
-            &mut combat,
-        );
-        // The passive skills count from the start, so the first `UserInfo` is already
-        // right.
-        let skills = SkillBook(
-            c.skills
-                .iter()
-                // Skills from an armor set are not kept here. The equipped set gives them
-                // again below.
-                .filter(|&&(id, _, _)| !data.is_skill_from_gear(id))
-                .map(|&(id, lvl, _)| (id, lvl))
-                .collect(),
-        );
-        // Only saved skills are checked. Skills from armor sets or the noble status are in
-        // no class tree and would be removed, so they are added after this.
-        let (skills, illegal_skills) = check_restored_skills(data, c, cond_overrides, skills);
-
-        // Skills from the equipped items, such as a complete armor set.
-        let mut skills = skills;
-        for (id, level) in
-            game_loop::items::armor_sets::granted_skills_for(&data.armor_sets, &inventory)
-        {
-            skills.0.insert(id, level);
-        }
-        for (id, level) in
-            game_loop::items::item_skills::skills_from_worn_items(data, &skills, &inventory)
-        {
-            skills.0.insert(id, level);
-        }
-        // The noble skills come from the noble status and are not saved.
-        if c.noble {
-            for &(id, level) in data.skill_trees.noble_skills() {
-                skills.0.insert(id, level);
-            }
-        }
-
-        // The enchant levels are saved in the same rows.
-        let skill_enchants = components::skills::SkillEnchants(
-            c.skills
-                .iter()
-                .filter(|&&(_, _, sub)| sub > 0)
-                .map(|&(id, _, sub)| (id, sub))
-                .collect(),
-        );
-        // Each recipe goes into the dwarven or the common book. Unknown ones are dropped.
-        let mut recipe_book = components::commerce::RecipeBook::default();
-        for &list_id in &c.recipe_book {
-            match data.recipes.get(list_id) {
-                Some(r) if r.is_dwarven => recipe_book.dwarven.push(list_id),
-                Some(_) => recipe_book.common.push(list_id),
-                None => {}
-            }
-        }
-        // Final Frenzy (290) and Final Fortress (291) depend on the HP. The saved HP is
-        // used, so a character below 30 % has the bonus right after login.
-        for buff in conditioned_passive_buffs(
-            data,
-            &skills,
-            &skill_enchants,
-            &inventory,
-            hp_percent_of(vitals.cur_hp, vitals.max_hp),
-        ) {
-            p.apply_buff(
-                data,
-                &base_stats,
-                &mut mods,
-                &inventory,
-                &mut buffs,
-                &mut speeds,
-                &mut combat,
-                buff,
-            );
-        }
-        // Passive skills can raise the maximum HP, MP and CP, so these are computed again.
-        vitals.max_hp = calc_max_hp(data, &t, c.level, &mods) as i32;
-        vitals.max_mp = calc_max_mp(data, &t, c.level, Some(&inventory), &mods) as i32;
-        player_vitals.max_cp = calc_max_cp(data, &t, c.level, &mods) as i32;
-        vitals.cur_hp = vitals.cur_hp.min(vitals.max_hp as f64);
-        vitals.cur_mp = vitals.cur_mp.min(vitals.max_mp as f64);
-        player_vitals.cur_cp = player_vitals.cur_cp.min(player_vitals.max_cp as f64);
-
-        // Item shortcuts are dropped if the item is gone. The next save also removes their
-        // rows.
-        let shortcuts = c
-            .shortcuts
-            .iter()
-            .filter(|sc| {
-                sc.kind != shortcut::ShortcutType::Item
-                    || c.items.iter().any(|i| i.object_id == sc.id)
-            })
-            .map(|sc| {
-                let mut sc = *sc;
-                if sc.kind == shortcut::ShortcutType::Item {
-                    let is_etc = c
-                        .items
-                        .iter()
-                        .find(|i| i.object_id == sc.id)
-                        .and_then(|i| data.item_data.get(i.item_id))
-                        .is_some_and(|t| t.kind == crate::data::item_data::kinds::ItemKind::Etc);
-                    if is_etc {
-                        sc.shared_reuse_group = 0;
-                    }
-                }
-                sc
-            })
-            .collect();
-
-        PlayerData {
-            player: p,
-            position: Position {
-                x: c.x,
-                y: c.y,
-                z: c.z,
-                heading: 0,
-            },
-            region: RegionCell(crate::world::region_of(c.x, c.y)),
-            vitals,
-            player_vitals,
-            base_stats,
-            speeds,
-            collision,
-            combat,
-            buffs,
-            stat_modifiers: mods,
-            inventory,
-            warehouse,
-            freight,
-            skills,
-            skill_enchants,
-            henna,
-            recipe_book,
-            variables: components::player::PlayerVariables(c.variables.iter().cloned().collect()),
-            pets: components::summons::PlayerPets(
-                c.pets
-                    .iter()
-                    .map(|p| (p.collar_object_id, p.clone()))
-                    .collect(),
-            ),
-            summons: components::summons::PlayerSummons(c.summons.clone()),
-            pet_inventory,
-            shortcuts: Shortcuts::from_list(shortcuts),
-            macros: Macros::from_list(c.macros.clone()),
-            friends: components::social::Friends(c.friends.clone()),
-            quests: components::social::Quests(c.quests.clone()),
-            // Filled by the select path via `restore_reuses` (needs the game
-            // tick); empty here keeps the many test callers unchanged.
-            reuses: Reuses::default(),
-            pending_buffs: Vec::new(),
-            illegal_skills,
         }
     }
 
@@ -532,4 +426,191 @@ impl Player {
             .map(|sc| (sc.slot, sc.page))
             .collect()
     }
+}
+
+struct StoredItems {
+    inventory: Inventory,
+    warehouse: inventory::Warehouse,
+    freight: inventory::Freight,
+    pet_inventory: inventory::PetInventory,
+}
+
+impl StoredItems {
+    /// Splits the items by their saved location. The items of the pet are saved under the
+    /// player's id, so they come with the player's own.
+    fn from_rows(rows: &[crate::db::ItemRow]) -> Self {
+        let mut inventory = Vec::new();
+        let mut warehouse = Vec::new();
+        let mut freight = Vec::new();
+        let mut pet = Vec::new();
+        for row in rows.iter().cloned() {
+            match row.loc.as_str() {
+                "WAREHOUSE" => warehouse.push(row),
+                "FREIGHT" => freight.push(row),
+                "PET" | "PET_EQUIP" => pet.push(row),
+                _ => inventory.push(row),
+            }
+        }
+        Self {
+            inventory: Inventory::from_rows(&inventory),
+            warehouse: inventory::Warehouse::from_rows(&warehouse),
+            freight: inventory::Freight::from_rows(&freight),
+            pet_inventory: inventory::PetInventory::from_rows(&pet),
+        }
+    }
+}
+
+fn henna_slots(c: &CharData) -> components::skills::HennaSlots {
+    let mut slots = [None; 3];
+    for &(slot, dye_id) in &c.hennas {
+        if (1..=3).contains(&slot) {
+            slots[(slot - 1) as usize] = Some(dye_id);
+        }
+    }
+    components::skills::HennaSlots(slots)
+}
+
+fn base_speeds(t: &PlayerTemplate) -> Speeds {
+    Speeds {
+        run_spd: t.base_run_spd as f64,
+        walk_spd: t.base_walk_spd as f64,
+        swim_run_spd: t.base_swim_run_spd as f64,
+        swim_walk_spd: t.base_swim_walk_spd as f64,
+        move_multiplier: 1.0,
+        base_run_spd: t.base_run_spd as f64,
+        base_walk_spd: t.base_walk_spd as f64,
+        base_swim_run_spd: t.base_swim_run_spd as f64,
+        base_swim_walk_spd: t.base_swim_walk_spd as f64,
+        running: true,
+        swimming: false,
+        swamp_multiplier: 1.0,
+    }
+}
+
+struct MaxVitals {
+    hp: f64,
+    mp: f64,
+    cp: f64,
+}
+
+impl MaxVitals {
+    fn new(
+        data: &GameData,
+        t: &PlayerTemplate,
+        level: i32,
+        inventory: &Inventory,
+        mods: &StatModifiers,
+    ) -> Self {
+        Self {
+            hp: calc_max_hp(data, t, level, mods),
+            mp: calc_max_mp(data, t, level, Some(inventory), mods),
+            cp: calc_max_cp(data, t, level, mods),
+        }
+    }
+}
+
+/// The saved HP, MP and CP, limited to the maximum values.
+fn saved_vitals(c: &CharData, max: &MaxVitals) -> (Vitals, PlayerVitals) {
+    let vitals = Vitals {
+        max_hp: max.hp as i32,
+        cur_hp: c.cur_hp.min(max.hp),
+        max_mp: max.mp as i32,
+        cur_mp: c.cur_mp.min(max.mp),
+        dead: c.cur_hp < 0.5,
+    };
+    let player_vitals = PlayerVitals {
+        max_cp: max.cp as i32,
+        cur_cp: c.cur_cp.min(max.cp),
+    };
+    (vitals, player_vitals)
+}
+
+/// The passive skills count from the start, so the first `UserInfo` is already right. The
+/// second list has the saved skills that the character may not have.
+fn restored_skills(
+    data: &GameData,
+    c: &CharData,
+    access_level: i32,
+    inventory: &Inventory,
+) -> (SkillBook, Vec<(i32, i32)>) {
+    let cond_overrides = if data.admin.is_gm(access_level) {
+        crate::game_loop::admin::all_exceptions_mask()
+    } else {
+        0
+    };
+    let saved = SkillBook(
+        c.skills
+            .iter()
+            // Skills from an armor set are not kept here. The equipped set gives them
+            // again below.
+            .filter(|&&(id, _, _)| !data.is_skill_from_gear(id))
+            .map(|&(id, lvl, _)| (id, lvl))
+            .collect(),
+    );
+    // Only saved skills are checked. Skills from armor sets or the noble status are in
+    // no class tree and would be removed, so they are added after this.
+    let (mut skills, illegal_skills) = check_restored_skills(data, c, cond_overrides, saved);
+
+    skills
+        .0
+        .extend(game_loop::items::armor_sets::granted_skills_for(
+            &data.armor_sets,
+            inventory,
+        ));
+    let from_worn_items =
+        game_loop::items::item_skills::skills_from_worn_items(data, &skills, inventory);
+    skills.0.extend(from_worn_items);
+    // The noble skills come from the noble status and are not saved.
+    if c.noble {
+        skills
+            .0
+            .extend(data.skill_trees.noble_skills().iter().copied());
+    }
+    (skills, illegal_skills)
+}
+
+/// The enchant levels are saved in the same rows as the skills.
+fn skill_enchants(c: &CharData) -> components::skills::SkillEnchants {
+    components::skills::SkillEnchants(
+        c.skills
+            .iter()
+            .filter(|&&(_, _, sub)| sub > 0)
+            .map(|&(id, _, sub)| (id, sub))
+            .collect(),
+    )
+}
+
+/// Each recipe goes into the dwarven or the common book. Unknown ones are dropped.
+fn known_recipes(data: &GameData, c: &CharData) -> components::commerce::RecipeBook {
+    let mut recipe_book = components::commerce::RecipeBook::default();
+    for &list_id in &c.recipe_book {
+        match data.recipes.get(list_id) {
+            Some(r) if r.is_dwarven => recipe_book.dwarven.push(list_id),
+            Some(_) => recipe_book.common.push(list_id),
+            None => {}
+        }
+    }
+    recipe_book
+}
+
+/// Item shortcuts are dropped if the item is gone. The next save also removes their rows.
+fn usable_shortcuts(data: &GameData, c: &CharData) -> Vec<shortcut::Shortcut> {
+    let mut usable = Vec::new();
+    for &saved in &c.shortcuts {
+        let mut shortcut = saved;
+        if shortcut.kind == shortcut::ShortcutType::Item {
+            let Some(item) = c.items.iter().find(|i| i.object_id == shortcut.id) else {
+                continue;
+            };
+            let is_etc = data
+                .item_data
+                .get(item.item_id)
+                .is_some_and(|t| t.kind == crate::data::item_data::kinds::ItemKind::Etc);
+            if is_etc {
+                shortcut.shared_reuse_group = 0;
+            }
+        }
+        usable.push(shortcut);
+    }
+    usable
 }
