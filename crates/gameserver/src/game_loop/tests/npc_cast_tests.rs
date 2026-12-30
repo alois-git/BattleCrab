@@ -821,3 +821,29 @@ fn suicide_skill_detonates_only_below_thirty_percent() {
         "the bomber opened with its suicide skill"
     );
 }
+
+/// The self buffs 4091 and 4092 of the necropolis knights have the effect points of an
+/// attack. The knights must not take them for a hit by themselves.
+#[test]
+fn a_monster_does_not_hate_itself_for_a_buff_with_negative_effect_points() {
+    let mut totem = npc_skill(NUKE, "NPC Ogre Spirit Totem", vec![]);
+    totem.target_type = TargetType::Self_;
+    totem.is_continuous = true;
+    totem.abnormal_time = 600;
+    totem.abnormal_level = 1;
+    totem.abnormal_type = "POSSESSION".into();
+    totem.cast_range = -1;
+    let (mut world, _db, _l) = mob_world(std::slice::from_ref(&totem));
+    let _out = ingame_caster(&mut world, CID, PLAYER, 0, 0);
+    add_test_npc(&mut world, NPC_OID, MAGE_NPC, "Monster", 5, 100, 0, 0);
+
+    crate::game_loop::npc::cast::start_cast(&mut world, NPC_OID, NPC_OID, &totem);
+    assert!(world.objects.has_component::<Casting>(&NPC_OID));
+    advance_ticks(&mut world, 20);
+
+    assert!(!world.objects.has_component::<Casting>(&NPC_OID));
+    let aggro = world.objects.get_component::<AggroList>(&NPC_OID).unwrap();
+    assert!(aggro.0.is_empty());
+    let ai = world.objects.get_component::<NpcAi>(&NPC_OID).unwrap();
+    assert_eq!(ai.intention, NpcIntention::Active);
+}

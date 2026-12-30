@@ -11,6 +11,7 @@ use crate::game_loop::common::maybe_distance_too_far;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{helpers, npc};
+use crate::geo::distance::within_3d;
 
 use crate::game_loop::items::cursed_weapon;
 use crate::game_loop::skills::effects::{
@@ -20,7 +21,6 @@ use crate::game_loop::skills::shots;
 use crate::game_loop::space::position;
 use crate::model::CastState;
 use crate::model::components::combat::{Casting, Intent, QueuedAction};
-use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::skill::Skill;
 use crate::network::server_packets;
@@ -278,24 +278,17 @@ fn targets_still_affected(world: &World, cast: &CastState, skill: &Skill) -> Vec
 }
 
 /// Every NPC near the caster sees the cast, not only the targets.
+/// The guards of a necropolis do not see a cast on the field above them.
 fn npcs_seeing_cast_of(world: &World, caster_oid: i32) -> Vec<i32> {
     const SKILL_SEE_RANGE: f64 = 1000.0;
 
-    let (Some(caster_pos), Some(caster_region)) = (
-        maybe_position(world, caster_oid),
-        position::region_cell_of(world, caster_oid),
-    ) else {
+    let Some(caster_region) = position::region_cell_of(world, caster_oid) else {
         return Vec::new();
     };
     world
         .npcs_visible_from(caster_region)
         .into_iter()
-        .filter(|oid| {
-            world
-                .objects
-                .get_component::<Position>(oid)
-                .is_some_and(|p| caster_pos.distance_2d(p) <= SKILL_SEE_RANGE)
-        })
+        .filter(|&npc_oid| within_3d(world, caster_oid, npc_oid, SKILL_SEE_RANGE))
         .collect()
 }
 

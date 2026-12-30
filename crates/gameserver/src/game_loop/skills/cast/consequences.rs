@@ -66,6 +66,11 @@ pub(super) fn apply_cast_consequences(
     target_oid: i32,
     skill: &Skill,
 ) {
+    // Some self buffs of monsters, such as NPC Ogre Spirit Totem (4091), count as harmful.
+    // Their caster must not start to hate and hit itself.
+    if target_oid == player_object_id {
+        return;
+    }
     let target_is_playable = crate::game_loop::helpers::is_playable(world, target_oid);
     let target_is_monster = !target_is_playable
         && npc_template(world, target_oid).is_some_and(|t| t.is_auto_attackable());
@@ -96,7 +101,7 @@ pub(super) fn apply_cast_consequences(
                 aggro.0.entry(player_object_id).or_default().hate += hate;
             }
         }
-    } else if target_oid != player_object_id {
+    } else {
         // Helping a monster, or a player who is flagged or red, flags the caster. Helping a
         // summon counts as helping its owner, and helping one's own summon does not flag.
         let helped_player = crate::game_loop::combat::pvp::acting_player(world, target_oid);

@@ -526,6 +526,8 @@ rules.
   that lasts. Every ten seconds they forget everybody more than 1000 units away.
   C4 also uses the short spell in 20 % of the answers to a hit from
   far away; this is left out. NPCs 22000 to 22999 keep the CT_0 skill choice.
+- **Seeing a cast**: every NPC within 1000 units of the caster, with the height,
+  sees it. In aCis only NPCs that hate a player among the targets do.
 - **Clan help**: every hit gives the clan mates in range 30 % of the hate of a
   hit, also when they already fight, without a wall check. A monster helps from
   its eighth second on. The minions of a living leader do not. CT_0 makes one

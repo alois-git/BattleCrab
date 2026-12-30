@@ -328,3 +328,47 @@ fn a_guard_without_spawn_parameters_guards_nothing() {
     );
     assert_eq!(dungeon.position(), (0, 0));
 }
+
+/// Casts a buff on the player, with the guard at this height, and returns where the player
+/// is afterwards.
+fn position_after_a_cast_with_the_guard_at(guard_z: i32) -> (i32, i32) {
+    const SOME_BUFF: i32 = 1040;
+    let mut dungeon = guard_world(Period::Competition);
+    dungeon
+        .world
+        .objects
+        .get_component_mut::<Position>(&GUARD)
+        .unwrap()
+        .z = guard_z;
+    let buff = crate::model::skill::Skill {
+        id: SOME_BUFF,
+        level: 1,
+        target_type: crate::model::skill::target::TargetType::Self_,
+        hit_time: 100,
+        activate_rate: -1,
+        ..Default::default()
+    };
+    dungeon.world.data.skill_data.insert_for_test(buff.clone());
+    crate::game_loop::skills::cast::begin_cast(
+        &mut dungeon.world,
+        PLAYER,
+        PLAYER,
+        &buff,
+        1,
+        100,
+        0,
+        0,
+    );
+    advance_ticks(&mut dungeon.world, 20);
+    dungeon.position()
+}
+
+/// The Disciple's Necropolis lies 2000 units below the Fields of Massacre.
+#[test]
+fn a_dungeon_guard_does_not_see_a_cast_on_the_field_above_it() {
+    assert_eq!(position_after_a_cast_with_the_guard_at(-2000), (0, 0));
+    assert_eq!(
+        position_after_a_cast_with_the_guard_at(0),
+        (GUARD_SEND_OFF.0, GUARD_SEND_OFF.1)
+    );
+}
