@@ -329,8 +329,8 @@ fn the_record_page_shows_the_player_and_both_sides() {
             red_stones: 2,
             green_stones: 3,
             blue_stones: 4,
-            ancient_adena_amount: 59,
-            contribution_score: 59,
+            ancient_adena_amount: 47,
+            contribution_score: 27,
         },
     );
     drain(&mut dawn_rx);
@@ -360,8 +360,8 @@ fn the_record_page_shows_the_player_and_both_sides() {
     );
     assert_eq!(
         (r.read_i32(), r.read_i32()),
-        (Some(9), Some(59)),
-        "stones and Ancient Adena"
+        (Some(27), Some(47)),
+        "points and Ancient Adena"
     );
     // Dusk: 125 stone points of 500, no festival, 125 total of 520 → 24%.
     assert_eq!(
@@ -507,7 +507,7 @@ fn loading_maps_the_rows() {
     assert_eq!(state.seal_owners, [Cabal::Dusk, Cabal::Dawn, Cabal::None]);
     assert_eq!(state.dusk_seal_votes, [8, 9, 10]);
     assert_eq!(state.festival_accumulated_bonus, [1, 2, 3, 4, 5]);
-    assert_eq!(state.players[&DAWN_PLAYER].stones_turned_in(), 6);
+    assert_eq!(state.players[&DAWN_PLAYER].blue_stones, 3);
     assert_eq!(state.player_cabal(DAWN_PLAYER), Cabal::Dawn);
 }
 

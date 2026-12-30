@@ -51,7 +51,7 @@ fn write_overview(w: &mut PacketWriter, state: &SevenSignsState, char_id: i32) {
     let player = state.players.get(&char_id);
     w.write_u8(state.player_cabal(char_id) as u8);
     w.write_u8(player.map_or(0, |p| p.seal) as u8);
-    w.write_i32(player.map_or(0, |p| p.stones_turned_in()));
+    w.write_i32(player.map_or(0, |p| p.contribution_score) as i32);
     w.write_i32(player.map_or(0, |p| p.ancient_adena_amount) as i32);
 
     // The scores for stones are shown as a share of all stones. They are 0 until the first

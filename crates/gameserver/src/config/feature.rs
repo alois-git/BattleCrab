@@ -33,9 +33,6 @@ pub struct FeatureConfig {
     /// castle may not join Dusk, and joining Dawn costs a fee unless it does.
     pub seven_signs_castle_for_dawn: bool,
     pub seven_signs_castle_for_dusk: bool,
-    /// `AltMaxPlayerContrib`: the most contribution points one player can
-    /// earn with seal stones in a cycle.
-    pub seven_signs_max_player_contribution: i32,
     /// `SevenSignsJoinDawnFee`: the adena a player without a castle pays to
     /// join Dawn, unless they hand in a Lord of the Manor's Certificate of
     /// Approval (`SevenSignsManorsAgreementId`).
@@ -124,7 +121,6 @@ impl Default for FeatureConfig {
             raid_ranking_up_to_100th: 12,
             seven_signs_castle_for_dawn: true,
             seven_signs_castle_for_dusk: true,
-            seven_signs_max_player_contribution: 1_000_000,
             seven_signs_join_dawn_fee: 50_000,
             seven_signs_manors_agreement_id: 6388,
             seven_signs_lazy_update: true,
@@ -239,8 +235,6 @@ impl FeatureConfig {
                 .get_bool("AltCastleForDawn", d.seven_signs_castle_for_dawn),
             seven_signs_castle_for_dusk: p
                 .get_bool("AltCastleForDusk", d.seven_signs_castle_for_dusk),
-            seven_signs_max_player_contribution: p
-                .get_int("AltMaxPlayerContrib", d.seven_signs_max_player_contribution),
             seven_signs_join_dawn_fee: i64::from(
                 p.get_int("SevenSignsJoinDawnFee", d.seven_signs_join_dawn_fee as i32),
             ),

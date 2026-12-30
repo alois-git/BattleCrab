@@ -361,7 +361,7 @@ fn a_castle_owner_cannot_join_dusk() {
 }
 
 #[test]
-fn turning_in_every_stone_fills_red_first() {
+fn turning_in_every_stone_counts_a_red_one_as_ten_others() {
     let mut town = Town::new(WARRIOR);
     town.sign(Cabal::Dawn, Seal::Avarice);
     town.give(BLUE_STONE, 10);
@@ -377,31 +377,74 @@ fn turning_in_every_stone_fills_red_first() {
         (0, 0, 0)
     );
     let player = &town.world.seven_signs.players[&PLAYER];
-    assert_eq!(player.contribution_score, 30 + 20 + 20);
+    assert_eq!(player.contribution_score, 10 + 4 + 20);
     assert_eq!(player.ancient_adena_amount, 70);
-    assert_eq!(player.stones_turned_in(), 16);
-    assert_eq!(town.world.seven_signs.dawn_stone_score, 70);
+    assert_eq!(
+        (player.blue_stones, player.green_stones, player.red_stones),
+        (10, 4, 2)
+    );
+    assert_eq!(town.world.seven_signs.dawn_stone_score, 34);
     assert!(messages(&out).contains(&sm_ids::YOUR_CONTRIBUTION_SCORE_IS_INCREASED_BY_S1));
 }
 
 #[test]
-fn stones_stop_at_the_contribution_limit() {
+fn stones_have_no_limit_but_the_size_of_the_counters() {
     let mut town = Town::new(WARRIOR);
-    town.world.cfg.feature.seven_signs_max_player_contribution = 25;
     town.sign(Cabal::Dusk, Seal::Avarice);
-    town.give(RED_STONE, 5);
-    town.link(DUSK_PRIEST, "SevenSigns 21 6362 5");
-    assert_eq!(
-        town.count(RED_STONE),
-        3,
-        "two red stones fit under 25 points"
-    );
-    let out = town.link(DUSK_PRIEST, "SevenSigns 21 6362 1");
+    town.give(RED_STONE, 200_000);
+    town.link(DUSK_PRIEST, "SevenSigns 21 6362 200000");
+    assert_eq!(town.count(RED_STONE), 0);
+    assert_eq!(town.world.seven_signs.dusk_stone_score, 2_000_000);
+
+    town.world
+        .seven_signs
+        .players
+        .get_mut(&PLAYER)
+        .unwrap()
+        .contribution_score = i64::from(i32::MAX) - 15;
+    town.give(RED_STONE, 2);
+    let out = town.link(DUSK_PRIEST, "SevenSigns 6 4");
     assert!(
         messages(&out)
             .contains(&sm_ids::CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE)
     );
-    assert_eq!(town.world.seven_signs.dusk_stone_score, 20);
+    assert_eq!(town.count(RED_STONE), 2, "all or none");
+}
+
+#[test]
+fn a_wrong_number_of_stones_is_refused() {
+    let mut town = Town::new(WARRIOR);
+    town.sign(Cabal::Dawn, Seal::Avarice);
+    town.give(GREEN_STONE, 5);
+    for (count, refusal) in [
+        ("0", "signs_6_dawn_failure.htm"),
+        ("-5", "signs_6_dawn_failure.htm"),
+        ("abc", "signs_6_dawn_failure.htm"),
+        ("6", "signs_6_dawn_low_stones.htm"),
+    ] {
+        let served = town
+            .link_page(DAWN_PRIEST, &format!("SevenSigns 21 6361 {count}"))
+            .expect("a page");
+        assert!(same_page(&served, &page(DAWN_PRIEST, refusal)), "{count}");
+    }
+    assert_eq!(town.count(GREEN_STONE), 5);
+}
+
+#[test]
+fn stones_are_only_taken_during_the_competition() {
+    let mut town = Town::new(WARRIOR);
+    town.sign(Cabal::Dawn, Seal::Avarice);
+    town.give(GREEN_STONE, 5);
+    town.world.seven_signs.period = Period::SealValidation;
+    for link in ["SevenSigns 21 6361 5", "SevenSigns 6 4"] {
+        let out = town.link(DAWN_PRIEST, link);
+        assert!(
+            messages(&out).contains(
+                &sm_ids::SEAL_STONES_MAY_ONLY_BE_TRANSFERRED_DURING_THE_QUEST_EVENT_PERIOD
+            )
+        );
+    }
+    assert_eq!(town.count(GREEN_STONE), 5);
 }
 
 #[test]
@@ -468,24 +511,19 @@ fn a_winner_collects_the_ancient_adena_their_stones_earned() {
 }
 
 #[test]
-fn a_reward_under_three_is_lost_as_in_ct0() {
+fn a_winner_without_a_reward_is_told_so() {
     let mut town = Town::new(WARRIOR);
     town.sign(Cabal::Dusk, Seal::Strife);
-    town.world
-        .seven_signs
-        .players
-        .get_mut(&PLAYER)
-        .unwrap()
-        .ancient_adena_amount = 2;
-    town.world.seven_signs.period = Period::SealValidation;
     town.world.seven_signs.dusk_stone_score = 2;
+    let out = town.link(DUSK_PRIEST, "SevenSigns 9");
+    assert!(
+        messages(&out)
+            .contains(&sm_ids::ONLY_DURING_THE_SEAL_VALIDATION_PERIOD_MAY_YOU_SETTLE_YOUR_ACCOUNT)
+    );
+    town.world.seven_signs.period = Period::SealValidation;
     let served = town.link_page(DUSK_PRIEST, "SevenSigns 9").expect("a page");
     assert!(same_page(&served, &page(DUSK_PRIEST, "signs_9_dusk_b.htm")));
     assert_eq!(town.count(ANCIENT_ADENA), 0);
-    assert_eq!(
-        town.world.seven_signs.players[&PLAYER].ancient_adena_amount,
-        0
-    );
 }
 
 #[test]

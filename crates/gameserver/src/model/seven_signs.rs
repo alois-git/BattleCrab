@@ -134,12 +134,6 @@ pub struct SignsPlayer {
     pub contribution_score: i64,
 }
 
-impl SignsPlayer {
-    pub fn stones_turned_in(&self) -> i32 {
-        self.red_stones + self.green_stones + self.blue_stones
-    }
-}
-
 #[derive(Debug, Default)]
 pub struct SevenSignsState {
     /// Set once the `seven_signs_status` row is in; nothing reads the state
@@ -285,13 +279,28 @@ pub const ANCIENT_ADENA: i32 = 5575;
 pub const BLUE_SEAL_STONE: i32 = 6360;
 pub const GREEN_SEAL_STONE: i32 = 6361;
 pub const RED_SEAL_STONE: i32 = 6362;
-pub const BLUE_STONE_POINTS: i64 = 3;
-pub const GREEN_STONE_POINTS: i64 = 5;
-pub const RED_STONE_POINTS: i64 = 10;
+pub const BLUE_STONE_ANCIENT_ADENA: i64 = 3;
+pub const GREEN_STONE_ANCIENT_ADENA: i64 = 5;
+pub const RED_STONE_ANCIENT_ADENA: i64 = 10;
 
-/// What the stones are worth, in points and also in Ancient Adena.
-pub fn stone_value(blue: i64, green: i64, red: i64) -> i64 {
-    blue * BLUE_STONE_POINTS + green * GREEN_STONE_POINTS + red * RED_STONE_POINTS
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct StoneCounts {
+    pub blue: i32,
+    pub green: i32,
+    pub red: i32,
+}
+
+impl StoneCounts {
+    pub fn ancient_adena(self) -> i64 {
+        i64::from(self.blue) * BLUE_STONE_ANCIENT_ADENA
+            + i64::from(self.green) * GREEN_STONE_ANCIENT_ADENA
+            + i64::from(self.red) * RED_STONE_ANCIENT_ADENA
+    }
+
+    /// What the stones add to the score of a side. A red stone counts as ten others.
+    pub fn contribution_points(self) -> i64 {
+        i64::from(self.blue) + i64::from(self.green) + i64::from(self.red) * 10
+    }
 }
 
 impl SevenSignsState {
@@ -310,26 +319,21 @@ impl SevenSignsState {
         is_new
     }
 
-    /// Adds the stones a player turned in to the score of the side. Returns their points,
-    /// or `None` if the player would exceed `max_contribution`.
-    pub fn add_stone_contribution(
-        &mut self,
-        char_id: i32,
-        blue: i32,
-        green: i32,
-        red: i32,
-        max_contribution: i64,
-    ) -> Option<i64> {
-        let points = stone_value(blue.into(), green.into(), red.into());
+    /// Adds the stones a player turned in to the score of the side. Returns their points, or
+    /// `None` when nothing was added: no stones, or a total too large for the packets.
+    pub fn add_stone_contribution(&mut self, char_id: i32, stones: StoneCounts) -> Option<i64> {
+        let points = stones.contribution_points();
         let player = self.players.get_mut(&char_id)?;
-        if player.contribution_score + points > max_contribution {
+        let score = player.contribution_score + points;
+        let ancient_adena = player.ancient_adena_amount + stones.ancient_adena();
+        if points < 1 || score.max(ancient_adena) > i64::from(i32::MAX) {
             return None;
         }
-        player.blue_stones += blue;
-        player.green_stones += green;
-        player.red_stones += red;
-        player.ancient_adena_amount += points;
-        player.contribution_score += points;
+        player.blue_stones += stones.blue;
+        player.green_stones += stones.green;
+        player.red_stones += stones.red;
+        player.ancient_adena_amount = ancient_adena;
+        player.contribution_score = score;
         match player.cabal {
             Cabal::Dawn => self.dawn_stone_score += points,
             Cabal::Dusk => self.dusk_stone_score += points,

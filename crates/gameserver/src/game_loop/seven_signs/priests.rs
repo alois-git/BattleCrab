@@ -9,8 +9,8 @@ use crate::game_loop::helpers::send_npc_html;
 use crate::model::Player;
 use crate::model::npc::Npc;
 use crate::model::seven_signs::{
-    ANCIENT_ADENA, BLUE_SEAL_STONE, BLUE_STONE_POINTS, Cabal, GREEN_SEAL_STONE, GREEN_STONE_POINTS,
-    Period, RED_SEAL_STONE, RED_STONE_POINTS, Seal, stone_value,
+    ANCIENT_ADENA, BLUE_SEAL_STONE, BLUE_STONE_ANCIENT_ADENA, Cabal, GREEN_SEAL_STONE,
+    GREEN_STONE_ANCIENT_ADENA, Period, RED_SEAL_STONE, RED_STONE_ANCIENT_ADENA, Seal, StoneCounts,
 };
 use crate::network::server_packets::{SmParam, sm_ids};
 use crate::world::World;
@@ -18,8 +18,6 @@ use crate::world::World;
 const HTML_DIR: &str = "data/html/seven_signs/";
 const RECORD_OF_SEVEN_SIGNS: i32 = 5707;
 const RECORD_PRICE_ADENA: i64 = 500;
-/// The fewest Ancient Adena a winner's contribution reward can pay out.
-const MIN_CONTRIBUTION_REWARD: i64 = 3;
 
 /// The side of a priest. The Mammon NPCs answer like those of Dusk.
 fn priest_side(world: &World, npc: i32) -> Option<Cabal> {
@@ -129,8 +127,8 @@ pub(crate) fn npc_bypass(world: &mut World, client_id: u32, player: i32, npc: i3
         3 | 8 => priest.page(world, value, Some(cabal_page_name(cabal))),
         4 => join(world, &priest, command, cabal),
         5 => {
-            let joined = world.seven_signs.player_cabal(player) != Cabal::None;
-            priest.side_page(world, value, if joined { "" } else { "_no" });
+            let is_on_this_side = world.seven_signs.player_cabal(player) == side;
+            priest.side_page(world, value, if is_on_this_side { "" } else { "_no" });
         }
         21 => contribute_counted(world, &priest, command),
         6 => contribute(world, &priest, command, value),
@@ -205,6 +203,7 @@ fn buy_record(world: &mut World, priest: &Priest, value: i32) {
     }
     if !reduce_adena(world, priest.client_id, player, RECORD_PRICE_ADENA) {
         send_sm(world, player, sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA, &[]);
+        priest.side_page(world, value, "_no");
         return;
     }
     give_silently(world, player, RECORD_OF_SEVEN_SIGNS, 1);
@@ -280,20 +279,23 @@ fn join(world: &mut World, priest: &Priest, command: &str, cabal: Cabal) {
         return;
     }
     if !world.seven_signs.is_competition() {
-        priest.landing_page(world);
+        if world.seven_signs.previous_winner == cabal {
+            send_sm(
+                world,
+                player,
+                sm_ids::ONLY_DURING_THE_SEAL_VALIDATION_PERIOD_MAY_YOU_SETTLE_YOUR_ACCOUNT,
+                &[],
+            );
+        } else {
+            priest.side_page(world, 4, "_no");
+        }
         return;
     }
     if world.seven_signs.player_cabal(player) != Cabal::None {
         priest.side_page(world, 33, "_member");
         return;
     }
-    if inventory_at_80_percent(world, player) {
-        send_sm(
-            world,
-            player,
-            sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY,
-            &[],
-        );
+    if refuses_full_bag(world, player) {
         return;
     }
     let leftover_reward = world
@@ -363,59 +365,55 @@ fn join(world: &mut World, priest: &Priest, command: &str, cabal: Cabal) {
     priest.page(world, 4, Some(cabal_page_name(cabal)));
 }
 
-/// Stone counts a contribution takes, capped by what the player may still
-/// earn.
-struct StoneCounts {
-    blue: i32,
-    green: i32,
-    red: i32,
-}
-
 /// `SevenSigns 21 <stone id> <count>`: turn in a chosen number of one colour.
 fn contribute_counted(world: &mut World, priest: &Priest, command: &str) {
-    let player = priest.player;
     let Some(stone_id) = java_substring(command, 14, 18).and_then(parse_int) else {
         return;
     };
+    let count = java_substring(command, 19, command.len()).and_then(|s| parse_int(s.trim()));
+    if count.is_none() {
+        priest.side_page(world, 6, "_failure");
+        return;
+    }
     if refuses_stones(world, priest) {
         return;
     }
-    let score = contribution_score(world, player);
-    let Some(count) = java_substring(command, 19, command.len()).and_then(|s| parse_int(s.trim()))
-    else {
+    let Some(count) = count.filter(|&count| count > 0) else {
         priest.side_page(world, 6, "_failure");
         return;
     };
-    let room = world.cfg.feature.seven_signs_max_player_contribution as i64 - score;
-    let fit = |points: i64| count.min((room / points) as i32);
-    let mut stones = StoneCounts {
-        blue: 0,
-        green: 0,
-        red: 0,
+    let Some(stones) = stones_of_one_colour(stone_id, count) else {
+        return;
     };
-    match stone_id {
-        BLUE_SEAL_STONE => stones.blue = fit(BLUE_STONE_POINTS),
-        GREEN_SEAL_STONE => stones.green = fit(GREEN_STONE_POINTS),
-        RED_SEAL_STONE => stones.red = fit(RED_STONE_POINTS),
-        _ => {}
-    }
-    let found = take_stones(world, priest, &stones);
-    if count > 0 && stones.blue + stones.green + stones.red <= 0 {
-        send_sm(
-            world,
-            player,
-            sm_ids::CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE,
-            &[],
-        );
-    } else if !found {
+    if i64::from(count) > inventory::count_of(world, priest.player, stone_id) {
         priest.side_page(world, 6, "_low_stones");
-    } else {
-        credit_stones(world, priest, &stones);
+        return;
+    }
+    contribute_stones(world, priest, stones);
+}
+
+fn stones_of_one_colour(stone_id: i32, count: i32) -> Option<StoneCounts> {
+    let mut stones = StoneCounts::default();
+    match stone_id {
+        BLUE_SEAL_STONE => stones.blue = count,
+        GREEN_SEAL_STONE => stones.green = count,
+        RED_SEAL_STONE => stones.red = count,
+        _ => return None,
+    }
+    Some(stones)
+}
+
+fn stones_carried(world: &World, player: i32) -> StoneCounts {
+    let held = |stone_id| inventory::count_of(world, player, stone_id) as i32;
+    StoneCounts {
+        blue: held(BLUE_SEAL_STONE),
+        green: held(GREEN_SEAL_STONE),
+        red: held(RED_SEAL_STONE),
     }
 }
 
 /// `SevenSigns 6 <type>`: the contribution page for one colour (1–3), or turn
-/// in every stone that fits (4).
+/// in every stone carried (4).
 fn contribute(world: &mut World, priest: &Priest, command: &str, value: i32) {
     let player = priest.player;
     if refuses_stones(world, priest) {
@@ -424,52 +422,17 @@ fn contribute(world: &mut World, priest: &Priest, command: &str, value: i32) {
     let Some(stone_type) = java_substring(command, 13, command.len()).and_then(parse_int) else {
         return;
     };
-    let held = |id| inventory::count_of(world, player, id) as i32;
-    let (blue_held, green_held, red_held) = (
-        held(BLUE_SEAL_STONE),
-        held(GREEN_SEAL_STONE),
-        held(RED_SEAL_STONE),
-    );
-    let score = contribution_score(world, player);
-    let max = world.cfg.feature.seven_signs_max_player_contribution as i64;
-    if score >= max {
-        send_sm(
-            world,
-            player,
-            sm_ids::CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE,
-            &[],
-        );
-        return;
-    }
+    let held = stones_carried(world, player);
     let (colour, stone_id, held_count) = match stone_type {
-        1 => ("Blue", BLUE_SEAL_STONE, blue_held),
-        2 => ("Green", GREEN_SEAL_STONE, green_held),
-        3 => ("Red", RED_SEAL_STONE, red_held),
+        1 => ("Blue", BLUE_SEAL_STONE, held.blue),
+        2 => ("Green", GREEN_SEAL_STONE, held.green),
+        3 => ("Red", RED_SEAL_STONE, held.red),
+        4 if held == StoneCounts::default() => {
+            priest.side_page(world, value, "_no_stones");
+            return;
+        }
         4 => {
-            // Fill the room left with red first, then green, then blue.
-            let mut room = max - score;
-            let mut fit = |held: i32, points: i64| {
-                let count = ((room / points) as i32).min(held);
-                room -= i64::from(count) * points;
-                count
-            };
-            let red = fit(red_held, RED_STONE_POINTS);
-            let green = fit(green_held, GREEN_STONE_POINTS);
-            let blue = fit(blue_held, BLUE_STONE_POINTS);
-            let stones = StoneCounts { blue, green, red };
-            let found = take_stones(world, priest, &stones);
-            if !found && red_held + green_held + blue_held > 0 {
-                send_sm(
-                    world,
-                    player,
-                    sm_ids::CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE,
-                    &[],
-                );
-            } else if !found {
-                priest.side_page(world, value, "_no_stones");
-            } else {
-                credit_stones(world, priest, &stones);
-            }
+            contribute_stones(world, priest, held);
             return;
         }
         _ => return,
@@ -487,9 +450,18 @@ fn contribute(world: &mut World, priest: &Priest, command: &str, value: i32) {
     send_html(world, priest.client_id, priest.npc, &html);
 }
 
-/// Whether the priest takes no stones, because the player is not on the priest's side. The
-/// player sees a page about it.
+/// Whether the priest takes no stones: outside the competition, or because the player is not
+/// on the priest's side. The player is told why.
 fn refuses_stones(world: &World, priest: &Priest) -> bool {
+    if !world.seven_signs.is_competition() {
+        send_sm(
+            world,
+            priest.player,
+            sm_ids::SEAL_STONES_MAY_ONLY_BE_TRANSFERRED_DURING_THE_QUEST_EVENT_PERIOD,
+            &[],
+        );
+        return true;
+    }
     let is_on_this_side = world.seven_signs.player_cabal(priest.player) == priest.side;
     if !is_on_this_side {
         priest.side_page(world, 5, "_no");
@@ -497,50 +469,19 @@ fn refuses_stones(world: &World, priest: &Priest) -> bool {
     !is_on_this_side
 }
 
-/// Destroy the stones of a contribution, red first, with a message for each
-/// colour taken. Returns whether any was taken.
-fn take_stones(world: &mut World, priest: &Priest, stones: &StoneCounts) -> bool {
-    let mut found = false;
-    for (stone_id, count) in [
-        (RED_SEAL_STONE, stones.red),
-        (GREEN_SEAL_STONE, stones.green),
-        (BLUE_SEAL_STONE, stones.blue),
-    ] {
-        if count > 0
-            && destroy_items(
-                world,
-                priest.client_id,
-                priest.player,
-                stone_id,
-                count.into(),
-                false,
-            )
-        {
-            found = true;
-            send_sm(
-                world,
-                priest.player,
-                sm_ids::S2_S1_HAS_DISAPPEARED,
-                &[SmParam::ItemName(stone_id), SmParam::Int(count)],
-            );
-        }
-    }
-    found
-}
-
-/// Record taken stones on the player's side and show the thanks page.
-fn credit_stones(world: &mut World, priest: &Priest, stones: &StoneCounts) {
+/// Takes the stones, which the player must carry, and adds them to the score of the side.
+fn contribute_stones(world: &mut World, priest: &Priest, stones: StoneCounts) {
     let player = priest.player;
-    let max = world.cfg.feature.seven_signs_max_player_contribution as i64;
-    let Some(points) = world.seven_signs.add_stone_contribution(
-        player,
-        stones.blue,
-        stones.green,
-        stones.red,
-        max,
-    ) else {
+    let Some(points) = world.seven_signs.add_stone_contribution(player, stones) else {
+        send_sm(
+            world,
+            player,
+            sm_ids::CONTRIBUTION_LEVEL_HAS_EXCEEDED_THE_LIMIT_YOU_MAY_NOT_CONTINUE,
+            &[],
+        );
         return;
     };
+    destroy_stones(world, priest, stones);
     save_after_change(world, player);
     send_sm(
         world,
@@ -549,6 +490,38 @@ fn credit_stones(world: &mut World, priest: &Priest, stones: &StoneCounts) {
         &[SmParam::Int(points as i32)],
     );
     priest.side_page(world, 6, "");
+}
+
+fn destroy_stones(world: &mut World, priest: &Priest, stones: StoneCounts) {
+    for (stone_id, count) in [
+        (BLUE_SEAL_STONE, stones.blue),
+        (GREEN_SEAL_STONE, stones.green),
+        (RED_SEAL_STONE, stones.red),
+    ] {
+        let count = i64::from(count);
+        destroy_items(
+            world,
+            priest.client_id,
+            priest.player,
+            stone_id,
+            count,
+            true,
+        );
+    }
+}
+
+/// Tells a player whose bag has reached 80 % of its slots or its weight.
+fn refuses_full_bag(world: &World, player: i32) -> bool {
+    let is_full = inventory_at_80_percent(world, player);
+    if is_full {
+        send_sm(
+            world,
+            player,
+            sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY,
+            &[],
+        );
+    }
+    is_full
 }
 
 /// `SevenSigns 7 <amount>`: the Mammon black marketeer pays one adena for each
@@ -565,6 +538,9 @@ fn exchange_ancient_adena(world: &mut World, priest: &Priest, command: &str) {
         priest.file(world, "blkmrkt_4.htm");
         return;
     }
+    if refuses_full_bag(world, player) {
+        return;
+    }
     destroy_items(world, priest.client_id, player, ANCIENT_ADENA, amount, true);
     inventory::give_item_with_earned_message(world, priest.client_id, player, ADENA_ID, amount);
     priest.file(world, "blkmrkt_5.htm");
@@ -574,18 +550,29 @@ fn exchange_ancient_adena(world: &mut World, priest: &Priest, command: &str) {
 fn collect_contribution_reward(world: &mut World, priest: &Priest) {
     let player = priest.player;
     let state = &world.seven_signs;
-    if !state.is_seal_validation() || state.player_cabal(player) != state.leading_cabal() {
+    let is_winner_here =
+        state.player_cabal(player) == priest.side && state.leading_cabal() == priest.side;
+    if !is_winner_here || refuses_full_bag(world, player) {
         return;
     }
-    // The player never signed up.
-    let Some(reward) = world.seven_signs.take_ancient_adena_reward(player) else {
+    if !world.seven_signs.is_seal_validation() {
+        send_sm(
+            world,
+            player,
+            sm_ids::ONLY_DURING_THE_SEAL_VALIDATION_PERIOD_MAY_YOU_SETTLE_YOUR_ACCOUNT,
+            &[],
+        );
         return;
-    };
-    save_after_change(world, player);
-    if reward < MIN_CONTRIBUTION_REWARD {
+    }
+    let reward = world
+        .seven_signs
+        .take_ancient_adena_reward(player)
+        .unwrap_or(0);
+    if reward <= 0 {
         priest.side_page(world, 9, "_b");
         return;
     }
+    save_after_change(world, player);
     give_ancient_adena(world, player, reward);
     priest.side_page(world, 9, "_a");
 }
@@ -641,31 +628,21 @@ fn offer_stone_exchange(world: &mut World, priest: &Priest, command: &str) {
     let Some(stone_type) = java_substring(command, 14, command.len()).and_then(parse_int) else {
         return;
     };
-    let (colour, stone_id, points) = match stone_type {
-        1 => ("blue", BLUE_SEAL_STONE, BLUE_STONE_POINTS),
-        2 => ("green", GREEN_SEAL_STONE, GREEN_STONE_POINTS),
-        3 => ("red", RED_SEAL_STONE, RED_STONE_POINTS),
+    let (colour, stone_id, value) = match stone_type {
+        1 => ("blue", BLUE_SEAL_STONE, BLUE_STONE_ANCIENT_ADENA),
+        2 => ("green", GREEN_SEAL_STONE, GREEN_STONE_ANCIENT_ADENA),
+        3 => ("red", RED_SEAL_STONE, RED_STONE_ANCIENT_ADENA),
         4 => {
-            let held = |id| inventory::count_of(world, player, id);
-            let (blue, green, red) = (
-                held(BLUE_SEAL_STONE),
-                held(GREEN_SEAL_STONE),
-                held(RED_SEAL_STONE),
-            );
-            let reward = stone_value(blue, green, red);
+            if refuses_full_bag(world, player) {
+                return;
+            }
+            let held = stones_carried(world, player);
+            let reward = held.ancient_adena();
             if reward == 0 {
                 priest.side_page(world, 18, "_no_stones");
                 return;
             }
-            for (stone_id, count) in [
-                (BLUE_SEAL_STONE, blue),
-                (GREEN_SEAL_STONE, green),
-                (RED_SEAL_STONE, red),
-            ] {
-                if count > 0 {
-                    destroy_items(world, priest.client_id, player, stone_id, count, true);
-                }
-            }
+            destroy_stones(world, priest, held);
             give_ancient_adena(world, player, reward);
             priest.side_page(world, 18, "");
             return;
@@ -679,7 +656,7 @@ fn offer_stone_exchange(world: &mut World, priest: &Priest, command: &str) {
     };
     let html = html
         .replace("%stoneColor%", colour)
-        .replace("%stoneValue%", &points.to_string())
+        .replace("%stoneValue%", &value.to_string())
         .replace("%stoneCount%", &held.to_string())
         .replace("%stoneItemId%", &stone_id.to_string())
         .replace("%objectId%", &priest.npc.to_string());
@@ -697,27 +674,25 @@ fn exchange_stones(world: &mut World, priest: &Priest, command: &str) {
     let Some(stone_id) = java_substring(command, 14, 18).and_then(parse_int) else {
         return;
     };
-    let Some(count) = java_substring(command, 19, command.len()).and_then(|s| parse_int(s.trim()))
-    else {
+    let count = java_substring(command, 19, command.len())
+        .and_then(|s| parse_int(s.trim()))
+        .filter(|&count| count > 0);
+    let Some(count) = count else {
         priest.side_page(world, 18, "_failed");
         return;
     };
-    let held = inventory::count_of(world, player, stone_id);
-    if held == 0 {
-        priest.side_page(world, 18, "_no_stones");
+    if refuses_full_bag(world, player) {
         return;
     }
+    let Some(stones) = stones_of_one_colour(stone_id, count) else {
+        return;
+    };
     let count = i64::from(count);
-    if count > held || count <= 0 {
+    if count > inventory::count_of(world, player, stone_id) {
         priest.side_page(world, 18, "_low_stones");
         return;
     }
-    let reward = match stone_id {
-        BLUE_SEAL_STONE => stone_value(count, 0, 0),
-        GREEN_SEAL_STONE => stone_value(0, count, 0),
-        RED_SEAL_STONE => stone_value(0, 0, count),
-        _ => 0,
-    };
+    let reward = stones.ancient_adena();
     if destroy_items(world, priest.client_id, player, stone_id, count, true) {
         give_ancient_adena(world, player, reward);
         priest.side_page(world, 18, "");
@@ -811,14 +786,6 @@ fn clan_castle(world: &World, player: i32) -> i32 {
         .get_component::<Player>(&player)
         .map_or(0, |p| p.clan_id);
     world.clans.get(&clan_id).map_or(0, |c| c.castle_id)
-}
-
-fn contribution_score(world: &World, player: i32) -> i64 {
-    world
-        .seven_signs
-        .players
-        .get(&player)
-        .map_or(0, |p| p.contribution_score)
 }
 
 /// Whether the bag has reached 80 % of its slots or its weight.

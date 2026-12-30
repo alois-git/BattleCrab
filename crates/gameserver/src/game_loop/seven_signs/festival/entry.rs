@@ -14,8 +14,8 @@ use crate::geo::distance::within_3d;
 use crate::model::components::skills::SkillBook;
 use crate::model::festival::RoomKey;
 use crate::model::seven_signs::{
-    BLUE_SEAL_STONE, BLUE_STONE_POINTS, GREEN_SEAL_STONE, GREEN_STONE_POINTS, RED_SEAL_STONE,
-    RED_STONE_POINTS,
+    BLUE_SEAL_STONE, BLUE_STONE_ANCIENT_ADENA, GREEN_SEAL_STONE, GREEN_STONE_ANCIENT_ADENA,
+    RED_SEAL_STONE, RED_STONE_ANCIENT_ADENA,
 };
 use crate::network::server_packets::{self, sm_ids};
 use crate::world::World;
@@ -180,9 +180,9 @@ fn check_member(world: &World, key: RoomKey, member: i32) -> Result<(), Refusal>
 
 fn stone_index_and_points(stone_id: i32) -> Option<(usize, i64)> {
     match stone_id {
-        BLUE_SEAL_STONE => Some((0, BLUE_STONE_POINTS)),
-        GREEN_SEAL_STONE => Some((1, GREEN_STONE_POINTS)),
-        RED_SEAL_STONE => Some((2, RED_STONE_POINTS)),
+        BLUE_SEAL_STONE => Some((0, BLUE_STONE_ANCIENT_ADENA)),
+        GREEN_SEAL_STONE => Some((1, GREEN_STONE_ANCIENT_ADENA)),
+        RED_SEAL_STONE => Some((2, RED_STONE_ANCIENT_ADENA)),
         _ => None,
     }
 }
