@@ -855,7 +855,7 @@ fn call_skill(
     if skill_id == caller.id && skill_level == caller.level {
         return;
     }
-    if chance < 100 && world.roll(100) > chance {
+    if chance < 100 && world.roll(100) >= chance {
         return;
     }
     if let Some(called) = skill_by_id(world, skill_id, skill_level) {

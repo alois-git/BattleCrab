@@ -465,8 +465,12 @@ fn scarlet_uses_one_skill_after_the_other() {
     let (x, y, z) = place_of(world, scarlet_1);
     teleport_player(world, LEADER, x + 60, y, z);
     advance_world(world, 1);
-    let mut casts = Vec::new();
-    for _ in 0..60 * TICKS_PER_SECOND {
+    let mut missing = vec![CHARGE, SWING];
+    // Every skill is chosen at random, so the test waits until it has seen both.
+    for _ in 0..5 * TICKS_PER_MINUTE {
+        if missing.is_empty() {
+            break;
+        }
         crate::game_loop::npc::minions::add_hate(world, scarlet_1, LEADER, 1.0);
         world
             .objects
@@ -474,11 +478,11 @@ fn scarlet_uses_one_skill_after_the_other() {
             .unwrap()
             .cur_hp = 1.0e9;
         advance_world(world, 1);
-        casts.extend(cast_of(world, scarlet_1).map(|(skill, _)| skill));
+        if let Some((cast_skill, _)) = cast_of(world, scarlet_1) {
+            missing.retain(|&skill| skill != cast_skill);
+        }
     }
-    for skill in [CHARGE, SWING] {
-        assert!(casts.contains(&skill), "{skill} is missing");
-    }
+    assert!(missing.is_empty(), "never cast: {missing:?}");
 }
 
 #[test]
