@@ -1559,6 +1559,9 @@ price named (CT_0 looks at the first line of the item only).
   were in when the competition began.
 - **Mammon's merchant and blacksmith** (aCis and C4) — they trade only with the side that owns
   the Seal of Avarice or the Seal of Gnosis.
+- **Where Mammon's people stand** (aCis) — in the seal validation there are two merchants and
+  two blacksmiths, each in its own four or three dungeons. Every 30 minutes they move to one
+  of these places.
 - **Teleports of the Dawn and Dusk priests** (aCis, prices as in C4) — a priest sends only the
   members of its own side to the hunting grounds. In the seal validation every priest serves
   only the winning side, for less Ancient Adena.

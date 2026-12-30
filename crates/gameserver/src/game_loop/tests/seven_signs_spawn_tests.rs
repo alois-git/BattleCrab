@@ -14,6 +14,7 @@ use models::entity::{random_spawn, random_spawn_loc};
 const TANTAN: i32 = 32012;
 const MERCHANT_SPOTS: [(i32, i32); 3] = [(1000, 0), (2000, 0), (3000, 0)];
 const TICKS_PER_SECOND: u64 = 10;
+const HALF_HOUR_MS: i32 = 1_800_000;
 
 fn group(
     group_id: i32,
@@ -51,8 +52,15 @@ const ANAKIM: i32 = 25286;
 
 fn ct0_rows() -> (Vec<random_spawn::Model>, Vec<random_spawn_loc::Model>) {
     let groups = vec![
-        group(11, MAMMON_MERCHANT, -1, -1, true, true),
-        group(12, MAMMON_BLACKSMITH, -1, -1, true, true),
+        group(11, MAMMON_MERCHANT, HALF_HOUR_MS, HALF_HOUR_MS, true, true),
+        group(
+            12,
+            MAMMON_BLACKSMITH,
+            HALF_HOUR_MS,
+            HALF_HOUR_MS,
+            true,
+            true,
+        ),
         group(13, ORATOR_OF_REVELATIONS, 60, 0, false, false),
         group(41, PREACHER_OF_DOOM, 60, 0, false, false),
         group(82, CREST_OF_DUSK, 60, 0, false, false),
@@ -169,7 +177,7 @@ fn every_group_starts_on_and_spawns_thirty_seconds_after_boot() {
 }
 
 #[test]
-fn the_mammon_merchant_moves_every_hour() {
+fn the_mammon_merchant_moves_every_half_hour() {
     let (mut world, _db) = world_with(Period::SealValidation);
     dawn_holds_avarice_and_gnosis(&mut world);
     world.force_roll(1);
@@ -179,7 +187,7 @@ fn the_mammon_merchant_moves_every_hour() {
         insert_positions_for(&mut world, MAMMON_MERCHANT),
         vec![(2000, 0, 0)]
     );
-    wait_seconds(&mut world, 3599);
+    wait_seconds(&mut world, 1799);
     assert_eq!(
         standing(&mut world, MAMMON_MERCHANT),
         0,
@@ -191,6 +199,29 @@ fn the_mammon_merchant_moves_every_hour() {
         insert_positions_for(&mut world, MAMMON_MERCHANT),
         vec![(3000, 0, 0)]
     );
+}
+
+#[test]
+fn two_mammon_merchants_stand_in_different_dungeons() {
+    let (mut world, _db) = world_with(Period::SealValidation);
+    dawn_holds_avarice_and_gnosis(&mut world);
+    let (mut groups, mut locations) = ct0_rows();
+    groups.push(group(
+        137,
+        MAMMON_MERCHANT,
+        HALF_HOUR_MS,
+        HALF_HOUR_MS,
+        true,
+        true,
+    ));
+    locations.push(spot(137, 9000, 9000));
+    add_necropolis_bosses(&mut world, Vec::new());
+    auto_spawn::apply_loaded(&mut world, groups, locations);
+    seven_signs::spawns::update(&mut world);
+    wait_seconds(&mut world, 30);
+    let places = insert_positions_for(&mut world, MAMMON_MERCHANT);
+    assert_eq!(places.len(), 2);
+    assert!(places.contains(&(9000, 9000, 0)));
 }
 
 #[test]

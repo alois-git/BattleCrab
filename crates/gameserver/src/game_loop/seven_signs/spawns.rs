@@ -2,8 +2,8 @@
 //! change of the period.
 //!
 //! After the competition the winning side brings some of them. With the Seal of Gnosis
-//! these are the Blacksmith of Mammon, the orators and the preachers. With the Seal of
-//! Avarice these are the Merchant of Mammon and the raid boss, Lilith for Dawn and Anakim
+//! these are the two Blacksmiths of Mammon, the orators and the preachers. With the Seal of
+//! Avarice these are the two Merchants of Mammon and the raid boss, Lilith for Dawn and Anakim
 //! for Dusk.
 
 use crate::game_loop::auto_spawn;
@@ -28,15 +28,8 @@ pub(crate) fn update(world: &mut World) {
         return;
     }
     let groups = |world: &World, npc_id| world.auto_spawns.groups_of(npc_id);
-    // Only the first group of each Mammon counts.
-    let first = |world: &World, npc_id| {
-        groups(world, npc_id)
-            .into_iter()
-            .take(1)
-            .collect::<Vec<_>>()
-    };
-    let merchant = first(world, MAMMON_MERCHANT);
-    let blacksmith = first(world, MAMMON_BLACKSMITH);
+    let merchants = groups(world, MAMMON_MERCHANT);
+    let blacksmiths = groups(world, MAMMON_BLACKSMITH);
     let dawn_crests = groups(world, CREST_OF_DAWN);
     let dusk_crests = groups(world, CREST_OF_DUSK);
     let orators = groups(world, ORATOR_OF_REVELATIONS);
@@ -51,8 +44,8 @@ pub(crate) fn update(world: &mut World) {
     let avarice_owner = state.seal_owner(Seal::Avarice);
     if !after_competition {
         for list in [
-            &merchant,
-            &blacksmith,
+            &merchants,
+            &blacksmiths,
             &dawn_crests,
             &dusk_crests,
             &orators,
@@ -68,18 +61,18 @@ pub(crate) fn update(world: &mut World) {
         auto_spawn::set_active(world, index, true);
     }
     if gnosis_owner == winner && gnosis_owner != Cabal::None {
-        quiet_unless_configured(world, &blacksmith);
-        for list in [&blacksmith, &orators, &preachers] {
+        quiet_unless_configured(world, &blacksmiths);
+        for list in [&blacksmiths, &orators, &preachers] {
             switch_on_if_off(world, list);
         }
     } else {
-        for list in [&blacksmith, &orators, &preachers] {
+        for list in [&blacksmiths, &orators, &preachers] {
             switch(world, list, false);
         }
     }
     if avarice_owner == winner && avarice_owner != Cabal::None {
-        quiet_unless_configured(world, &merchant);
-        switch_on_if_off(world, &merchant);
+        quiet_unless_configured(world, &merchants);
+        switch_on_if_off(world, &merchants);
         let (crests_on, crests_off) = if winner == Cabal::Dawn {
             (&dawn_crests, &dusk_crests)
         } else {
@@ -89,7 +82,7 @@ pub(crate) fn update(world: &mut World) {
         switch_on_if_off(world, crests_on);
         switch(world, crests_off, false);
     } else {
-        for list in [&merchant, &dawn_crests, &dusk_crests] {
+        for list in [&merchants, &dawn_crests, &dusk_crests] {
             switch(world, list, false);
         }
         set_necropolis_boss(world, None);
