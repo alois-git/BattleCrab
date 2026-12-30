@@ -3,6 +3,8 @@
 
 use super::cursed_weapon;
 use crate::game_loop::character::{inventory, sit_stand};
+use crate::game_loop::death::is_herb;
+use crate::game_loop::helpers::client_for_player;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::helpers::player;
 use crate::game_loop::helpers::send_action_failed;
@@ -10,9 +12,10 @@ use crate::game_loop::helpers::send_sm_bare_to_client;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::moderation::punishment;
 use crate::game_loop::net::broadcast;
-use crate::game_loop::party::command_channel;
+use crate::game_loop::party::{self, command_channel};
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
+use crate::game_loop::stats::weight;
 use crate::game_loop::{items, quests};
 use crate::model::components::commerce::GroundItem;
 use crate::model::components::space::{Position, RegionCell};
@@ -274,6 +277,11 @@ pub(crate) fn pickup_ground_item(
         );
         return;
     }
+    if let Some(refusal) = pickup_refusal(world, player_oid, &g) {
+        send_action_failed(world, client_id);
+        send_sm_bare_to_client(world, client_id, refusal);
+        return;
+    }
     // For a while only the owner, their party or their command channel can take the item.
     if is_reserved_for_others(world, &g, player_oid) {
         use crate::network::server_packets::SmParam;
@@ -304,10 +312,54 @@ pub(crate) fn pickup_ground_item(
     );
     despawn_ground_item(world, item_oid, region);
     crate::game_loop::siege::cancel_mercenary_posting(world, item_oid);
-    inventory::give_item_with_earned_message_enchanted(
-        world, client_id, player_oid, g.item_id, g.count, g.enchant,
-    );
+    if is_herb(world, g.item_id) {
+        items::use_herb(world, player_oid, g.item_id);
+        return;
+    }
+    let looter = match command_channel::party_id_of(world, player_oid) {
+        Some(party_id) => party::looter_of_ground_item(world, party_id, player_oid, &g),
+        None => Some(player_oid),
+    };
+    if let Some(looter) = looter
+        && let Some(looter_client) = client_for_player(world, looter)
+    {
+        inventory::give_item_with_earned_message_enchanted(
+            world,
+            looter_client,
+            looter,
+            g.item_id,
+            g.count,
+            g.enchant,
+        );
+    }
     quests::notify_item_pickup(world, client_id, player_oid, g.item_id);
+}
+
+/// Why the player cannot carry the item now. If the party decides who gets it, a full bag
+/// of the finder does not matter (aCis).
+fn pickup_refusal(world: &World, player_oid: i32, item: &GroundItem) -> Option<i16> {
+    let is_kept_by_finder = command_channel::party_id_of(world, player_oid)
+        .and_then(|party_id| world.parties.get(&party_id))
+        .is_none_or(|party| !party.distribution.is_random() && !party.distribution.is_by_turn());
+    let slots = weight::slots_needed(world, player_oid, item.item_id, item.count);
+    if is_kept_by_finder
+        && !is_herb(world, item.item_id)
+        && !weight::validate_capacity(world, player_oid, slots)
+    {
+        return Some(sm_ids::YOUR_INVENTORY_IS_FULL);
+    }
+    let item_weight = world
+        .data
+        .item_data
+        .get(item.item_id)
+        .map_or(0, |template| i64::from(template.weight));
+    if !weight::validate_weight(world, player_oid, item_weight * item.count) {
+        return Some(sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT);
+    }
+    if crate::game_loop::commerce::trade::is_trading(world, player_oid) {
+        return Some(sm_ids::YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING);
+    }
+    None
 }
 
 /// `RequestDropItem`: drops an item at the place the client asks for. This must be within

@@ -481,7 +481,7 @@ fn death_rate_amount(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
     rate
 }
 
-fn is_herb(world: &World, item_id: i32) -> bool {
+pub(crate) fn is_herb(world: &World, item_id: i32) -> bool {
     world
         .data
         .item_data
@@ -776,6 +776,10 @@ fn roll_spoil_drops(world: &mut World, t: &NpcTemplate, killer_oid: i32) -> Vec<
 
 /// Puts loot directly into the inventory.
 pub(crate) fn give_item(world: &mut World, player_oid: i32, item_id: i32, count: i64) {
+    if is_herb(world, item_id) {
+        crate::game_loop::items::use_herb(world, player_oid, item_id);
+        return;
+    }
     let Some(changes) = inventory::add_inventory_item_changes(world, player_oid, item_id, count)
     else {
         tracing::warn!("give_item: object-id pool exhausted, dropping loot {item_id}×{count}");

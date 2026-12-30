@@ -407,6 +407,26 @@ fn pet_pickup_item(world: &mut World, pet_oid: i32, item_oid: i32) {
     };
     crate::game_loop::items::ground_items::despawn_ground_item(world, item_oid, region);
     crate::game_loop::siege::cancel_mercenary_posting(world, item_oid);
+    if let Some(party_id) = crate::game_loop::party::command_channel::party_id_of(world, owner_oid)
+    {
+        let looter = crate::game_loop::party::looter_of_ground_item(world, party_id, owner_oid, &g);
+        if looter != Some(owner_oid) {
+            if let Some(looter) = looter
+                && let Some(looter_client) =
+                    crate::game_loop::helpers::client_for_player(world, looter)
+            {
+                crate::game_loop::character::inventory::give_item_with_earned_message_enchanted(
+                    world,
+                    looter_client,
+                    looter,
+                    g.item_id,
+                    g.count,
+                    g.enchant,
+                );
+            }
+            return;
+        }
+    }
     let World { data, objects, .. } = world;
     let Some(oid) = objects
         .get_component::<crate::model::inventory::PetInventory>(&owner_oid)

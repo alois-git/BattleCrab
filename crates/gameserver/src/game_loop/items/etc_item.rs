@@ -384,6 +384,23 @@ pub(crate) fn use_item_by_object_id(world: &mut World, player_oid: i32, item_obj
     use_item_skills(world, client_id, player_oid, item_object_id);
 }
 
+/// A herb never enters the bag: it works on the player at once.
+pub(crate) fn use_herb(world: &mut World, player_oid: i32, item_id: i32) {
+    let herb_skills = world
+        .data
+        .item_data
+        .get(item_id)
+        .map(|herb| herb.item_skills.clone())
+        .unwrap_or_default();
+    for (skill_id, skill_level) in herb_skills {
+        if let Some(skill) = skills::skill_by_id(world, skill_id, skill_level) {
+            crate::game_loop::skills::effects::apply_skill_effects(
+                world, player_oid, player_oid, &skill,
+            );
+        }
+    }
+}
+
 fn use_item_skills(world: &mut World, client_id: u32, object_id: i32, item_object_id: i32) {
     use crate::game_loop::skills::cast::{
         CastOrigin, check_skill_reuse, has_skill_reagent, resolve_cast_target,

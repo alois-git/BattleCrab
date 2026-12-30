@@ -54,4 +54,4 @@ pub(crate) use rewards::{
     auto_loots_for_test, chest_drop_template_for_test, roll_champion_drops_for_test,
     roll_drops_for_test, roll_spoil_drops_for_test,
 };
-pub(crate) use rewards::{calculate_rewards, give_item};
+pub(crate) use rewards::{calculate_rewards, give_item, is_herb};

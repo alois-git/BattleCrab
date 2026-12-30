@@ -1390,6 +1390,12 @@ Brought in line with CT_0:
 
 ## Item transfers
 
+**Picking up from the ground — aCis.** In a party, adena is shared equally among the
+members in range, and any other item follows the loot rule of the party. The same is true
+for what a pet picks up for its owner. A herb works at once and never enters the bag.
+Pickup is refused when the bag is full, the load is too heavy or a trade is open; the bag
+does not matter if the party decides at random or by turn who gets the item.
+
 Every player-to-player, warehouse and pet transfer moves the giver's instance
 by object id (`Inventory::split_off` + `receive`), keeping its enchant,
 augmentation and mana; removal by object id refuses a count above what is held,

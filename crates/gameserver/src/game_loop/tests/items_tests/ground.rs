@@ -580,13 +580,13 @@ fn distant_ground_item_is_walked_to_before_pickup() {
     );
     assert!(
         world.objects.has_component::<Movement>(&9400),
-        "and the character is walking to it (moveToPawn)"
+        "and the character is walking to it"
     );
     assert!(
         drain(&mut rx)
             .iter()
-            .any(|p| p[0] == server_packets::opcodes::MOVE_TO_PAWN),
-        "MoveToPawn broadcast"
+            .any(|p| p[0] == server_packets::opcodes::CHAR_MOVE_TO_LOCATION),
+        "the clients see a walk to a place, because an item is no creature"
     );
 
     // Walk it out: `thinkPickUp` lifts the item on the tick it arrives.
@@ -806,5 +806,102 @@ fn herbs_decay_even_with_the_ordinary_destroyer_off() {
     assert!(
         world.objects.has_component::<GroundItem>(&coin),
         "and the coin is never scheduled at all"
+    );
+}
+
+const FINDER: i32 = 9501;
+const FRIEND: i32 = 9502;
+const HERB_OF_LIFE: i32 = 8600;
+const SAMURAI_LONGSWORD: i32 = 135;
+
+/// Two players at the same place, in a party with this loot rule.
+fn party_world(rule: LootRule) -> World {
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0100;
+    let _ = ingame_player_access(&mut world, 1, FINDER, 0);
+    let _ = ingame_player_access(&mut world, 2, FRIEND, 0);
+    make_party(&mut world, &[FINDER, FRIEND], rule);
+    world
+}
+
+/// The finder picks up an item that lies at their feet. Returns its object id.
+fn pick_up_at_feet(world: &mut World, item_id: i32, count: i64) -> i32 {
+    use crate::game_loop::items::ground_items::{
+        DropSource, pickup_ground_item, spawn_ground_item,
+    };
+    let at = *world.objects.get_component::<Position>(&FINDER).unwrap();
+    let item = spawn_ground_item(
+        world,
+        item_id,
+        count,
+        0,
+        at.x,
+        at.y,
+        at.z,
+        0,
+        DropSource::Npc,
+    );
+    pickup_ground_item(world, 1, FINDER, item);
+    item
+}
+
+fn held(world: &World, player: i32, item_id: i32) -> i64 {
+    world
+        .objects
+        .get_component::<Inventory>(&player)
+        .unwrap()
+        .count_of(item_id)
+}
+
+#[test]
+fn adena_from_the_ground_is_shared_with_the_party() {
+    let mut world = party_world(LootRule::FindersKeepers);
+    pick_up_at_feet(&mut world, 57, 400);
+    assert_eq!(held(&world, FINDER, 57), 200);
+    assert_eq!(held(&world, FRIEND, 57), 200);
+}
+
+#[test]
+fn an_item_from_the_ground_goes_to_the_looter_of_the_party() {
+    let mut world = party_world(LootRule::FindersKeepers);
+    pick_up_at_feet(&mut world, SAMURAI_LONGSWORD, 1);
+    assert_eq!(held(&world, FINDER, SAMURAI_LONGSWORD), 1);
+
+    let mut world = party_world(LootRule::ByTurn);
+    pick_up_at_feet(&mut world, SAMURAI_LONGSWORD, 1);
+    assert_eq!(held(&world, FRIEND, SAMURAI_LONGSWORD), 1);
+    assert_eq!(held(&world, FINDER, SAMURAI_LONGSWORD), 0);
+}
+
+#[test]
+fn a_herb_works_at_once_and_never_enters_the_bag() {
+    let mut world = party_world(LootRule::FindersKeepers);
+    world.data.skill_data = dist::skills_owned();
+    let vitals = world.objects.get_component_mut::<Vitals>(&FINDER).unwrap();
+    vitals.max_hp = 1000;
+    vitals.cur_hp = 1.0;
+    pick_up_at_feet(&mut world, HERB_OF_LIFE, 1);
+    assert_eq!(held(&world, FINDER, HERB_OF_LIFE), 0);
+    assert!(
+        world
+            .objects
+            .get_component::<Vitals>(&FINDER)
+            .unwrap()
+            .cur_hp
+            > 1.0
+    );
+}
+
+#[test]
+fn a_full_bag_leaves_the_item_on_the_ground() {
+    let mut world = party_world(LootRule::FindersKeepers);
+    world.cfg.character.inventory_max_no_dwarf = 0;
+    let sword = pick_up_at_feet(&mut world, SAMURAI_LONGSWORD, 1);
+    assert_eq!(held(&world, FINDER, SAMURAI_LONGSWORD), 0);
+    assert!(
+        world
+            .objects
+            .has_component::<model::components::commerce::GroundItem>(&sword)
     );
 }

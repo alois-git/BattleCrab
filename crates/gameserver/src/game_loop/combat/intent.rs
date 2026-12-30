@@ -776,8 +776,12 @@ fn chase_pawn(
             world.tick,
         )),
     );
-    // `MoveToPawn` would make the clients walk on through the obstacle.
-    let pkt = if is_cut_short {
+    // `MoveToPawn` would make the clients walk on through the obstacle. It also needs a
+    // creature: when it names an item, the clients do not show the walk.
+    let is_item = world
+        .objects
+        .has_component::<components::commerce::GroundItem>(&target_object_id);
+    let pkt = if is_cut_short || is_item {
         server_packets::move_to_location(
             object_id, dest_x, dest_y, dest_z, start.0, start.1, start.2,
         )

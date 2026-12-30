@@ -82,7 +82,7 @@ pub(crate) use invite::{
     handle_request_timeout, install_request,
 };
 
-pub(crate) use loot::{distribute_item, spoil_looter};
+pub(crate) use loot::{distribute_item, looter_of_ground_item, spoil_looter};
 pub(crate) use membership::{
     LeaveType, add_party_member, handle_request_change_party_leader,
     handle_request_oust_party_member, handle_request_withdrawal_party, on_player_leave_world,
