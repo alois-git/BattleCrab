@@ -192,7 +192,15 @@ pub(super) fn set_vital(
         send_message(world, client_id, "Usage: //set_hp <value>");
         return;
     };
-    let target = target_player(world, object_id);
+    let target = match vital {
+        Vital::Hp | Vital::Mp => target::current(world, object_id)
+            .filter(|target| world.objects.has_component::<Vitals>(target))
+            .unwrap_or(object_id),
+        Vital::Cp => target_player(world, object_id),
+    };
+    let is_player = world.objects.has_component::<Player>(&target);
+    // A monster without HP would stand there for ever: `//kill` is the way to kill one.
+    let min_hp = if is_player { 0.0 } else { 1.0 };
     let update = {
         match vital {
             Vital::Hp | Vital::Mp => {
@@ -201,7 +209,7 @@ pub(super) fn set_vital(
                 };
                 match vital {
                     Vital::Hp => {
-                        v.cur_hp = value.clamp(0.0, v.max_hp as f64);
+                        v.cur_hp = value.clamp(min_hp, v.max_hp as f64);
                         v.dead = v.cur_hp < 0.5;
                         (sut::CUR_HP, v.cur_hp as i32)
                     }
@@ -221,8 +229,12 @@ pub(super) fn set_vital(
         }
     };
     let packet = server_packets::status_update(target, &[update]);
-    super::helpers::send_to_player(world, target, packet);
-    super::party::notify_party_vitals(world, target);
+    if is_player {
+        super::helpers::send_to_player(world, target, packet);
+        super::party::notify_party_vitals(world, target);
+    } else {
+        broadcast::broadcast_from(world, target, &packet);
+    }
 }
 
 /// `//kill [name|radius]`: kills the target, the named player, or everything in the radius.

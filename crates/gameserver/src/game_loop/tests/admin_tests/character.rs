@@ -116,6 +116,37 @@ fn admin_heal_restores_targeted_player() {
     );
 }
 
+#[test]
+fn admin_set_hp_changes_a_selected_monster_and_not_the_gm() {
+    const MONSTER: i32 = 9001;
+    let (mut world, ..) = admin_world();
+    let _gm_rx = ingame_player_access(&mut world, 1, 7001, 100);
+    add_test_npc(&mut world, MONSTER, 20002, "Monster", 20, 100, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Vitals>(&MONSTER)
+        .unwrap()
+        .max_hp = 500;
+    world
+        .objects
+        .add_components(&7001, TargetRef(Some(MONSTER)));
+    let gm_hp = pvit(&world, 7001).cur_hp;
+    let monster_hp = |world: &World| {
+        world
+            .objects
+            .get_component::<Vitals>(&MONSTER)
+            .unwrap()
+            .cur_hp
+    };
+
+    on_packet(&mut world, 1, build_admin("set_hp 120"));
+    assert_eq!(monster_hp(&world), 120.0);
+    assert_eq!(pvit(&world, 7001).cur_hp, gm_hp);
+
+    on_packet(&mut world, 1, build_admin("set_hp 0"));
+    assert_eq!(monster_hp(&world), 1.0, "only //kill kills a monster");
+}
+
 /// `//res` revives a dead targeted player and fully restores them.
 #[test]
 fn admin_res_revives_and_restores_target() {
