@@ -64,11 +64,10 @@ Wait for `Registered on login as Server 1: Bartz`. The game server listens on **
 
 Point the client's `l2.ini` (or a hosts entry) at the login server, `127.0.0.1` for a local run.
 
-### Test bot (`l2_rust`, branch `ct0`)
+### Test bot (`l2_runner`)
 
 ```sh
-# in the l2_rust checkout
-git checkout ct0
+# in the l2_runner checkout
 L2_LOGIN_SERVER=127.0.0.1 L2_HEADLESS=1 username=bot1 password=bot1 RUST_LOG=info cargo run
 ```
 

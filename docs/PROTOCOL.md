@@ -23,7 +23,7 @@ result 0 and the connection closes.
 body with a rolling 16-byte key (8 random bytes from `KeyPacket` and 8 fixed
 bytes); it is not Blowfish. When it is off, the
 packets after `KeyPacket` travel unencrypted. The stock client follows the
-flag, and so does the `l2_rust` test bot. The cipher is
+flag, and so does the `l2_runner` test bot. The cipher is
 `crates/gameserver/src/network/cipher.rs`, checked against the Java class by
 `crates/gameserver/tests/cipher_vectors.rs`.
 
