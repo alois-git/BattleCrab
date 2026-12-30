@@ -9,7 +9,7 @@ use crate::data::xml;
 #[cfg(test)]
 use crate::model::stats::Stat;
 use kinds::{ArmorType, WeaponType};
-use parse::parse_file;
+use parse::{ParsedItems, parse_file};
 use std::collections::{HashMap, HashSet};
 use template::{ItemStats, ItemTemplate, WornItemSkills};
 use tracing::info;
@@ -140,51 +140,36 @@ impl ItemData {
 
     /// Loads all items, and those in `stats/items/custom/` if `CustomItemsLoad` is on.
     pub fn load_from_with(file_path: &str, custom: bool) -> Self {
-        let mut by_id = HashMap::new();
-        let mut stat_bonuses = HashMap::new();
-        let mut armor_types = HashMap::new();
-        let mut weapon_types = HashMap::new();
-        let mut weapon_shots = HashMap::new();
-        let mut icons = HashMap::new();
-        let mut worn_skills = HashMap::new();
         let dir = format!("{file_path}{ITEMS_DIR}");
-        {
-            let mut paths = xml::xml_files_in(&dir);
-            if custom {
-                paths.extend(xml::xml_files_in(format!("{dir}/custom")));
-            }
-            for path in paths {
-                parse_file(
-                    &path,
-                    &mut by_id,
-                    &mut stat_bonuses,
-                    &mut armor_types,
-                    &mut weapon_types,
-                    &mut weapon_shots,
-                    &mut icons,
-                    &mut worn_skills,
-                );
-            }
+        let mut paths = xml::xml_files_in(&dir);
+        if custom {
+            paths.extend(xml::xml_files_in(format!("{dir}/custom")));
         }
-        info!("ItemData: Loaded {} item templates.", by_id.len());
+        let mut items = ParsedItems::default();
+        for path in paths {
+            parse_file(&path, &mut items);
+        }
+        info!("ItemData: Loaded {} item templates.", items.templates.len());
         Self {
-            worn_item_skill_ids: by_id
+            worn_item_skill_ids: items
+                .templates
                 .values()
                 .flat_map(skill_ids_given_to_wearer)
                 .chain(
-                    worn_skills
+                    items
+                        .worn_skills
                         .values()
-                        .filter_map(|s: &WornItemSkills| s.on_enchant_4)
+                        .filter_map(|s| s.on_enchant_4)
                         .map(|(skill_id, _)| skill_id),
                 )
                 .collect(),
-            worn_skills,
-            by_id,
-            stat_bonuses,
-            armor_types,
-            weapon_types,
-            weapon_shots,
-            icons,
+            worn_skills: items.worn_skills,
+            by_id: items.templates,
+            stat_bonuses: items.stats,
+            armor_types: items.armor_types,
+            weapon_types: items.weapon_types,
+            weapon_shots: items.weapon_shots,
+            icons: items.icons,
         }
     }
 
