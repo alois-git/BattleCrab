@@ -363,6 +363,9 @@ Each point says where this server differs from CT_0.
 - **Wyvern Breath (4289)** can only be aimed at another player. It also hits hostile players
   and their summons near the target.
 
+- **Range of the Seals** (aCis, chosen by the owner) — Seal of Chaos, Winter, Flame, Poison,
+  Gloom and Mirage reach 200 around the caster, like the other Seals. Official C4 has 450.
+
 ### Buffs, PvP, death and servitors
 
 C4 is the source unless a line names aCis.

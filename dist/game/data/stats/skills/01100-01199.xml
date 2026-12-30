@@ -259,7 +259,7 @@
 		<abnormalType>ATTACK_TIME_UP</abnormalType>
 		<activateRate>60</activateRate>
 		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>200</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<effectPoint>
 			<value level="1">-379</value>
@@ -603,7 +603,7 @@
 		<abnormalVisualEffect>DOT_BLEEDING</abnormalVisualEffect>
 		<activateRate>50</activateRate>
 		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>200</affectRange>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
 		<basicProperty>MEN</basicProperty>

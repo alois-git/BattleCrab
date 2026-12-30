@@ -1074,7 +1074,7 @@
 		<abnormalVisualEffect>DOT_POISON</abnormalVisualEffect>
 		<activateRate>50</activateRate>
 		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>200</affectRange>
 		<basicProperty>CON</basicProperty>
 		<effectPoint>
 			<value level="1">-204</value>
@@ -1149,7 +1149,7 @@
 		<abnormalVisualEffect>DOT_BLEEDING</abnormalVisualEffect>
 		<activateRate>60</activateRate>
 		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>200</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<effectPoint>
 			<value level="1">-418</value>
@@ -1207,7 +1207,7 @@
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
 		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>200</affectRange>
 		<effectPoint>
 			<value level="1">-418</value>
 			<value level="2">-457</value>

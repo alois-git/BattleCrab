@@ -9001,7 +9001,7 @@
 		<abnormalType>HIT_DOWN</abnormalType>
 		<activateRate>60</activateRate>
 		<affectLimit>10-10</affectLimit>
-		<affectRange>450</affectRange>
+		<affectRange>200</affectRange>
 		<basicProperty>MEN</basicProperty>
 		<effectPoint>
 			<value level="1">-285</value>
