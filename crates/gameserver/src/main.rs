@@ -230,12 +230,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         db_event_tx,
     );
 
-    print_section("ThreadPool");
-    info!(
-        "ThreadPool: game thread + DB thread + tokio runtime (config sizes scheduled={}, instant={} kept for parity).",
-        config.server.scheduled_thread_pool_size, config.server.instant_thread_pool_size
-    );
-
     // The game thread owns World; it runs until shutdown is requested.
     let shutdown = Shutdown::new();
     let game_thread = game_loop::spawn(

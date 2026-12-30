@@ -274,19 +274,3 @@ pub(crate) fn handle_door_timer_toggle(world: &mut World, door_oid: i32) {
         },
     );
 }
-
-#[allow(dead_code)]
-pub(crate) fn open_close_by_door_id(world: &mut World, door_id: i32, open: bool) {
-    let mut door_oid = None;
-    world.objects.for_each_mut::<&Door>(|d| {
-        if d.door_id == door_id {
-            door_oid = Some(d.object_id);
-        }
-    });
-    let Some(oid) = door_oid else { return };
-    if open {
-        open_door(world, oid);
-    } else {
-        close_door(world, oid);
-    }
-}

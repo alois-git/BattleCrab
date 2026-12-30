@@ -1,4 +1,4 @@
-//! `Server.ini`, `Database.ini` and `Threads.ini`.
+//! `Server.ini` and `Database.ini`.
 //!
 //! These keys have no effect: `Driver`, `MySqlBinLocation`, `KickMissingHWID`,
 //! `MaxPlayersPerHWID`, `PrecautionaryRestartCpu`, `PrecautionaryRestartMemory` and
@@ -12,7 +12,6 @@ use commons::config::PropertiesParser;
 pub const SERVER_CONFIG_FILE: &str = "config/Server.ini";
 pub const DATABASE_CONFIG_FILE: &str = "config/Database.ini";
 /// The pool sizes in this file are only written to the log.
-pub const THREADS_CONFIG_FILE: &str = "config/Threads.ini";
 
 #[derive(Debug, Clone, Default)]
 pub struct ServerConfig {
@@ -28,8 +27,6 @@ pub struct ServerConfig {
     // Database.
     pub database_url: String,
     pub database_max_connections: u32,
-    pub backup_database: bool,
-    pub backup_path: String,
 
     // Data roots.
 
@@ -45,10 +42,6 @@ pub struct ServerConfig {
     pub server_list_type: i32,
     pub server_list_age: i32,
     pub server_list_bracket: bool,
-
-    // The thread pools of `Threads.ini`. They are only written to the log.
-    pub scheduled_thread_pool_size: i32,
-    pub instant_thread_pool_size: i32,
 
     // Stability.
 
@@ -68,7 +61,6 @@ impl ServerConfig {
     pub fn load_from(root: &str) -> Self {
         let p = PropertiesParser::load_rel(root, SERVER_CONFIG_FILE);
         let db = PropertiesParser::load_rel(root, DATABASE_CONFIG_FILE);
-        let threads = PropertiesParser::load_rel(root, THREADS_CONFIG_FILE);
 
         let protocol_list = split_ints(&p.get_string("AllowedProtocolRevisions", "746"), ';');
         let server_restart_schedule = p
@@ -91,8 +83,6 @@ impl ServerConfig {
                 "jdbc:sqlite:battlecrab.db?journal_mode=WAL&busy_timeout=5000",
             ),
             database_max_connections: db.get_int("MaximumDatabaseConnections", 100).max(1) as u32,
-            backup_database: db.get_bool("BackupDatabase", false),
-            backup_path: super::datapack_path(root, &db.get_string("BackupPath", "../backup/")),
             pet_name_template: p.get_string("PetNameTemplate", ".*"),
             clan_name_template: p.get_string("ClanNameTemplate", ".*"),
             max_characters_number_per_account: p.get_int("CharMaxNumber", 7),
@@ -103,8 +93,6 @@ impl ServerConfig {
             server_list_age: p.get_int("ServerListAge", 0),
             server_list_bracket: p.get_bool("ServerListBrackets", false),
 
-            scheduled_thread_pool_size: threads.get_int("ScheduledThreadPoolSize", -1),
-            instant_thread_pool_size: threads.get_int("InstantThreadPoolSize", -1),
             server_restart_schedule_enabled: p.get_bool("ServerRestartScheduleEnabled", false),
             server_restart_schedule_countdown: p.get_int("ServerRestartScheduleCountdown", 600),
             server_restart_schedule,

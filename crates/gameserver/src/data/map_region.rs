@@ -65,7 +65,6 @@ pub struct MapRegion {
 /// does. It names the region for each race.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct RespawnZone {
-    #[allow(dead_code)]
     pub name: String,
     pub territory: Territory,
     /// The region for each race.

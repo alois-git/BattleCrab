@@ -25,9 +25,7 @@ pub enum FloodAction {
     MultiSell,
     Transaction,
     Manufacture,
-    SendMail,
     CharacterSelect,
-    ItemAuction,
     PlayerAction,
 }
 
@@ -44,14 +42,12 @@ pub const ALL_FLOOD_ACTIONS: [FloodAction; FloodAction::COUNT] = [
     FloodAction::MultiSell,
     FloodAction::Transaction,
     FloodAction::Manufacture,
-    FloodAction::SendMail,
     FloodAction::CharacterSelect,
-    FloodAction::ItemAuction,
     FloodAction::PlayerAction,
 ];
 
 impl FloodAction {
-    pub const COUNT: usize = 15;
+    pub const COUNT: usize = 13;
 
     pub fn index(self) -> usize {
         self as usize
@@ -71,9 +67,7 @@ impl FloodAction {
             FloodAction::MultiSell => "MultiSell",
             FloodAction::Transaction => "Transaction",
             FloodAction::Manufacture => "Manufacture",
-            FloodAction::SendMail => "SendMail",
             FloodAction::CharacterSelect => "CharacterSelect",
-            FloodAction::ItemAuction => "ItemAuction",
             FloodAction::PlayerAction => "PlayerAction",
         }
     }
@@ -92,9 +86,7 @@ impl FloodAction {
             FloodAction::MultiSell => "MultiSellFloodProtector",
             FloodAction::Transaction => "TransactionFloodProtector",
             FloodAction::Manufacture => "ManufactureFloodProtector",
-            FloodAction::SendMail => "SendMailFloodProtector",
             FloodAction::CharacterSelect => "CharacterSelectFloodProtector",
-            FloodAction::ItemAuction => "ItemAuctionFloodProtector",
             FloodAction::PlayerAction => "PlayerActionFloodProtector",
         }
     }
@@ -113,9 +105,7 @@ impl FloodAction {
             FloodAction::MultiSell => 10,
             FloodAction::Transaction => 10,
             FloodAction::Manufacture => 3,
-            FloodAction::SendMail => 100,
             FloodAction::CharacterSelect => 30,
-            FloodAction::ItemAuction => 9,
             FloodAction::PlayerAction => 1,
         }
     }

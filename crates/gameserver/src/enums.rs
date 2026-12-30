@@ -8,7 +8,7 @@ use enum_ordinalize::Ordinalize;
     Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, Ordinalize,
 )]
 #[repr(i32)]
-#[ordinalize(ordinal(pub const fn ordinal, doc = "Java `ordinal()` — the wire value and the stored `Player.race` byte."))]
+#[ordinalize(ordinal(pub const fn ordinal, doc = "The number in the packets and in the database."))]
 #[ordinalize(from_ordinal(pub const fn from_ordinal, doc = "Inverse of [`Race::ordinal`] — the stored `Player.race` byte back to the enum (`None` on an out-of-range value)."))]
 pub enum Race {
     Human = 0,

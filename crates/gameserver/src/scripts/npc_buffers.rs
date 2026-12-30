@@ -18,15 +18,6 @@ use crate::world::World;
 const SPECIAL_CHRISTMAS_TREE: i32 = 13007;
 const TIMER_PREFIX: &str = "BUFF_";
 
-/// Whom a skill reaches: a party or everyone in range.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum BufferScope {
-    /// No NPC uses it.
-    #[allow(dead_code)]
-    Party,
-    Range,
-}
-
 /// Whether a skill is for friends or enemies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum BufferObject {
@@ -39,11 +30,7 @@ pub(crate) enum BufferObject {
 pub(crate) struct NpcBufferSkill {
     pub skill_id: i32,
     pub level: i32,
-    /// Always 0. The XML names it `initialDelay`, which the original server never reads, so
-    /// every skill starts at once.
-    pub initial_delay_secs: u64,
     pub delay_secs: u64,
-    pub scope: BufferScope,
     pub object: BufferObject,
 }
 
@@ -69,9 +56,7 @@ const fn friend_aura(skill_id: i32, delay_secs: u64) -> NpcBufferSkill {
     NpcBufferSkill {
         skill_id,
         level: 1,
-        initial_delay_secs: 0,
         delay_secs,
-        scope: BufferScope::Range,
         object: BufferObject::Friend,
     }
 }
@@ -134,7 +119,7 @@ impl QuestScript for NpcBuffers {
         let npc = ctx.npc;
         for skill in buffer_skills(ctx.npc_id) {
             let name = format!("{TIMER_PREFIX}{}", skill.skill_id);
-            ctx.start_script_timer(&name, skill.initial_delay_secs * 1000, npc, 0, false);
+            ctx.start_script_timer(&name, 0, npc, 0, false);
         }
     }
 
@@ -181,34 +166,19 @@ fn run_buffer(ctx: &mut QuestCtx, data: &NpcBufferSkill) {
         return;
     }
     let range = skill.affect_range;
-    match data.scope {
-        BufferScope::Party => {
-            let members = ctx.party_members_of(player).unwrap_or_else(|| vec![player]);
-            for member in members {
-                if in_range_with_radii(ctx.world, range, npc, member)
-                    && !helpers::is_dead(ctx.world, member)
-                {
-                    ctx.apply_skill_effects(player, member, data.skill_id, data.level);
+    for target in creatures_in_range(ctx.world, npc, range) {
+        match data.object {
+            BufferObject::Friend => {
+                if is_friendly(ctx, player, target) && !helpers::is_dead(ctx.world, target) {
+                    ctx.apply_skill_effects(target, target, data.skill_id, data.level);
                 }
             }
-        }
-        BufferScope::Range => {
-            for target in creatures_in_range(ctx.world, npc, range) {
-                match data.object {
-                    BufferObject::Friend => {
-                        if is_friendly(ctx, player, target) && !helpers::is_dead(ctx.world, target)
-                        {
-                            ctx.apply_skill_effects(target, target, data.skill_id, data.level);
-                        }
+            BufferObject::NotFriend => {
+                if is_enemy(ctx, player, target) && !helpers::is_dead(ctx.world, target) {
+                    if acting_playable(ctx.world, target).is_some() {
+                        ctx.update_pvp_status_against(player, target);
                     }
-                    BufferObject::NotFriend => {
-                        if is_enemy(ctx, player, target) && !helpers::is_dead(ctx.world, target) {
-                            if acting_playable(ctx.world, target).is_some() {
-                                ctx.update_pvp_status_against(player, target);
-                            }
-                            ctx.apply_skill_effects(target, target, data.skill_id, data.level);
-                        }
-                    }
+                    ctx.apply_skill_effects(target, target, data.skill_id, data.level);
                 }
             }
         }
@@ -238,26 +208,6 @@ fn creatures_in_range(world: &mut World, npc: i32, range: i32) -> Vec<i32> {
         })
         .collect()
 }
-
-/// The distance between the centres, with the height, compared with the range plus both
-/// collision radii.
-fn in_range_with_radii(world: &World, range: i32, a: i32, b: i32) -> bool {
-    if helpers::instance_of(world, a) != helpers::instance_of(world, b) {
-        return false;
-    }
-    let (Some(pa), Some(pb)) = (
-        world.objects.get_component::<Position>(&a),
-        world.objects.get_component::<Position>(&b),
-    ) else {
-        return false;
-    };
-    let radius = |oid: i32| {
-        crate::game_loop::combat::combatant(world, oid).map_or(0.0, |c| c.collision_radius)
-    };
-    crate::geo::distance::dist3d_xyz(pa.x, pa.y, pa.z, pb.x, pb.y, pb.z)
-        <= f64::from(range) + radius(a) + radius(b)
-}
-
 /// The player who acts: a summon stands for its owner.
 fn acting_playable(world: &World, target: i32) -> Option<i32> {
     if world.objects.has_component::<Player>(&target) {

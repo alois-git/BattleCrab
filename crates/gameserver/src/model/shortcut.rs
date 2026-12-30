@@ -16,7 +16,7 @@ pub const FIRST_MACRO_ID: i32 = 1000;
 /// What a shortcut starts. The packets and the database use the number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Ordinalize)]
 #[repr(i32)]
-#[ordinalize(ordinal(pub const fn ordinal, doc = "Java `ordinal()` — the client wire value and the stored `type` column."))]
+#[ordinalize(ordinal(pub const fn ordinal, doc = "The number in the packets and the stored `type` column."))]
 #[ordinalize(from_ordinal(const fn checked_from_ordinal, doc = "`values()[ordinal]`, `None` for an ordinal no variant has."))]
 pub enum ShortcutType {
     None = 0,
@@ -38,7 +38,7 @@ impl ShortcutType {
 /// What a line of a macro does. The packets and the database use the number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, Ordinalize)]
 #[repr(i32)]
-#[ordinalize(ordinal(pub const fn ordinal, doc = "Java `ordinal()` — the wire value and the `commands` encoding."))]
+#[ordinalize(ordinal(pub const fn ordinal, doc = "The number in the packets and the `commands` encoding."))]
 #[ordinalize(from_ordinal(const fn checked_from_ordinal, doc = "`values()[ordinal]`, `None` for an ordinal no variant has."))]
 pub enum MacroType {
     None = 0,

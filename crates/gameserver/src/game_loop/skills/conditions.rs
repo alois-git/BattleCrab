@@ -22,17 +22,9 @@ use crate::world::World;
 const MOUNT_STRIDER: u8 = 1;
 const MOUNT_WYVERN: u8 = 2;
 
-/// Why a cast is refused: the message of the condition that failed. `None` means that the
-/// player only gets the general message.
-pub(crate) struct Refusal(pub Option<RefusalLine>);
-
-/// A system message, or a plain text.
-pub(crate) enum RefusalLine {
-    Sm(i16),
-    // No condition sends a plain text at the moment.
-    #[allow(dead_code)]
-    Text(&'static str),
-}
+/// Why a cast is refused: the system message of the condition that failed. `None` means
+/// that the player only gets the general message.
+pub(crate) struct Refusal(pub Option<i16>);
 
 /// Checks the conditions of the skill on the final target. The first one that fails decides
 /// the refusal.
@@ -62,9 +54,9 @@ pub(crate) fn check_cast(
         return Err(Refusal(None));
     }
     if crate::game_loop::olympiad::in_match(world, caster_oid) && is_forbidden_in_match(skill) {
-        return Err(Refusal(Some(RefusalLine::Sm(
+        return Err(Refusal(Some(
             sm_ids::YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_GAMES_MATCH,
-        ))));
+        )));
     }
     // The official C4 server checks the siege rules on the cast's target. For
     // Mass Resurrection that is the caster.
@@ -76,7 +68,7 @@ pub(crate) fn check_cast(
         && let Some(refusal) =
             crate::game_loop::death::siege_resurrection_refusal(world, target_oid, skill.id)
     {
-        return Err(Refusal(Some(RefusalLine::Sm(refusal))));
+        return Err(Refusal(Some(refusal)));
     }
     for cond in skill
         .conditions
@@ -125,15 +117,8 @@ pub(crate) fn send_refusal(
     target_oid: i32,
     refusal: &Refusal,
 ) {
-    match &refusal.0 {
-        Some(RefusalLine::Sm(sm)) => helpers::send_sm_bare_to_client(world, client_id, *sm),
-        Some(RefusalLine::Text(text)) => helpers::send_sm_to_client(
-            world,
-            client_id,
-            sm_ids::S1_2,
-            &[server_packets::SmParam::Text((*text).into())],
-        ),
-        None => {}
+    if let Some(message_id) = refusal.0 {
+        helpers::send_sm_bare_to_client(world, client_id, message_id);
     }
     if !(caster_oid == target_oid && skill.is_bad()) {
         helpers::send_sm_to_client(
@@ -207,9 +192,9 @@ fn eval(
         // Refused when the player already has this many charges.
         skill::condition::SkillCondition::EnergyMax { amount } => {
             if charges(world, caster) >= *amount {
-                Err(Refusal(Some(RefusalLine::Sm(
+                Err(Refusal(Some(
                     sm_ids::YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY,
-                ))))
+                )))
             } else {
                 Ok(())
             }
@@ -330,7 +315,7 @@ fn eval(
             if is_consumable_corpse(world, target) {
                 Ok(())
             } else {
-                Err(Refusal(Some(RefusalLine::Sm(sm_ids::INVALID_TARGET))))
+                Err(Refusal(Some(sm_ids::INVALID_TARGET)))
             }
         }
         skill::condition::SkillCondition::Resurrection => resurrection(world, caster, target),
@@ -561,14 +546,14 @@ fn headquarters_may_be_built(world: &World, caster: i32) -> Result<(), Refusal> 
     }
     crate::game_loop::siege::headquarters_field(world, caster)
         .map(|_| ())
-        .map_err(|message_id| Refusal(message_id.map(RefusalLine::Sm)))
+        .map_err(Refusal)
 }
 
 /// A Siege Golem can only be summoned by an attacker of the castle, on its siege field but
 /// outside the walls. While Dawn holds the Seal of Strife, members of Dusk cannot summon
 /// it.
 fn can_summon_siege_golem(world: &World, caster: i32) -> Result<(), Refusal> {
-    let refuse = |message: Option<i16>| Err(Refusal(message.map(RefusalLine::Sm)));
+    let refuse = |message: Option<i16>| Err(Refusal(message));
     let Some(p) = helpers::player(world, caster) else {
         return refuse(None);
     };
@@ -649,7 +634,7 @@ fn possess_holything(
             .and_then(|t| world.data.zone_data.siege_castle_at(t.x, t.y, t.z))
             == castle_id;
     if !on_this_castle {
-        return Err(Refusal(Some(RefusalLine::Sm(sm_ids::INVALID_TARGET))));
+        return Err(Refusal(Some(sm_ids::INVALID_TARGET)));
     }
     let near = crate::game_loop::skills::cast::in_cast_range(
         world,
@@ -661,9 +646,9 @@ fn possess_holything(
     ) && maybe_position(world, target)
         .is_some_and(|t| (pos.z - t.z).abs() <= HOLYTHING_MAX_Z_GAP);
     if !near {
-        return Err(Refusal(Some(RefusalLine::Sm(
+        return Err(Refusal(Some(
             sm_ids::THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED,
-        ))));
+        )));
     }
     let is_leader = world
         .clans
@@ -703,9 +688,9 @@ fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
         .iter()
         .any(|m| m.player_a == caster || m.player_b == caster)
     {
-        return Err(Refusal(Some(RefusalLine::Sm(
+        return Err(Refusal(Some(
             sm_ids::YOU_CANNOT_SUMMON_PLAYERS_WHO_ARE_CURRENTLY_PARTICIPATING_IN_THE_GRAND_OLYMPIAD,
-        ))));
+        )));
     }
     if world
         .objects
@@ -722,9 +707,9 @@ fn call_pc(world: &World, caster: i32) -> Result<(), Refusal> {
             || world.data.zone_data.in_jail_zone(pos.x, pos.y, pos.z)
     });
     if p.jailed || in_blocked_zone {
-        return Err(Refusal(Some(RefusalLine::Sm(
+        return Err(Refusal(Some(
             sm_ids::YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING,
-        ))));
+        )));
     }
     Ok(())
 }
@@ -750,9 +735,9 @@ fn resurrection(world: &World, caster: i32, target: i32) -> Result<(), Refusal> 
         return Err(Refusal(None));
     }
     if helpers::player(world, request_holder).is_some_and(|p| p.revive_request.is_some()) {
-        return Err(Refusal(Some(RefusalLine::Sm(
+        return Err(Refusal(Some(
             sm_ids::RESURRECTION_HAS_ALREADY_BEEN_PROPOSED,
-        ))));
+        )));
     }
     Ok(())
 }

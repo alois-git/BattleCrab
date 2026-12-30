@@ -2,7 +2,7 @@ use super::*;
 
 use crate::game_loop::skills::effect_point::{spawn_effect_point, spawn_plain_summon};
 use crate::model::components::combat::PvpState;
-use crate::scripts::npc_buffers::{BufferObject, BufferScope, NPC_BUFFERS};
+use crate::scripts::npc_buffers::{BufferObject, NPC_BUFFERS};
 
 const MAXIMUM_DEFENSE_TOTEM: i32 = 13018;
 const MAXIMUM_DEFENSE: i32 = 5123;
@@ -87,7 +87,7 @@ fn the_table_matches_the_dist_xml() {
         let start = tag.find(&format!(" {name}=\""))? + name.len() + 3;
         Some(tag[start..].split('"').next()?.to_string())
     };
-    let mut parsed: Vec<(i32, Vec<(i32, i32, u64, u64, String, String)>)> = Vec::new();
+    let mut parsed: Vec<(i32, Vec<(i32, i32, u64, String)>)> = Vec::new();
     for line in xml.lines().map(str::trim) {
         if line.starts_with("<npc ") {
             parsed.push((attr(line, "id").unwrap().parse().unwrap(), Vec::new()));
@@ -97,35 +97,22 @@ fn the_table_matches_the_dist_xml() {
                 int("id") as i32,
                 int("level") as i32,
                 // `skillInitDelay` is read here, but the file never sets it.
-                int("skillInitDelay") as u64,
                 int("delay") as u64,
-                attr(line, "affectScope").unwrap(),
                 attr(line, "affectObject").unwrap(),
             ));
         }
     }
-    let table: Vec<(i32, Vec<(i32, i32, u64, u64, String, String)>)> = NPC_BUFFERS
+    let table: Vec<(i32, Vec<(i32, i32, u64, String)>)> = NPC_BUFFERS
         .iter()
         .map(|(npc_id, skills)| {
             let skills = skills
                 .iter()
                 .map(|s| {
-                    let scope = match s.scope {
-                        BufferScope::Party => "PARTY",
-                        BufferScope::Range => "RANGE",
-                    };
                     let object = match s.object {
                         BufferObject::Friend => "FRIEND",
                         BufferObject::NotFriend => "NOT_FRIEND",
                     };
-                    (
-                        s.skill_id,
-                        s.level,
-                        s.initial_delay_secs,
-                        s.delay_secs,
-                        scope.to_string(),
-                        object.to_string(),
-                    )
+                    (s.skill_id, s.level, s.delay_secs, object.to_string())
                 })
                 .collect();
             (*npc_id, skills)

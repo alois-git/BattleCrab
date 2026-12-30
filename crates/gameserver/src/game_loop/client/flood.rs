@@ -288,7 +288,7 @@ fn apply_punishment(
 
 /// The actions that no opcode uses, with the reason.
 #[cfg(test)]
-const UNMAPPED_ACTIONS: [FloodAction; 7] = [
+const UNMAPPED_ACTIONS: [FloodAction; 5] = [
     // These two are checked in the handlers of their items.
     FloodAction::RollDice,
     FloodAction::ItemPetSummon,
@@ -297,9 +297,6 @@ const UNMAPPED_ACTIONS: [FloodAction; 7] = [
     // These are checked in their handlers.
     FloodAction::Subclass,
     FloodAction::HeroVoice,
-    // Interlude has no mail and no item auctions.
-    FloodAction::SendMail,
-    FloodAction::ItemAuction,
 ];
 
 #[cfg(test)]

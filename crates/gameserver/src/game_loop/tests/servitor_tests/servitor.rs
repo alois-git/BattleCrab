@@ -581,6 +581,7 @@ fn a_summon_swing_puts_its_owner_in_combat_stance() {
 /// 0x01 in `SummonInfo` lets the owner attack it.
 #[test]
 fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
+    const ACTION_SERVITOR_STOP: i32 = 23;
     let (mut world, _db, _l) = servitor_world();
     let mut out = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
@@ -628,10 +629,7 @@ fn betray_turns_a_servitor_against_its_owner_and_it_stops_obeying() {
     );
     // The servitor no longer obeys.
     drain(&mut out);
-    press(
-        &mut world,
-        crate::game_loop::client::actions::action::SERVITOR_STOP,
-    );
+    press(&mut world, ACTION_SERVITOR_STOP);
     let pkts = drain(&mut out);
     assert!(
         has_system_message(

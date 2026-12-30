@@ -47,7 +47,7 @@ pub(super) fn admin_door(
         return;
     }
     if let Some(door_id) = nth_arg::<i32>(args, 0) {
-        doors::open_close_by_door_id(world, door_id, open);
+        doors::set_door_by_id(world, door_id, open);
         return;
     }
     // Without an id it is the targeted door.

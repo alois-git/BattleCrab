@@ -56,8 +56,6 @@ pub struct RatesConfig {
     pub raid_drop_chance_multiplier: f64,
     pub raid_drop_amount_multiplier: f64,
 
-    /// Multiplies the chance and amount of quest items. Always 1 outside tests.
-    pub rate_quest_drop: f64,
     /// Multiplies the amount of quest items that a monster or an NPC gives.
     pub quest_item_drop_amount_multiplier: f64,
     /// Multipliers for the items and the adena of quest rewards.
@@ -150,7 +148,6 @@ impl Default for RatesConfig {
             drop_amount_by_id: HashMap::new(),
             raid_drop_chance_multiplier: 1.0,
             raid_drop_amount_multiplier: 1.0,
-            rate_quest_drop: 1.0,
             quest_item_drop_amount_multiplier: 1.0,
             rate_quest_reward: 1.0,
             rate_quest_reward_adena: 1.0,
@@ -225,7 +222,6 @@ impl RatesConfig {
             drop_amount_by_id: parse_id_multiplier_list(
                 &p.get_string("DropAmountMultiplierByItemId", "57,1;6656,1;6657,1;6658,1;6659,1;6660,1;6661,1;6662,1;8191,1"),
             ),
-            rate_quest_drop: 1.0,
             quest_item_drop_amount_multiplier: f64::from(
                 p.get_float("QuestItemDropAmountMultiplier", 1.0),
             ),

@@ -73,40 +73,19 @@ tables and columns.
 SQLite cannot change a column. Anything beyond adding or dropping a column or an index
 means creating a new table, copying the rows and renaming it.
 
-## Regenerating entities
+## Entities
 
-Entities live in `crates/models/src/entity`, one module per table. They are
-generated, not hand-written — the type fixes live in
-`tools/normalize_entities.py`, so a correction survives the next regeneration:
+Entities live in `crates/models/src/entity`, one module per table. They were generated once
+and are now changed by hand, together with the two schema files. Three things are easy to
+get wrong:
 
-```bash
-# 1. a throwaway database with the current schema
-rm -f /tmp/schema.db
-cargo run -p migration -- up -u sqlite:///tmp/schema.db
-
-# 2. generate, then re-type from the declared column types
-cargo install sea-orm-cli --version 2.0.0        # once
-sea-orm-cli generate entity -u "sqlite:///tmp/schema.db?mode=ro" -o /tmp/gen --with-serde none
-python3 tools/normalize_entities.py /tmp/schema.db /tmp/gen crates/models/src/entity
-```
-
-Why the second step exists: `sea-orm-cli` infers Rust types from SQLite's
-*storage classes*, so it types every integer as `i64`, `TINYINT` as `i8`,
-`DECIMAL(20,0)` as `rust_decimal::Decimal`, and the `crests.data` blob as an
-ignored `String`. The script re-types each field from the **declared** type
-instead, and applies the handful of overrides that the DDL cannot express:
-
-* `characters.curHp/curCp/curMp` and `pets.curHp/curMp` are declared as
-  integers but hold doubles (Java writes them that way and SQLite keeps the
-  fraction). They become `models::value::LooseF64`: `i32` would truncate a
-  wounded character's HP, and a plain `f64` fails to decode outright, because
-  sqlx 0.9 refuses to read a float out of a value SQLite filed as INTEGER —
-  which is what happens whenever the HP lands on a whole number.
-* Sixteen tables declare no primary key; SeaORM needs one, so the script
-  supplies a logical key per table. This changes no schema — entities are
-  generated from the migrated database, never the other way round.
-* `accounts` keys off SQLite's implicit `rowid`, because its `login` is nullable
-  (a NULL login marks a dashboard master account).
+* `characters.curHp/curCp/curMp` and `pets.curHp/curMp` are declared as integers but can
+  hold fractions in a SQLite file, so they are `models::value::LooseF64`. An `i32` would cut
+  off a part of the HP, and a plain `f64` cannot be read when the HP is a whole number.
+* Sixteen tables have no primary key. SeaORM needs one, so their entities name the columns
+  that identify a row.
+* `accounts` uses the hidden `rowid` of SQLite as its key, because its `login` can be empty
+  (such a row is a master account of the dashboard).
 
 ## Backup and rollback
 

@@ -11,8 +11,6 @@ pub struct DualboxConfig {
     /// `DualboxCheckMaxPlayersPerIP` — characters per IP allowed in game at
     /// once (0 here: unlimited). Read at character select.
     pub max_players_per_ip: i32,
-    /// The most participants per address in an event. 0 means no limit. No event uses it.
-    pub max_event_participants_per_ip: i32,
     /// `address,extra;address,extra…`: addresses that may have more characters than the
     /// limit, and how many more.
     pub whitelist: HashMap<String, i32>,
@@ -27,14 +25,8 @@ impl DualboxConfig {
         let whitelist = parse_whitelist(&p.get_string("DualboxCheckWhitelist", "127.0.0.1,0"));
         Self {
             max_players_per_ip: p.get_int("DualboxCheckMaxPlayersPerIP", 0),
-            max_event_participants_per_ip: p.get_int("DualboxCheckMaxL2EventParticipantsPerIP", 0),
             whitelist,
         }
-    }
-
-    /// The event limit for one address, with its extra allowance.
-    pub fn event_limit_for(&self, ip: &str) -> i32 {
-        self.max_event_participants_per_ip + self.whitelist.get(ip).copied().unwrap_or(0)
     }
 }
 
@@ -70,16 +62,5 @@ mod tests {
         assert_eq!(wl.get("10.0.0.5"), Some(&1));
         assert!(!wl.contains_key("bogus"), "no separator → skipped");
         assert!(!wl.contains_key("10.0.0.6"), "non-numeric count → skipped");
-    }
-
-    #[test]
-    fn the_whitelist_raises_the_event_cap_for_one_address() {
-        let cfg = DualboxConfig {
-            max_event_participants_per_ip: 1,
-            whitelist: parse_whitelist("127.0.0.1,2"),
-            ..Default::default()
-        };
-        assert_eq!(cfg.event_limit_for("127.0.0.1"), 3);
-        assert_eq!(cfg.event_limit_for("8.8.8.8"), 1);
     }
 }

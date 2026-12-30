@@ -18,29 +18,10 @@ use crate::world::World;
 use commons::util::rnd;
 use tracing::warn;
 
-/// The action ids tests and guards name.
-#[allow(dead_code)]
+/// Ids of buttons in the action window.
 pub mod action {
     /// A player who plays dead can only use this button.
     pub const SIT_STAND: i32 = 0;
-    pub const RUN_WALK: i32 = 1;
-    pub const PRIVATE_STORE_SELL: i32 = 10;
-    pub const PET_FOLLOW: i32 = 15;
-    pub const PET_ATTACK: i32 = 16;
-    pub const PET_STOP: i32 = 17;
-    pub const UNSUMMON_PET: i32 = 19;
-    pub const SERVITOR_FOLLOW: i32 = 21;
-    pub const SERVITOR_ATTACK: i32 = 22;
-    pub const SERVITOR_STOP: i32 = 23;
-    pub const PRIVATE_STORE_BUY: i32 = 28;
-    pub const DWARVEN_MANUFACTURE: i32 = 37;
-    pub const MOUNT: i32 = 38;
-    pub const GENERAL_MANUFACTURE: i32 = 51;
-    pub const UNSUMMON_SERVITOR: i32 = 52;
-    pub const SERVITOR_MOVE: i32 = 53;
-    pub const PET_MOVE: i32 = 54;
-    pub const SIEGE_HAMMER: i32 = 1000;
-    pub const SIN_EATER_BUSTER: i32 = 1001;
 }
 
 const SIN_EATER_ID: i32 = 12564;

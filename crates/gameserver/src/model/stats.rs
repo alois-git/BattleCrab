@@ -8,7 +8,7 @@ use enum_ordinalize::Ordinalize;
     Debug, Clone, Copy, PartialEq, Eq, Hash, Ordinalize, serde::Serialize, serde::Deserialize,
 )]
 #[repr(i32)]
-#[ordinalize(ordinal(pub const fn ordinal, doc = "This enum's discriminant — the value `SkillMastery` stores. **Not** Java's `BaseStat.ordinal()`."))]
+#[ordinalize(ordinal(pub const fn ordinal, doc = "The number that `SkillMastery` stores."))]
 #[ordinalize(from_ordinal(pub const fn from_ordinal, doc = "Inverse of [`BaseStat::ordinal`] — `None` for a number no stat has."))]
 pub enum BaseStat {
     Str = 0,

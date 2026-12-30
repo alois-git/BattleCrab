@@ -11,7 +11,9 @@ const DIST: &str = crate::data::DIST_GAME;
 
 const ACTION_HELLO: i32 = 12;
 const SOCIAL_HELLO: i32 = 2;
-const ACTION_RUN_WALK: i32 = actions::action::RUN_WALK;
+const ACTION_RUN_WALK: i32 = 1;
+const ACTION_DWARVEN_MANUFACTURE: i32 = 37;
+const ACTION_GENERAL_MANUFACTURE: i32 = 51;
 
 fn press(world: &mut World, client_id: u32, action_id: i32) {
     on_packet(
@@ -355,8 +357,8 @@ fn the_manufacture_actions_open_their_book() {
             .map(|p| i32::from_le_bytes([p[1], p[2], p[3], p[4]]))
     };
 
-    press(&mut world, 1, actions::action::DWARVEN_MANUFACTURE);
+    press(&mut world, 1, ACTION_DWARVEN_MANUFACTURE);
     assert_eq!(flag(drain(&mut rx)), Some(0), "dwarven book");
-    press(&mut world, 1, actions::action::GENERAL_MANUFACTURE);
+    press(&mut world, 1, ACTION_GENERAL_MANUFACTURE);
     assert_eq!(flag(drain(&mut rx)), Some(1), "common book");
 }

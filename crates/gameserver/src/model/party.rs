@@ -5,7 +5,7 @@ use enum_ordinalize::Ordinalize;
 /// How the party shares loot. The number is what the client sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Ordinalize)]
 #[repr(i32)]
-#[ordinalize(ordinal(pub const fn id, doc = "Java `getId()` — the client id, which is the ordinal."))]
+#[ordinalize(ordinal(pub const fn id, doc = "The number the client uses."))]
 #[ordinalize(from_ordinal(pub const fn from_id, doc = "Inverse of [`LootRule::id`] — `None` for an id no rule has."))]
 pub enum LootRule {
     FindersKeepers = 0,

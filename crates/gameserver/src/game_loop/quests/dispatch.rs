@@ -4,7 +4,6 @@
 
 use super::QuestCtx;
 use super::QuestScript;
-use super::no_quest_html;
 use super::send_no_quest_html;
 use super::show_result;
 use crate::game_loop::helpers::send_npc_html;
@@ -102,28 +101,6 @@ fn apprentice_online(world: &World, player: i32) -> bool {
         .map(|p| p.apprentice)
         .filter(|&a| a > 0)
         .is_some_and(|a| helpers::client_for_player(world, a).is_some())
-}
-
-/// Runs the script's talk handler on a [simulated] context and returns whether it would
-/// only show `noquest.htm`. Nothing uses it at the moment.
-///
-/// [simulated]: QuestCtx::new_simulated
-#[allow(dead_code)]
-pub(crate) fn talk_shows_no_quest(
-    world: &mut World,
-    client_id: u32,
-    player: i32,
-    npc_oid: i32,
-    script: &Arc<dyn QuestScript>,
-) -> bool {
-    let res = {
-        let mut ctx = QuestCtx::new_simulated(world, client_id, player, npc_oid, script.clone());
-        script.on_talk(&mut ctx)
-    };
-    match res {
-        Some(html) => html == no_quest_html(world, player),
-        None => false,
-    }
 }
 
 /// Sorts the quests by id and removes duplicates.

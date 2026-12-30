@@ -44,9 +44,6 @@ fn max_cubic(world: &World, owner_oid: i32) -> usize {
 pub struct ActiveCubic {
     pub id: i32,
     pub level: i32,
-    /// Not read yet.
-    #[allow(dead_code)]
-    pub slot: i32,
     /// The object that casts the cubic's skills. It has only `CombatStats` and `Vitals`, so
     /// its debuffs use the magic attack of the cubic, not that of the owner. Without a
     /// position and the other components nobody can see or target it.
@@ -130,7 +127,6 @@ pub(crate) fn give_cubic(
     let active = ActiveCubic {
         id: cubic_id,
         level: cubic_level,
-        slot: template.slot,
         caster_oid,
         expires_at_tick: world.tick + (template.duration.max(0) as u64) * TICKS_PER_SECOND,
         ready_at_tick: world.tick,

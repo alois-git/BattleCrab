@@ -1,6 +1,5 @@
-//! The database tables. `sea-orm-cli generate entity` creates these files and
-//! `tools/normalize_entities.py` corrects the types, so do not edit them by hand. Change
-//! the tables with a migration and generate the files again (see `docs/DATABASE.md`).
+//! The database tables. A change of a table is made by hand in its file here and in both
+//! schema files (see `docs/DATABASE.md`).
 
 pub mod prelude;
 

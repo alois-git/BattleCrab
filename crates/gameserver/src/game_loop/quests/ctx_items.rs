@@ -97,10 +97,6 @@ impl<'w> QuestCtx<'w> {
         give_item_with_earned_message(self.world, self.client_id, self.player, item_id, count);
     }
 
-    pub fn rate_quest_drop(&self) -> f64 {
-        self.world.cfg.rates.rate_quest_drop
-    }
-
     pub fn give_adena(&mut self, count: i64, apply_rates: bool) {
         if apply_rates {
             self.reward_items(ADENA_ID, count);
