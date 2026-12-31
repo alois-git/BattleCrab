@@ -696,8 +696,8 @@ pub(crate) fn refuse_chaotic_player(world: &World, client_id: u32, npc_object_id
 }
 
 /// The page with which an NPC refuses players with karma. Settings decide which kinds of
-/// NPC refuse them. An NPC without such a page serves everyone, for example the traders in
-/// Floran (C4 `merchant_for_chaotic`).
+/// NPC refuse them. An NPC without such a page serves everyone, for example Tyra in the Dark
+/// Forest (C4 `merchant_for_chaotic`).
 pub(crate) fn refusal_page_for_chaotic(
     world: &World,
     client_id: u32,

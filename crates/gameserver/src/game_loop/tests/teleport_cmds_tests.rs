@@ -575,7 +575,7 @@ fn town_gatekeeper_is_not_on_castle_ground() {
 }
 
 #[test]
-fn a_criminal_is_refused_by_warehouse_keepers_except_in_floran() {
+fn a_criminal_is_refused_by_most_warehouse_keepers() {
     const RANT: i32 = 30054;
     const BARDER_IN_FLORAN: i32 = 30079;
     let (mut world, ..) = test_world();
@@ -607,9 +607,37 @@ fn a_criminal_is_refused_by_warehouse_keepers_except_in_floran() {
 }
 
 #[test]
-fn gatekeepers_in_floran_teleport_criminals() {
+fn wharf_managers_and_some_remote_merchants_serve_criminals() {
+    const MERCHANTS_FOR_CHAOTIC: [(&str, i32); 8] = [
+        ("Firon", 30047),
+        ("Pano", 30078),
+        ("Clancy", 30387),
+        ("Tyra", 30420),
+        ("Sarien", 30436),
+        ("Rolento", 30437),
+        ("Cema", 30834),
+        ("Felton", 30879),
+    ];
+    let (mut world, ..) = test_world();
+    world.data.root = TELE_DIST.to_string();
+    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .karma = 240;
+    for (name, npc_id) in MERCHANTS_FOR_CHAOTIC {
+        let npc = NPC_OID + npc_id;
+        add_test_npc(&mut world, npc, npc_id, "Merchant", 40, 0, 0, 0);
+        let is_refused = crate::game_loop::combat::target::refuse_chaotic_player(&world, 1, npc);
+        assert!(!is_refused, "{name} serves red players");
+    }
+}
+
+#[test]
+fn some_gatekeepers_in_remote_places_serve_criminals() {
     const CLARISSA_IN_GIRAN: i32 = 30080;
-    const SIFF_IN_FLORAN: i32 = 30427;
+    const SIFF_ON_TALKING_ISLAND: i32 = 30427;
     let (mut world, ..) = test_world();
     world.data.root = TELE_DIST.to_string();
     let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
@@ -624,7 +652,16 @@ fn gatekeepers_in_floran_teleport_criminals() {
         0,
         0,
     );
-    add_test_npc(&mut world, siff, SIFF_IN_FLORAN, "Teleporter", 70, 0, 0, 0);
+    add_test_npc(
+        &mut world,
+        siff,
+        SIFF_ON_TALKING_ISLAND,
+        "Teleporter",
+        70,
+        0,
+        0,
+        0,
+    );
     world
         .objects
         .get_component_mut::<Player>(&3001)

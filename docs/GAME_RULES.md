@@ -448,9 +448,12 @@ C4 is the source unless a line names aCis.
   act, and it stays long until it ends (`PvPVsNormalTime` 40000, `PvPVsPvPTime`
   20000). It blinks for the last 6 s.
 - **NPCs refuse red players** (C4) — merchants, fishermen, gatekeepers and warehouse
-  keepers with a page `<id>-pk.htm`. Those without one serve everybody: the ones in
-  Floran (C4 `merchant_for_chaotic`, `warehouse_keeper_for_chaotic`), in clan halls, in
-  castles and in the camps of Ketra and Varka. aCis lets red players use every warehouse.
+  keepers with a page `<id>-pk.htm`. Those without one serve everybody: the wharf
+  managers Firon, Clancy and Felton, some in remote places, such as Tyra, Siff, and Pano
+  and Barder in Floran (C4 `merchant_for_chaotic`, `instant_teleporter`,
+  `warehouse_keeper_for_chaotic`), and those in clan halls, castles and the camps of Ketra
+  and Varka. In aCis the wharf managers, Pano, Sarien and Rolento refuse, with texts that
+  C4 has but never shows. aCis lets red players use every warehouse.
   Quest dialogs stay open.
 - A red player is never flagged, and gaining karma ends the flag. Leaving a
   siege battlefield flags, unless into a peace zone; leaving an arena does not
