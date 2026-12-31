@@ -881,3 +881,41 @@ fn castle_owning_clan(id: i32) -> Clan {
         ally_crest_id: 0,
     }
 }
+
+/// The page of the clan master sends the command without the id of the NPC.
+#[test]
+fn a_clan_is_created_through_the_page_of_the_clan_master() {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    world.cfg = crate::config::Config::load_from(crate::data::DIST_GAME).combat();
+    world.data.root = crate::data::DIST_GAME.to_string();
+    add_test_npc(&mut world, NPC_OID, 30109, "VillageMaster", 5, 100, 0, 0);
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .level = 45;
+    world.objects.add_components(
+        &3001,
+        crate::model::components::player::LastFolkNpc(NPC_OID),
+    );
+    bypass_from_open_page(&mut world, 1, "Script ClanMaster 9000-02.htm");
+    drain(&mut rx);
+
+    handle_request_bypass_to_server(
+        &mut world,
+        1,
+        &bypass_body("Script ClanMaster create_clan Krakens"),
+    );
+
+    let messages = ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE);
+    assert_ne!(
+        world
+            .objects
+            .get_component::<Player>(&3001)
+            .unwrap()
+            .clan_id,
+        0,
+        "{messages:?}"
+    );
+}
