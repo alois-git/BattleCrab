@@ -997,6 +997,8 @@ From aCis:
 - **Matches** — from 18:00 for 6 hours, 6 minutes each. When the time runs out
   the fighter who dealt more damage wins. A draw costs both a fifth of their
   points (a third in class matches). At least 1 point moves.
+- **Places in the stadium** — for the two fighters and for the spectators. Those of CT_0
+  were behind pillars in three stadiums, and the fighters could not reach each other.
 - **Passes** — from 50 points, at most 1000, 300 more for a hero.
 - **Dying in a match** is not an ordinary death: no way to town, no lost
   experience. Escape, summons to another place, trade, blessed spiritshots and

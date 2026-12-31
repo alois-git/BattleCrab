@@ -53,9 +53,10 @@ pub(crate) fn send_match_list(world: &World, client_id: u32) {
 /// Lets a player watch a match as an invisible observer. A player who already watches one
 /// changes the stadium.
 pub(crate) fn enter_observer(world: &mut World, client_id: u32, player_oid: i32, arena: i32) {
-    let Some(&(x, y, z)) = usize::try_from(arena).ok().and_then(|a| STADIUMS.get(a)) else {
+    let Some(stadium) = usize::try_from(arena).ok().and_then(|a| STADIUMS.get(a)) else {
         return;
     };
+    let (x, y, z) = stadium.spectators;
     if !world.olympiad.in_comp_period {
         send_sm_bare_to_client(
             world,

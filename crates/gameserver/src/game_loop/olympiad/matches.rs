@@ -23,33 +23,136 @@ use crate::scheduler::ScheduledTask;
 use crate::scheduler::ms_to_ticks;
 use crate::world::World;
 
-/// The center of each stadium. One fighter starts 900 units east of it, the other 900 units
-/// west.
-pub(crate) const STADIUMS: [(i32, i32, i32); 22] = [
-    (-20814, -21189, -3030),
-    (-120324, -225077, -3331),
-    (-102495, -209023, -3331),
-    (-120156, -207378, -3331),
-    (-87628, -225021, -3331),
-    (-81705, -213209, -3331),
-    (-87593, -207339, -3331),
-    (-93709, -218304, -3331),
-    (-77157, -218608, -3331),
-    (-69682, -209027, -3331),
-    (-76887, -201256, -3331),
-    (-109985, -218701, -3331),
-    (-126367, -218228, -3331),
-    (-109629, -201292, -3331),
-    (-87523, -240169, -3331),
-    (-81748, -245950, -3331),
-    (-77123, -251473, -3331),
-    (-69778, -241801, -3331),
-    (-76754, -234014, -3331),
-    (-93742, -251032, -3331),
-    (-87466, -257752, -3331),
-    (-114413, -213241, -3331),
+type Place = (i32, i32, i32);
+
+/// Where the first and the second fighter start, and where the spectators are.
+#[derive(Clone, Copy)]
+pub(crate) struct Stadium {
+    pub first_fighter: Place,
+    pub second_fighter: Place,
+    pub spectators: Place,
+}
+
+const fn stadium(first_fighter: Place, second_fighter: Place, spectators: Place) -> Stadium {
+    Stadium {
+        first_fighter,
+        second_fighter,
+        spectators,
+    }
+}
+
+pub(crate) const STADIUMS: [Stadium; 22] = [
+    stadium(
+        (-21680, -21028, -3022),
+        (-19953, -21028, -3022),
+        (-20816, -21028, -3022),
+    ),
+    stadium(
+        (-119418, -225003, -3327),
+        (-121143, -225003, -3327),
+        (-120280, -225003, -3327),
+    ),
+    stadium(
+        (-101625, -209004, -3327),
+        (-103350, -209004, -3327),
+        (-102487, -209004, -3327),
+    ),
+    stadium(
+        (-119385, -207371, -3327),
+        (-121110, -207371, -3327),
+        (-120247, -207371, -3327),
+    ),
+    stadium(
+        (-86650, -224987, -3327),
+        (-88375, -224987, -3327),
+        (-87512, -224987, -3327),
+    ),
+    stadium(
+        (-80875, -213211, -3327),
+        (-82600, -213211, -3327),
+        (-81737, -213211, -3327),
+    ),
+    stadium(
+        (-86610, -207354, -3327),
+        (-88335, -207354, -3327),
+        (-87472, -207354, -3327),
+    ),
+    stadium(
+        (-92940, -218254, -3327),
+        (-94665, -218254, -3327),
+        (-93802, -218254, -3327),
+    ),
+    stadium(
+        (-76250, -218700, -3327),
+        (-77975, -218700, -3327),
+        (-77112, -218700, -3327),
+    ),
+    stadium(
+        (-68857, -209034, -3327),
+        (-70582, -209034, -3327),
+        (-69719, -209034, -3327),
+    ),
+    stadium(
+        (-75962, -201226, -3327),
+        (-77687, -201226, -3327),
+        (-76824, -201226, -3327),
+    ),
+    stadium(
+        (-109018, -218699, -3327),
+        (-110743, -218699, -3327),
+        (-109880, -218699, -3327),
+    ),
+    stadium(
+        (-125722, -218251, -3327),
+        (-127447, -218251, -3327),
+        (-126584, -218251, -3327),
+    ),
+    stadium(
+        (-108730, -201227, -3327),
+        (-110455, -201227, -3327),
+        (-109592, -201227, -3327),
+    ),
+    stadium(
+        (-86618, -240142, -3327),
+        (-88343, -240142, -3327),
+        (-87480, -240142, -3327),
+    ),
+    stadium(
+        (-80890, -245964, -3327),
+        (-82615, -245964, -3327),
+        (-81752, -245964, -3327),
+    ),
+    stadium(
+        (-76249, -251482, -3327),
+        (-77974, -251482, -3327),
+        (-77111, -251482, -3327),
+    ),
+    stadium(
+        (-68857, -241771, -3327),
+        (-70582, -241771, -3327),
+        (-69719, -241771, -3327),
+    ),
+    stadium(
+        (-75961, -233995, -3327),
+        (-77686, -233995, -3327),
+        (-76823, -233995, -3327),
+    ),
+    stadium(
+        (-92953, -251034, -3327),
+        (-94678, -251034, -3327),
+        (-93815, -251034, -3327),
+    ),
+    stadium(
+        (-86650, -257787, -3327),
+        (-88375, -257787, -3327),
+        (-87512, -257787, -3327),
+    ),
+    stadium(
+        (-113674, -213194, -3327),
+        (-115399, -213194, -3327),
+        (-114536, -213194, -3327),
+    ),
 ];
-const FIGHTER_OFFSET_X: i32 = 900;
 /// How often nobles whose list is too short are told that the games may be delayed.
 const DELAY_NOTICE_INTERVAL_TICKS: u64 = 300 * TICKS_PER_SECOND;
 /// New matches start one second apart, to spread the managers' shouts.
@@ -503,23 +606,23 @@ fn port_in(world: &mut World, arena: usize) {
     let Some(m) = match_at(world, arena) else {
         return;
     };
-    let (x, y, z) = STADIUMS[arena];
-    let return_a = pos_of(world, m.player_a).unwrap_or((x, y, z));
-    let return_b = pos_of(world, m.player_b).unwrap_or((x, y, z));
+    let stadium = STADIUMS[arena];
+    let return_a = pos_of(world, m.player_a).unwrap_or(stadium.spectators);
+    let return_b = pos_of(world, m.player_b).unwrap_or(stadium.spectators);
     update_match(world, arena, |m| {
         m.return_a = return_a;
         m.return_b = return_b;
         m.in_arena = true;
     });
-    for (oid, fighter_x, mode) in [
-        (m.player_a, x + FIGHTER_OFFSET_X, sp::olympiad_mode::BLUE),
-        (m.player_b, x - FIGHTER_OFFSET_X, sp::olympiad_mode::RED),
+    for (oid, (x, y, z), mode) in [
+        (m.player_a, stadium.first_fighter, sp::olympiad_mode::BLUE),
+        (m.player_b, stadium.second_fighter, sp::olympiad_mode::RED),
     ] {
         crate::game_loop::character::sit_stand::stand_up(world, oid);
         if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, oid) {
             crate::game_loop::combat::target::set_target(world, client_id, oid, None);
         }
-        crate::game_loop::death::teleport_player(world, oid, fighter_x, y, z);
+        crate::game_loop::death::teleport_player(world, oid, x, y, z);
         send_to_player(world, oid, sp::ex_olympiad_mode(mode));
         let limit = world.cfg.olympiad.enchant_limit;
         set_enchant_cap(world, oid, (limit >= 0).then_some(limit));

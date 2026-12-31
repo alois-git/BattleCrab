@@ -584,10 +584,10 @@ fn a_match_runs_from_the_countdown_to_the_trip_home() {
     advance_ticks(&mut world, 300);
     assert_eq!(
         position(&world, 100),
-        (-20814 + 900, -21189),
-        "fighter one stands east of the centre"
+        (-21680, -21028),
+        "the first fighter has a place of its own"
     );
-    assert_eq!(position(&world, 200), (-20814 - 900, -21189));
+    assert_eq!(position(&world, 200), (-19953, -21028));
     assert!(crate::game_loop::olympiad::in_match(&world, 100));
     assert!(
         !crate::game_loop::combat::pvp::is_player_auto_attackable(&world, 100, 200),
@@ -1255,6 +1255,20 @@ fn page(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
 }
 
 #[test]
+fn only_a_noble_is_greeted_with_the_page_to_take_part() {
+    let (mut world, _db, _l, mut rx) = manager_world();
+    for (is_noble, file) in [
+        (true, "data/html/olympiad/noble_main.htm"),
+        (false, "data/html/default/31688.htm"),
+    ] {
+        let player = world.objects.get_component_mut::<Player>(&100).unwrap();
+        player.is_noble = is_noble;
+        crate::game_loop::combat::target::show_chat_window(&mut world, 1, 700, 0);
+        assert_eq!(page(&mut rx), dist_page(file, 700));
+    }
+}
+
+#[test]
 fn the_manager_serves_the_noble_pages() {
     let (mut world, _db, _l, mut rx) = manager_world();
     bypass(&mut world, "OlympiadDesc 0");
@@ -1690,7 +1704,7 @@ fn olympiad_observer_round_trip() {
     );
     assert_eq!(
         position(&world, 300),
-        (-87628, -225021),
+        (-87512, -224987),
         "stadium 5's centre"
     );
     assert!(
@@ -1716,13 +1730,15 @@ fn the_stadium_keeps_only_fighters_and_observers() {
     let (mut world, _tx, _db, _l) = test_world();
     world.data.zone_data = crate::data::zone_data::ZoneData::load_from(crate::data::DIST_GAME);
     world.data.map_region = crate::data::MapRegionData::load_from(crate::data::DIST_GAME);
-    let (x, y, z) = crate::game_loop::olympiad::matches::STADIUMS[0];
+    let stadium = crate::game_loop::olympiad::matches::STADIUMS[0];
+    let (x, y, z) = stadium.spectators;
     assert!(world.data.zone_data.in_no_landing_zone(x, y, z));
     assert!(world.data.zone_data.in_no_summon_friend_zone(x, y, z));
 
     let mut rx = stage_match(&mut world, 100, 200, 30, 20);
     advance_ticks(&mut world, 302);
-    assert_eq!(position(&world, 100), (x + 900, y));
+    let (first_x, first_y, _) = stadium.first_fighter;
+    assert_eq!(position(&world, 100), (first_x, first_y));
     crate::game_loop::death::handle_appearing(&mut world, 100);
     let flags = *world.objects.get_component::<ZoneFlags>(&100).unwrap();
     assert!(flags.contains(ZoneKind::Pvp) && flags.contains(ZoneKind::NoRestart));
@@ -1759,7 +1775,7 @@ fn the_arena_change_link_only_moves_an_observer() {
     handle_request_bypass_to_server(&mut world, 3, &bypass_body("OlympiadArenaChange 4"));
     assert_eq!(
         position(&world, 300),
-        (-87628, -225021),
+        (-87512, -224987),
         "moved to stadium 5"
     );
 }

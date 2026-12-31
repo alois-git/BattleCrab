@@ -770,6 +770,16 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     if matches!(t.id, 31093..=31094 | 31172..=31201 | 31239..=31254) {
         return;
     }
+    if value == 0
+        && crate::game_loop::olympiad::manager::show_noble_page(
+            world,
+            client_id,
+            viewer_oid,
+            npc_object_id,
+        )
+    {
+        return;
+    }
     // A gatekeeper in a castle has three first pages: one for the owning clan, one while a
     // siege is running, and one for everyone else.
     if t.type_name == "Teleporter"

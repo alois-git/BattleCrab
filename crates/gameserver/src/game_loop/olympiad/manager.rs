@@ -29,6 +29,20 @@ pub(crate) fn is_olympiad_manager(world: &World, npc: i32) -> bool {
         .is_some_and(|t| t.type_name == "OlympiadManager")
 }
 
+/// The first page for a noble. Everybody else gets the default page, which has no link to
+/// take part.
+pub(crate) fn show_noble_page(world: &World, client_id: u32, player: i32, npc: i32) -> bool {
+    let is_noble = world
+        .objects
+        .get_component::<Player>(&player)
+        .is_some_and(|p| p.is_noble);
+    if !is_noble || !is_olympiad_manager(world, npc) {
+        return false;
+    }
+    send_page(world, client_id, player, npc, "noble_main.htm", &[]);
+    true
+}
+
 fn send_page(
     world: &World,
     client_id: u32,
