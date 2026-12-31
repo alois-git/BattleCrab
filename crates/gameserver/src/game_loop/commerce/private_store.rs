@@ -9,6 +9,7 @@ use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::sit_stand;
 use crate::game_loop::helpers::send_to_client;
+use crate::game_loop::helpers::{is_dead, player};
 use crate::game_loop::helpers::{
     player_name_or_empty, player_of, send_sm_bare_to_client, send_sm_to_player,
 };
@@ -64,6 +65,7 @@ fn send_manage_sell_window(world: &mut World, client_id: u32, packaged: bool) {
             !t.is_quest_item
                 && t.is_tradable()
                 && crate::game_loop::items::augment_trade_allowed(world, it)
+                && !crate::game_loop::items::is_in_use(world, owner, it.object_id)
                 && t.price > 0
         })
         .filter_map(|(it, t)| {
@@ -203,6 +205,7 @@ pub(crate) fn handle_set_list(world: &mut World, client_id: u32, body: &[u8]) {
                 .get(inst.item_id)
                 .is_some_and(|t| t.is_quest_item || !t.is_tradable())
             || !crate::game_loop::items::augment_trade_allowed(world, inst)
+            || crate::game_loop::items::is_in_use(world, owner, obj_id)
         {
             continue;
         }
@@ -289,12 +292,7 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
         return;
     }
     let seller = pkt.target_object_id;
-    if seller == buyer
-        || !world
-            .objects
-            .get_component::<crate::model::Player>(&seller)
-            .is_some_and(|p| is_sell_store(p.store_type))
-    {
+    if seller == buyer || is_dead(world, buyer) || is_dead(world, seller) {
         return;
     }
     if !crate::geo::distance::within_3d(
@@ -303,6 +301,10 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
         seller,
         crate::game_loop::combat::target::INTERACTION_DISTANCE,
     ) {
+        return;
+    }
+    if !player(world, seller).is_some_and(|p| is_sell_store(p.store_type)) {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::PRIVATE_STORE_ALREADY_CLOSED);
         return;
     }
     // A package must be bought as a whole. The client does not offer anything else, so this
@@ -322,8 +324,7 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
         send_to_client(world, client_id, sp::action_failed());
         return;
     }
-    // If the packet names an item twice, the two are added up. Then the count is limited to
-    // what the store offers and the seller still has.
+    // If the packet names an item twice, the two are added up.
     let mut requested: Vec<(i32, i64, i64)> = Vec::new(); // (obj_id, price, count)
     for &(obj_id, count, price) in &pkt.items {
         match requested
@@ -354,7 +355,12 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
             .get_component::<Inventory>(&seller)
             .and_then(|inv| inv.by_object_id(obj_id))
             .map_or(0, |it| it.count);
-        let n = count.min(line.count).min(held);
+        let is_part_of_package = store.packaged && count < line.count;
+        if count > line.count || is_part_of_package {
+            send_sm_bare_to_client(world, client_id, sp::sm_ids::INCORRECT_ITEM_COUNT);
+            return;
+        }
+        let n = count.min(held);
         if n <= 0 {
             continue;
         }
@@ -805,6 +811,7 @@ pub(crate) fn open_seller_view(world: &mut World, client_id: u32, viewer: i32, o
                             it.item_id == line.item.item_id
                                 && it.enchant_level == line.item.enchant_level
                                 && inv.paperdoll_slot_of(it.object_id).is_none()
+                                && !crate::game_loop::items::is_in_use(world, viewer, it.object_id)
                         })
                         .copied()
                 });
@@ -840,16 +847,14 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
         return;
     }
     let owner = pkt.store_player;
-    if owner == seller
-        || world
-            .objects
-            .get_component::<crate::model::Player>(&owner)
-            .map(|p| p.store_type)
-            != Some(STORE_TYPE_BUY)
-    {
+    if owner == seller || is_dead(world, seller) || is_dead(world, owner) {
         return;
     }
     if !crate::game_loop::combat::target::can_interact(world, seller, owner) {
+        return;
+    }
+    if !is_buy_store_owner(world, owner) {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::PRIVATE_STORE_ALREADY_CLOSED);
         return;
     }
 
@@ -884,6 +889,7 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
             break;
         }
         if inventory::adena(world, owner) < paid_after {
+            send_sm_bare_to_client(world, client_id, sp::sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA);
             continue;
         }
         if inventory::overflows_stack(world, owner, line.item_id, n)
@@ -956,6 +962,7 @@ fn sellable_instance(
             && it.count >= count
             && inv.paperdoll_slot_of(it.object_id).is_none()
             && crate::game_loop::items::augment_trade_allowed(world, it)
+            && !crate::game_loop::items::is_in_use(world, seller, it.object_id)
     };
     inv.by_object_id(line.object_id)
         .filter(can_sell)

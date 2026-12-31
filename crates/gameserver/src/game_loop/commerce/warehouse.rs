@@ -537,6 +537,7 @@ fn depositable(world: &World, player_oid: i32, item: &ItemInstance, tgt: WhTarge
     let is_private = tgt == WhTarget::Private;
     let is_shadow_item = item.mana_left >= 0;
     !equipped
+        && !crate::game_loop::items::is_in_use(world, player_oid, item.object_id)
         && (is_private
             || (!is_shadow_item && crate::game_loop::items::augment_trade_allowed(world, item)))
         && world
@@ -691,15 +692,18 @@ pub(crate) fn open_freight_send(world: &mut World, client_id: u32) {
     send_to_client(world, client_id, packet);
 }
 
-/// Whether an item can be sent as freight. It must be tradable and not a quest item.
+/// Whether an item can be sent as freight. It must be tradable, not a quest item
+/// and not in use.
 fn freight_cargo(
     world: &World,
+    player_oid: i32,
     item: &ItemInstance,
     t: &crate::data::item_data::template::ItemTemplate,
 ) -> bool {
     t.is_tradable()
         && !t.is_quest_item
         && crate::game_loop::items::augment_trade_allowed(world, item)
+        && !crate::game_loop::items::is_in_use(world, player_oid, item.object_id)
 }
 
 /// The items that can be sent to the chosen character. The receiver is only checked when
@@ -719,7 +723,7 @@ pub(crate) fn handle_package_sendable_list(world: &mut World, client_id: u32, bo
         &crate::data::item_data::template::ItemTemplate,
     )> = inv
         .unequipped_with_templates(&world.data.item_data)
-        .filter(|(it, t)| freight_cargo(world, it, t))
+        .filter(|(it, t)| freight_cargo(world, player_oid, it, t))
         .collect();
     let packet = sp::package_sendable_list(recipient, inv.adena(), &items);
     send_to_client(world, client_id, packet);
@@ -776,7 +780,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
                 .data
                 .item_data
                 .get(item.item_id)
-                .is_some_and(|t| freight_cargo(world, item, t));
+                .is_some_and(|t| freight_cargo(world, player_oid, item, t));
             let already_claimed: i64 = moving
                 .iter()
                 .filter(|(o, _, _, _)| *o == object_id)

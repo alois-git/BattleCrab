@@ -467,3 +467,43 @@ fn a_seated_player_cannot_use_a_collar() {
 
     assert!(pet_of(&world, OWNER).is_none(), "refused while seated");
 }
+
+/// Whoever got the collar could summon the pet a second time.
+#[test]
+fn the_collar_of_a_summoned_pet_stays_in_the_bag() {
+    use crate::model::components::commerce::PrivateStore;
+    use crate::network::client_packets::opcodes as cop;
+    let (mut world, _db, _l) = servitor_world();
+    world.data.item_data = dist::items_owned();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    park_collar(&mut world, collar);
+    summon_pet(&mut world, OWNER).expect("summoned");
+
+    let request = |opcode: u8, numbers: &[i32]| {
+        let mut w = PacketWriter::new();
+        w.write_u8(opcode);
+        for &number in numbers {
+            w.write_i32(number);
+        }
+        w.into_bytes()
+    };
+    let has_collar = |world: &World| {
+        let inventory = world.objects.get_component::<Inventory>(&OWNER).unwrap();
+        inventory.by_object_id(collar).is_some()
+    };
+    let open_store = request(cop::SET_PRIVATE_STORE_LIST_SELL, &[0, 1, collar, 1, 100]);
+    let drop_collar = request(cop::REQUEST_DROP_ITEM, &[collar, 1, 0, 0, 0]);
+    let store_collar = request(cop::SEND_WARE_HOUSE_DEPOSIT_LIST, &[1, collar, 1]);
+
+    on_packet(&mut world, CID, open_store);
+    assert!(!world.objects.has_component::<PrivateStore>(&OWNER));
+    on_packet(&mut world, CID, store_collar);
+    on_packet(&mut world, CID, drop_collar.clone());
+    assert!(has_collar(&world));
+
+    unsummon_servitor(&mut world, OWNER);
+    advance_ticks(&mut world, 20); // the flood guard
+    on_packet(&mut world, CID, drop_collar);
+    assert!(!has_collar(&world), "without the pet it can be dropped");
+}

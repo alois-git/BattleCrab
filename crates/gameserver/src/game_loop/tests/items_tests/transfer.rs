@@ -100,12 +100,13 @@ fn store_sell_enchanted(owner: i32, enchant: i16, lines: &[(i32, i32, i32, i32)]
     w.into_bytes()
 }
 
-/// The buyer gets the sword once, with its enchant level, and pays for it once.
+/// Nobody gets more than the store offers, also not by naming an item twice.
 #[test]
-fn a_repeated_store_buy_line_moves_the_item_once() {
+fn a_store_sells_no_more_than_it_offers() {
+    use server_packets::sm_ids;
     let mut world = commerce_world();
     let _seller_rx = ingame_player_access(&mut world, 1, 9600, 0);
-    let _buyer_rx = ingame_player_access(&mut world, 2, 9601, 0);
+    let mut buyer_rx = ingame_player_access(&mut world, 2, 9601, 0);
     let sword = inventory::add_inventory_item(&mut world, 9600, SHORT_SWORD, 1).unwrap()[0];
     set_enchant(&mut world, 9600, sword, 5);
     inventory::add_inventory_item(&mut world, 9601, 57, 1_000).unwrap();
@@ -116,7 +117,10 @@ fn a_repeated_store_buy_line_moves_the_item_once() {
         2,
         store_buy(9600, &[(sword, 1, 100), (sword, 1, 100)]),
     );
+    assert_eq!(count_of(&world, 9601, SHORT_SWORD), 0);
+    assert!(has_sm(&drain(&mut buyer_rx), sm_ids::INCORRECT_ITEM_COUNT));
 
+    on_packet(&mut world, 2, store_buy(9600, &[(sword, 1, 100)]));
     assert_eq!(count_of(&world, 9601, SHORT_SWORD), 1, "one sword bought");
     assert_eq!(
         enchant_of(&world, 9601, SHORT_SWORD),
@@ -126,6 +130,13 @@ fn a_repeated_store_buy_line_moves_the_item_once() {
     assert_eq!(count_of(&world, 9601, 57), 900, "paid once");
     assert_eq!(count_of(&world, 9600, SHORT_SWORD), 0);
     assert_eq!(count_of(&world, 9600, 57), 100);
+
+    drain(&mut buyer_rx);
+    on_packet(&mut world, 2, store_buy(9600, &[(sword, 1, 100)]));
+    assert!(has_sm(
+        &drain(&mut buyer_rx),
+        sm_ids::PRIVATE_STORE_ALREADY_CLOSED
+    ));
 }
 
 #[test]

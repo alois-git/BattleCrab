@@ -565,7 +565,9 @@ fn sellable_item(
     let item = inv
         .by_object_id(object_id)
         .filter(|it| it.item_id == item_id && (1..=it.count).contains(&count))?;
-    if inv.paperdoll_slot_of(object_id).is_some() {
+    if inv.paperdoll_slot_of(object_id).is_some()
+        || crate::game_loop::items::is_in_use(world, player, object_id)
+    {
         return None;
     }
     let template = world.data.item_data.get(item_id)?;

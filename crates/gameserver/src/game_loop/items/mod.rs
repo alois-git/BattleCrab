@@ -45,3 +45,20 @@ pub(crate) fn augment_trade_allowed(
 ) -> bool {
     !item.is_augmented() || world.cfg.character.alt_allow_augment_trade
 }
+
+/// Whether the player has summoned, or rides, the pet of this collar.
+fn is_collar_in_use(world: &crate::world::World, player: i32, collar_object_id: i32) -> bool {
+    crate::game_loop::servitor::active_pet_collar(world, player) == Some(collar_object_id)
+        || crate::game_loop::helpers::player(world, player)
+            .is_some_and(|p| p.mount_collar_object_id == collar_object_id)
+}
+
+/// Whether an item must stay in the bag for now: the collar of a pet that is summoned or
+/// ridden, or the enchant scroll that the player has chosen.
+pub(crate) fn is_in_use(world: &crate::world::World, player: i32, object_id: i32) -> bool {
+    let is_chosen_scroll = world
+        .objects
+        .get_component::<crate::model::components::commerce::EnchantRequest>(&player)
+        .is_some_and(|request| request.scroll_oid == object_id);
+    is_chosen_scroll || is_collar_in_use(world, player, object_id)
+}

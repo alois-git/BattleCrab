@@ -224,7 +224,8 @@ fn open_window(world: &World, viewer: i32, partner: i32) {
                     lists_bound_items
                         || (!t.is_quest_item
                             && t.is_tradable()
-                            && crate::game_loop::items::augment_trade_allowed(world, it))
+                            && crate::game_loop::items::augment_trade_allowed(world, it)
+                            && !crate::game_loop::items::is_in_use(world, viewer, it.object_id))
                 })
                 .map(|(it, t)| (*it, t))
                 .collect()
@@ -285,6 +286,7 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
                 .then(|| inv.by_object_id(pkt.object_id).copied())
                 .flatten()
         })
+        .filter(|it| !crate::game_loop::items::is_in_use(world, me, it.object_id))
     else {
         let message_id = sp::sm_ids::NOTHING_HAPPENED;
         send(world, me, sp::system_message_with(message_id, &[]));
@@ -441,6 +443,7 @@ fn still_holds_offered_items(world: &World, owner: i32) -> bool {
     };
     trade.items.iter().all(|offered| {
         inventory.paperdoll_slot_of(offered.object_id).is_none()
+            && !crate::game_loop::items::is_in_use(world, owner, offered.object_id)
             && inventory
                 .by_object_id(offered.object_id)
                 .is_some_and(|held| {

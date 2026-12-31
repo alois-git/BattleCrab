@@ -1447,6 +1447,11 @@ rule is used instead.
   the weight and a slot for the item. CT_0 takes any enchantment for the price. An offline
   buying store that is restored after a restart no longer asks for its enchanted items,
   because the database has no place for the enchantment.
+- **An item in use stays in the bag**: the collar of a pet that is summoned or ridden and
+  the chosen enchant scroll cannot be traded, sold, stored, sent or dropped (aCis
+  `checkItemManipulation`).
+- A customer who asks a private store for more than it offers, or for a part of a package,
+  gets "Incorrect item count" and buys nothing. A closed store answers with message 349.
 - **Private stores tell both players** what changed hands (messages 378 to 380 and 559 to
   561), as in aCis.
 - **A package is refused during a trade**, as in CT_0. C4 has no such check.

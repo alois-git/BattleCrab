@@ -147,20 +147,6 @@ pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, bo
     finish_equip_change(world, client_id, object_id, &changed);
 }
 
-/// Whether the player has summoned, or rides, the pet of this collar.
-fn is_collar_in_use(world: &World, player_oid: i32, collar_object_id: i32) -> bool {
-    let is_summoned = crate::game_loop::servitor::pet_of(world, player_oid)
-        .and_then(|pet| {
-            world
-                .objects
-                .get_component::<crate::model::components::summons::PetOf>(&pet)
-        })
-        .is_some_and(|pet| pet.collar_object_id == collar_object_id);
-    is_summoned
-        || crate::game_loop::helpers::player(world, player_oid)
-            .is_some_and(|p| p.mount_collar_object_id == collar_object_id)
-}
-
 /// `RequestDestroyItem`: destroys an item. A worn item is taken off first.
 pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::items::RequestDestroyItem::read(body) else {
@@ -260,7 +246,7 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
         );
         return;
     }
-    if is_collar_in_use(world, object_id, pkt.object_id) {
+    if super::is_collar_in_use(world, object_id, pkt.object_id) {
         crate::game_loop::helpers::send_sm_bare_to_client(
             world,
             client_id,

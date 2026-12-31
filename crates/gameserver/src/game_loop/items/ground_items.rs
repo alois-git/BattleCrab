@@ -520,6 +520,7 @@ fn check_item_can_be_dropped(
     let (x, y, z) = (player_pos.x, player_pos.y, player_pos.z);
     if (!is_dropable && !can_drop_bound_items)
         || is_collar_of_loaded_pet(world, player_oid, item.item_id)
+        || items::is_in_use(world, player_oid, item.object_id)
         || count > item.count
         || world.data.zone_data.no_item_drop_at(x, y, z)
     {
