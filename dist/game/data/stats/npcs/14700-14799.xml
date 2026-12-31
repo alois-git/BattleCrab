@@ -1214,7 +1214,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1575" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1575" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1240,7 +1240,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1590" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1590" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1266,7 +1266,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1605" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1605" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1292,7 +1292,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1620" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1620" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1318,7 +1318,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1635" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1635" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1344,7 +1344,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1650" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1650" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1370,7 +1370,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1665" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1665" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1396,7 +1396,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1680" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1680" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1422,7 +1422,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1695" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1695" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1448,7 +1448,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1710" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1710" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1474,7 +1474,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1725" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1725" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1500,7 +1500,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1740" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1740" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1526,7 +1526,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1755" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1755" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1552,7 +1552,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1770" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1770" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1578,7 +1578,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1785" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1785" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1604,7 +1604,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1800" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1800" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1630,7 +1630,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1815" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1815" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1656,7 +1656,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1830" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1830" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1682,7 +1682,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1845" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1845" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1708,7 +1708,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1860" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1860" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1734,7 +1734,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1875" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1875" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1760,7 +1760,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1890" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1890" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1786,7 +1786,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1905" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1905" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1812,7 +1812,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1920" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1920" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1838,7 +1838,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1935" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1935" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />
@@ -1864,7 +1864,7 @@
 		<sex>MALE</sex>
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="25">
 			<vitals hp="500000" hpRegen="6.5" mp="889.8" mpRegen="2.4" />
-			<attack physical="1950" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="40" distance="80" width="120" />
+			<attack physical="1950" magical="265.03" random="30" critical="4" accuracy="4.75" attackSpeed="150" type="POLE" range="80" distance="80" width="120" />
 			<defence physical="837" magical="674" />
 			<speed>
 				<walk ground="40" />

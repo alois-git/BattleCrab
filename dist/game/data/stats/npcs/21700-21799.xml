@@ -5863,7 +5863,7 @@
 		<acquire exp="28326.38309" sp="3293" />
 		<stats str="40" int="21" dex="30" wit="20" con="43" men="10">
 			<vitals hp="3044.88717" hpRegen="8.823" mp="1812.948" mpRegen="3.111" />
-			<attack physical="985.66600746" magical="699.2575207596" random="10" critical="8" accuracy="5" attackSpeed="253" reuseDelay="1500" type="BOW" range="500" distance="10" width="0" />
+			<attack physical="985.66600746" magical="699.2575207596" random="10" critical="8" accuracy="5" attackSpeed="253" reuseDelay="1500" type="BOW" range="1100" distance="10" width="0" />
 			<defence physical="367.3536375" magical="253.534464" evasion="5" />
 			<speed>
 				<walk ground="40" />
