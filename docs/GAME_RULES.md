@@ -971,7 +971,9 @@ Rules of aCis:
   game begins. All four arenas get a gourd, a yeti and treasure boxes, and share
   one word that changes every three minutes. Nectar, Mineral Water, Water and
   Sulfur work as in aCis. After the game yetis clean the arenas for five minutes, and
-  the players leave after two.
+  the players leave after two. The treasure boxes never fight and have a quarter of the health.
+  One mimic fights the player who hit it. The other stuns everybody around it at one of nine
+  hits, and is gone. In CT_0 all of them attack on sight and call each other.
 
 Differences from aCis in Rainbow Springs:
 

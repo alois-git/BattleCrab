@@ -2973,6 +2973,8 @@
 		</stats>
 		<status undying="false" />
 		<skillList>
+			<skill id="4410" level="1" /> <!-- P. Atk. -25% -->
+			<skill id="4411" level="1" /> <!-- M. Atk. -16.5% -->
 			<skill id="4416" level="11" /> <!-- Giants -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
@@ -2997,10 +2999,12 @@
 		</stats>
 		<status undying="false" />
 		<skillList>
+			<skill id="4410" level="1" /> <!-- P. Atk. -25% -->
+			<skill id="4411" level="1" /> <!-- M. Atk. -16.5% -->
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" />
+		<ai type="BALANCED" aggroRange="300" isAggressive="false" />
 		<collision>
 			<radius normal="8.5" />
 			<height normal="8.5" />
@@ -3021,10 +3025,12 @@
 		</stats>
 		<status undying="false" />
 		<skillList>
+			<skill id="4410" level="1" /> <!-- P. Atk. -25% -->
+			<skill id="4411" level="1" /> <!-- M. Atk. -16.5% -->
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" />
+		<ai type="BALANCED" aggroRange="300" isAggressive="false" />
 		<collision>
 			<radius normal="8.5" />
 			<height normal="8.5" />
@@ -3045,11 +3051,13 @@
 		</stats>
 		<status undying="false" />
 		<skillList>
+			<skill id="4408" level="8" /> <!-- HP -75% -->
+			<skill id="4412" level="1" /> <!-- P. Def. -25% -->
 			<skill id="4416" level="2" /> <!-- Magic Creatures -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>0.25</sNpcPropHpRate>
-		<ai type="BALANCED" aggroRange="300" clanHelpRange="300" />
+		<ai type="BALANCED" aggroRange="300" isAggressive="false" />
 		<collision>
 			<radius normal="8.5" />
 			<height normal="8.5" />

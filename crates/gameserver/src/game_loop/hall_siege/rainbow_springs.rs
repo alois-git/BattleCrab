@@ -714,6 +714,14 @@ pub(crate) fn on_kill(world: &mut World, npc_oid: i32, npc_id: i32) {
     super::end_siege(world, RAINBOW_SPRINGS);
 }
 
+/// The magical mimic disappears after its spell. It drops nothing.
+pub(crate) fn on_mimic_gone(world: &mut World, mimic: i32) {
+    if let Some(r) = state_mut(world) {
+        r.chests.retain(|c| c.oid != mimic);
+    }
+    despawn_npc_by_oid(world, mimic);
+}
+
 fn drop_letter(world: &mut World, box_oid: i32) {
     let Some(&Position { x, y, z, .. }) = world.objects.get_component::<Position>(&box_oid) else {
         return;

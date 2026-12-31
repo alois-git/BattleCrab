@@ -29,13 +29,18 @@ const KILLS: [i32; 7] = [
     rs::MAGICAL_MIMIC,
     rs::TREASURE_BOX,
 ];
-const SPAWNS: [i32; 5] = [
+const SPAWNS: [i32; 7] = [
     rs::GOURDS[0],
     rs::GOURDS[1],
     rs::GOURDS[2],
     rs::GOURDS[3],
     rs::ENRAGED_YETI,
+    rs::TREASURE_BOX,
+    rs::MAGICAL_MIMIC,
 ];
+/// One in nine hits makes the magical mimic stun everybody around it. Then it is gone.
+const SHOCK_SKILL: i32 = 4992;
+const HITS_PER_SHOCK: i32 = 9;
 
 pub struct RainbowSpringsChateau;
 
@@ -210,6 +215,12 @@ impl QuestScript for RainbowSpringsChateau {
     fn spawn_npcs(&self) -> &[i32] {
         &SPAWNS
     }
+    fn attack_npcs(&self) -> &[i32] {
+        &[rs::MAGICAL_MIMIC]
+    }
+    fn spell_finished_npcs(&self) -> &[i32] {
+        &[rs::MAGICAL_MIMIC]
+    }
     fn skill_see_npcs(&self) -> &[i32] {
         &rs::YETIS
     }
@@ -288,7 +299,25 @@ impl QuestScript for RainbowSpringsChateau {
         rs::on_kill(ctx.world, npc, npc_id);
     }
 
+    fn on_attack(&self, ctx: &mut QuestCtx) {
+        let mimic = ctx.npc;
+        if ctx.roll(HITS_PER_SHOCK) == 0 {
+            ctx.npc_cast(mimic, mimic, SHOCK_SKILL, 1);
+        }
+    }
+
+    fn on_spell_finished(&self, ctx: &mut QuestCtx, skill_id: i32) {
+        if skill_id == SHOCK_SKILL {
+            rs::on_mimic_gone(ctx.world, ctx.npc);
+        }
+    }
+
     fn on_spawn(&self, ctx: &mut QuestCtx) {
+        // A treasure box never fights, and the magical mimic only casts.
+        if [rs::TREASURE_BOX, rs::MAGICAL_MIMIC].contains(&ctx.npc_id) {
+            let npc = ctx.npc;
+            ctx.disable_core_ai(npc, true);
+        }
         if ctx.npc_id == rs::ENRAGED_YETI {
             crate::game_loop::npc::say::npc_shout_text(
                 ctx.world,

@@ -669,10 +669,14 @@
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>
 		<abnormalType>STUN</abnormalType>
+		<abnormalVisualEffect>STUN</abnormalVisualEffect>
 		<effectPoint>-100</effectPoint>
 		<isDebuff>true</isDebuff>
 		<magicLevel>1</magicLevel>
 		<trait>SHOCK</trait>
+		<effects>
+			<effect name="Stun" />
+		</effects>
 	</skill>
 	<skill id="4993" toLevel="1" name="Venom - Strike">
 		<operateType>A1</operateType>

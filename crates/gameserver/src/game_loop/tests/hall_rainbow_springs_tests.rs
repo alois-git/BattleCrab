@@ -735,6 +735,36 @@ fn sulfur_slows_down_the_other_arenas() {
     assert_eq!(pulses, 3, "one for each other arena");
 }
 
+/// The treasure boxes never fight. The magical mimic only casts its shock, and is gone after
+/// it.
+#[test]
+fn a_magical_mimic_casts_its_shock_and_disappears() {
+    let mut s = Springs::new(0);
+    s.register(RED_LEADER, 7);
+    s.register(BLUE_LEADER, 3);
+    s.start_game();
+    s.event(RainbowSpringsEvent::RefillChests);
+    let chest = |s: &Springs, npc_id: i32| {
+        let chests = &s.rainbow().chests;
+        chests.iter().find(|c| c.npc_id == npc_id).unwrap().oid
+    };
+    let is_passive = |s: &Springs, oid: i32| {
+        let npc = s
+            .world
+            .objects
+            .get_component::<crate::model::npc::Npc>(&oid);
+        npc.unwrap().core_ai_disabled
+    };
+    let mimic = chest(&s, rs::MAGICAL_MIMIC);
+    assert!(is_passive(&s, mimic));
+    assert!(is_passive(&s, chest(&s, rs::TREASURE_BOX)));
+    assert!(!is_passive(&s, chest(&s, rs::PHYSICAL_MIMIC)));
+
+    quests::notify_spell_finished(&mut s.world, mimic, rs::MAGICAL_MIMIC, 4992, 0);
+    assert!(s.rainbow().chests.iter().all(|c| c.oid != mimic));
+    assert!(crate::game_loop::npc::npc_id_of(&s.world, mimic).is_none());
+}
+
 /// A box drops one or two letters, whoever broke it. After the game the sweepers
 /// pick up what lies around.
 #[test]
