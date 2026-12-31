@@ -225,6 +225,49 @@ fn surrender_ends_the_duel() {
     ));
 }
 
+/// Nobody goes on hitting after the duel.
+#[test]
+fn the_fighters_stop_when_the_duel_ends() {
+    let (mut world, _db, _l) = cast_test_world();
+    let (_oa, _ob) = duelists(&mut world);
+    challenge(&mut world, A_CID, B);
+    answer(&mut world, B_CID, true);
+    advance_ticks(&mut world, 60);
+    for (oid, opponent) in [(A, B), (B, A)] {
+        world
+            .objects
+            .add_components(&oid, TargetRef(Some(opponent)));
+        let target_object_id = opponent;
+        let attack = model::PlayerIntent::Attack { target_object_id };
+        world.objects.add_components(&oid, Intent(attack));
+    }
+    let is_attacking = |world: &World, oid: i32| {
+        world
+            .objects
+            .has_component::<model::components::combat::Intent>(&oid)
+    };
+    assert!(is_attacking(&world, A) && is_attacking(&world, B));
+
+    duel::handle_request_duel_surrender(&mut world, B_CID);
+    let health_of = |world: &World, oid: i32| {
+        let vitals = world.objects.get_component::<Vitals>(&oid).unwrap();
+        let cp = world.objects.get_component::<PlayerVitals>(&oid).unwrap();
+        (vitals.cur_hp, cp.cur_cp)
+    };
+    let after_duel = [A, B].map(|oid| health_of(&world, oid));
+    advance_ticks(&mut world, 30);
+
+    for (oid, (hp, cp)) in [A, B].into_iter().zip(after_duel) {
+        assert!(!is_attacking(&world, oid));
+        assert_eq!(
+            world.objects.get_component::<TargetRef>(&oid).unwrap().0,
+            None
+        );
+        let (hp_now, cp_now) = health_of(&world, oid);
+        assert!(hp_now >= hp && cp_now >= cp, "a blow landed after the end");
+    }
+}
+
 /// The last blow stops at 1 HP and ends the duel.
 #[test]
 fn losing_blow_does_not_kill() {

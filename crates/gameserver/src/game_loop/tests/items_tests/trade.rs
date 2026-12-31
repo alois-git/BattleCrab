@@ -664,3 +664,47 @@ fn a_shop_window_suppresses_item_list_refreshes_briefly() {
         "refreshes are answered again once the window has settled"
     );
 }
+
+/// The owner of a store sits until it closes.
+#[test]
+fn the_owner_of_a_private_store_sits() {
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
+    let _rx = ingame_player_access(&mut world, 1, 9600, 0);
+    inventory::add_inventory_item(&mut world, 9600, 1458, 10).unwrap();
+    inventory::add_inventory_item(&mut world, 9600, 57, 1000).unwrap();
+    let crystal_oid = item_oid(&world, 9600, 1458);
+    let is_sitting = |world: &World| {
+        world
+            .objects
+            .get_component::<Player>(&9600)
+            .unwrap()
+            .sitting
+    };
+
+    let sell_list = [0, 1, crystal_oid, 4, 100];
+    let buy_list = [1, 1458, 0, 1, 100];
+    for (open, list, close) in [
+        (
+            cop::SET_PRIVATE_STORE_LIST_SELL,
+            &sell_list[..],
+            cop::REQUEST_PRIVATE_STORE_QUIT_SELL,
+        ),
+        (
+            cop::SET_PRIVATE_STORE_LIST_BUY,
+            &buy_list[..],
+            cop::REQUEST_PRIVATE_STORE_QUIT_BUY,
+        ),
+    ] {
+        let mut w = PacketWriter::new();
+        w.write_u8(open);
+        list.iter().for_each(|&value| w.write_i32(value));
+        on_packet(&mut world, 1, w.into_bytes());
+        assert!(is_sitting(&world), "opened with {open:#x}");
+
+        on_packet(&mut world, 1, vec![close]);
+        advance_ticks(&mut world, 40);
+        assert!(!is_sitting(&world), "closed with {close:#x}");
+    }
+}

@@ -710,6 +710,25 @@ pub(crate) fn handle_tick(world: &mut World, duel_id: u32) {
         .schedule(world.tick + 10, ScheduledTask::DuelTick { duel_id });
 }
 
+/// Ends the attack and the cast of a player and their summon. Otherwise they would go on
+/// fighting after the duel.
+fn stop_to_fight(world: &mut World, oid: i32) {
+    world
+        .objects
+        .remove_component::<crate::model::components::combat::Intent>(&oid);
+    world
+        .objects
+        .remove_component::<crate::model::components::combat::QueuedAction>(&oid);
+    combat::attack::abort_attack(world, oid);
+    crate::game_loop::skills::cast::abort_all_skill_casters(world, oid);
+    crate::game_loop::space::position::stop_movement(world, oid);
+    combat::target::drop_target_notify(world, oid);
+    helpers::send_to_player(world, oid, server_packets::action_failed());
+    if let Some(summon) = crate::game_loop::servitor::summon_of(world, oid) {
+        crate::game_loop::servitor::summon_stop(world, summon);
+    }
+}
+
 /// Announces the result, ends the duel and gives everybody their HP, MP and CP back.
 pub(crate) fn end_duel(world: &mut World, duel_id: u32, result: DuelResult) {
     let Some(duel) = world.duels.remove(&duel_id) else {
@@ -721,6 +740,7 @@ pub(crate) fn end_duel(world: &mut World, duel_id: u32, result: DuelResult) {
     let everyone = duel.everyone();
 
     for &oid in &everyone {
+        stop_to_fight(world, oid);
         world.objects.remove_component::<DuelRef>(&oid);
         helpers::send_to_player(world, oid, server_packets::ex_duel_end(flag));
     }
@@ -796,6 +816,7 @@ pub(crate) fn duel_lethal_guard(
     };
     let is_party = world.duels.get(&duel_id).is_some_and(|d| d.party);
     if is_party {
+        stop_to_fight(world, target);
         // The other team wins when the last member of the victim's team falls.
         if let Some(d) = world.duels.get_mut(&duel_id) {
             if !d.defeated.contains(&target) {

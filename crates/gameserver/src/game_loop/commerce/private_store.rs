@@ -7,6 +7,7 @@
 
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
+use crate::game_loop::character::sit_stand;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::helpers::{player_of, send_sm_bare_to_client};
 use crate::game_loop::net::broadcast;
@@ -233,6 +234,7 @@ pub(crate) fn handle_set_list(world: &mut World, client_id: u32, body: &[u8]) {
             STORE_TYPE_SELL
         };
     }
+    sit_stand::sit_down(world, owner);
     broadcast_store(world, owner, &title, packaged);
 }
 
@@ -483,6 +485,7 @@ fn close_store(world: &mut World, owner: i32) {
     }
     broadcast::broadcast_including_self(world, owner, &sp::msg_sell(owner, ""));
     crate::game_loop::character::player_info::broadcast_user_info(world, owner);
+    sit_stand::stand_up(world, owner);
     super::offline_trade::on_store_type_cleared(world, owner);
 }
 
@@ -660,6 +663,7 @@ pub(crate) fn handle_set_list_buy(world: &mut World, client_id: u32, body: &[u8]
     {
         p.store_type = STORE_TYPE_BUY;
     }
+    sit_stand::sit_down(world, owner);
     broadcast::broadcast_including_self(world, owner, &sp::msg_buy(owner, &title));
     crate::game_loop::character::player_info::broadcast_user_info(world, owner);
 }
@@ -943,6 +947,7 @@ fn close_buy_store(world: &mut World, owner: i32) {
     }
     broadcast::broadcast_including_self(world, owner, &sp::msg_buy(owner, ""));
     crate::game_loop::character::player_info::broadcast_user_info(world, owner);
+    sit_stand::stand_up(world, owner);
     super::offline_trade::on_store_type_cleared(world, owner);
 }
 
