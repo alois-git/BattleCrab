@@ -854,6 +854,45 @@ fn the_messenger_greets_strangers_with_the_owner_name() {
     assert_ne!(listed, stranger);
 }
 
+/// While a hall is free, its messenger has a page of its own that names no owner.
+#[test]
+fn the_messenger_of_a_free_hall_names_no_owner() {
+    let war = FlagWar::new();
+    for (hall, free_page) in [
+        (BANDIT_STRONGHOLD, "35437-00a.htm"),
+        (BEAST_FARM, "35627-00a.htm"),
+    ] {
+        let reply = flag_war::messenger_first_talk(&war.world, hall, BLUE_CLAN, "%clanName%");
+        assert!(matches!(reply, flag_war::Reply::Page(p) if p == free_page));
+    }
+}
+
+/// The page after the registration names the colour of the flag where the clan starts.
+#[test]
+fn the_registration_page_names_the_right_flag() {
+    let npcs = dist::npcs_owned();
+    for (script, first_page, red_flag) in [
+        ("BanditStronghold/35437", 15, FLAG_RED),
+        ("WildBeastReserve/35627", 16, 35607),
+    ] {
+        for i in 0..5 {
+            let path = format!(
+                "{}data/scripts/conquerablehalls/{script}-{}.htm",
+                crate::data::DIST_GAME,
+                first_page + i
+            );
+            let page = std::fs::read_to_string(&path).expect(&path);
+            let flag = npcs
+                .get(red_flag + i)
+                .expect("the flag")
+                .name
+                .to_lowercase();
+            let colour = flag.split(' ').next().unwrap();
+            assert!(page.contains(colour), "{path}: {flag}");
+        }
+    }
+}
+
 /// A flag war as the players near the messenger see it.
 #[test]
 fn a_flag_war_is_announced_near_the_messenger() {

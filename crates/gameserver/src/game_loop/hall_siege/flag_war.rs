@@ -1350,7 +1350,8 @@ impl Payment {
     }
 }
 
-/// A clan on the list sees the page of the battle, everyone else the name of the owner.
+/// A clan on the list sees the page of the battle. Everyone else sees the name of the owner, or
+/// another page while the hall is free.
 pub(crate) fn messenger_first_talk(world: &World, hall_id: i32, clan_id: i32, htm: &str) -> Reply {
     let Some(h) = hall(hall_id) else {
         return Reply::Sent;
@@ -1363,11 +1364,10 @@ pub(crate) fn messenger_first_talk(world: &World, hall_id: i32, clan_id: i32, ht
         return Reply::Page(page(h, "01"));
     }
     let owner = super::owner_of(world, hall_id);
-    let name = world
-        .clans
-        .get(&owner)
-        .map_or_else(|| "no owner".to_string(), |c| c.name.clone());
-    Reply::Html(htm.replace("%clanName%", &name))
+    match world.clans.get(&owner) {
+        Some(clan) => Reply::Html(htm.replace("%clanName%", &clan.name)),
+        None => Reply::Page(page(h, "00a")),
+    }
 }
 
 /// The first teleporter is the owner's and refuses in the first round.
