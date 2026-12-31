@@ -1,4 +1,4 @@
-//! Per-account and per-player settings: account variables, premium, buffer
+//! Per-account and per-player settings: account variables, buffer
 //! schemes and community-board favorites.
 
 use models::entity;
@@ -20,17 +20,7 @@ pub(super) async fn load_account_var(
         .flatten()
         .map(|row| row.value)
 }
-/// Loads all premium accounts, so that the `//premium_*` commands also work for accounts
-/// that are offline.
-pub(crate) async fn load_premium(db: &DatabaseConnection) -> Vec<(String, i64)> {
-    entity::account_premium::Entity::find()
-        .all(db)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|row| (row.account_name.to_lowercase(), row.enddate))
-        .collect()
-}
+
 /// Loads the community board favorites of all players, newest first.
 pub(crate) async fn load_favorites(
     db: &DatabaseConnection,

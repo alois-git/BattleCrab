@@ -642,13 +642,6 @@ pub(crate) async fn run(
                 var,
                 value,
             } => characters::store_char_var(&db, char_id, var, value).await,
-            DbCommand::StorePremium {
-                account_name,
-                enddate,
-            } => characters::store_premium(&db, account_name, enddate).await,
-            DbCommand::DeletePremium { account_name } => {
-                characters::delete_premium(&db, account_name).await
-            }
             DbCommand::StoreOfflineWarehouseItems { owner_id, items } => {
                 commerce::store_offline_warehouse_items(&db, owner_id, items).await
             }

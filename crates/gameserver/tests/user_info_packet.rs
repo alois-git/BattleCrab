@@ -61,9 +61,7 @@ async fn user_info_test() {
         cursed_weapon_equipped_id: 0,
         charges: 0,
         charges_seq: 0,
-        pccafe_points: 0,
         in_seven_signs_dungeon: false,
-        pc_cafe_seq: 0,
         prime_points: 0,
         // The golden packet below was captured with recom-left/have = 0.
         rec_have: 0,

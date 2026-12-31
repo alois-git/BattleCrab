@@ -190,30 +190,6 @@ pub(super) async fn store_char_var(
     );
 }
 
-pub(super) async fn store_premium(db: &DatabaseConnection, account_name: String, enddate: i64) {
-    warn_err(
-        entity::account_premium::Entity::insert(entity::account_premium::ActiveModel {
-            account_name: Set(account_name),
-            enddate: Set(enddate),
-        })
-        .on_conflict(
-            OnConflict::column(entity::account_premium::Column::AccountName)
-                .update_column(entity::account_premium::Column::Enddate)
-                .to_owned(),
-        )
-        .exec(db)
-        .await,
-    );
-}
-
-pub(super) async fn delete_premium(db: &DatabaseConnection, account_name: String) {
-    warn_err(
-        entity::account_premium::Entity::delete_by_id(account_name)
-            .exec(db)
-            .await,
-    );
-}
-
 pub(super) async fn store_favorite(
     db: &DatabaseConnection,
     fav_id: i32,

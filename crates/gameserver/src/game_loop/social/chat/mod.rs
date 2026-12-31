@@ -246,15 +246,12 @@ fn run_voiced_command(
     sender_oid: i32,
     command_line: &str,
 ) -> bool {
-    use super::super::{admin, automation, commerce};
+    use super::super::{automation, commerce};
 
     let mut words = command_line.split_whitespace();
     let command = words.next().unwrap_or("");
     match command {
         "offline" => commerce::offline_trade::handle_voiced_offline(world, client_id),
-        "premium" if world.cfg.premium.enabled => {
-            admin::premium::show_premium_panel(world, client_id, sender_oid);
-        }
         "online" if world.cfg.custom_misc.online_command => handle_voiced_online(world, client_id),
         "bank" | "deposit" | "withdraw" if world.cfg.banking.enabled => {
             handle_voiced_banking(world, client_id, sender_oid, command);

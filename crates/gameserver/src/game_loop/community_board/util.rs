@@ -9,7 +9,6 @@ use crate::game_loop::helpers::send_message;
 use crate::model::Player;
 use crate::model::components::combat::Casting;
 use crate::model::inventory::Inventory;
-use crate::session::ClientSession;
 use crate::world::World;
 use tracing::warn;
 
@@ -64,8 +63,7 @@ pub(super) fn is_custom_action(command: &str) -> bool {
     let c = first_token(command);
     matches!(
         c,
-        "_bbspremium"
-            | "_bbsexcmultisell"
+        "_bbsexcmultisell"
             | "_bbsmultisell"
             | "_bbssell"
             | "_bbsteleport"
@@ -118,13 +116,6 @@ pub(super) fn karma(world: &World, object_id: i32) -> i32 {
         .unwrap_or(0)
 }
 
-pub(super) fn account_of(world: &World, client_id: u32) -> Option<String> {
-    match world.clients.get(&client_id) {
-        Some(ClientSession::InGame(s)) => Some(s.account().to_string()),
-        _ => None,
-    }
-}
-
 /// Takes the price of an action. Tells the player if it is too much.
 pub(super) fn charge(world: &mut World, client_id: u32, object_id: i32, price: i64) -> bool {
     let currency = world.cfg.community_board.currency_id;
@@ -133,7 +124,7 @@ pub(super) fn charge(world: &mut World, client_id: u32, object_id: i32, price: i
 
 /// Takes items as the price of an action and returns whether the player could pay. A price
 /// of 0 or less is free.
-pub(super) fn charge_item(
+fn charge_item(
     world: &mut World,
     client_id: u32,
     object_id: i32,

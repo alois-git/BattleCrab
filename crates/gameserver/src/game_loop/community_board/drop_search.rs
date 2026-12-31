@@ -100,7 +100,7 @@ pub(super) fn build_item_search_result(world: &World, item_name: &str) -> String
 }
 
 /// `_bbs_search_drop`: lists which NPCs drop an item or can be spoiled for it. The chances
-/// include the server rates, but not bonuses for herbs, premium or stats.
+/// include the server rates, but not bonuses for herbs or stats.
 pub(super) fn do_search_drop(world: &World, client_id: u32, params: &[&str]) {
     let (Some(item_id), Some(page)) = (
         params.get(1).and_then(|s| s.parse::<i32>().ok()),

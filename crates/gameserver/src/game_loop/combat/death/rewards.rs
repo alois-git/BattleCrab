@@ -264,19 +264,12 @@ fn reward_lone_player(world: &mut World, kill: &Kill, player_oid: i32, damage_sh
     if !is_near {
         return;
     }
-    let (mut exp, mut sp) = exp_and_sp_share(world, kill, player_level, damage_share);
+    let (mut exp, sp) = exp_and_sp_share(world, kill, player_level, damage_share);
     exp += overhit_bonus(world, kill.npc_oid, player_oid, exp);
     // A servitor costs its lone owner exp but no SP. In a party it costs
     // both (aCis `Monster.calculateRewards`).
     exp *= crate::game_loop::servitor::exp_share_beside_servitor(world, player_oid);
-    if crate::game_loop::admin::premium::has_premium_status(world, player_oid) {
-        exp *= world.cfg.premium.rate_xp;
-        sp *= world.cfg.premium.rate_sp;
-    }
     add_exp_and_sp(world, player_oid, exp, sp);
-    if exp > 0.0 {
-        crate::game_loop::character::pc_cafe::give_point(world, player_oid, exp);
-    }
 }
 
 /// Pools the damage of the party, or of its whole command channel, and splits
@@ -401,7 +394,6 @@ struct DropCtx {
     item_gap_chance: f64,
     is_raid: bool,
     champion: bool,
-    premium: bool,
     chance_mult: f64,
     amount_mult: f64,
     herb_chance_mult: f64,
@@ -429,7 +421,7 @@ impl DropCtx {
 /// A champion has two separate bonuses: one for adena, which only counts if adena has a
 /// rate of its own, and one for everything with the general rate.
 fn death_rate_chance(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
-    let mut rate = match ctx.by_id_chance.get(&item_id) {
+    match ctx.by_id_chance.get(&item_id) {
         Some(&by_id) => {
             if ctx.champion && item_id == ADENA_ID {
                 by_id * ctx.champion_cfg.adenas_rewards_chance
@@ -447,16 +439,12 @@ fn death_rate_chance(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
                     1.0
                 }
         }
-    };
-    if ctx.premium {
-        rate *= premium_drop_mult(world, item_id, ctx.is_raid, PremiumDropRate::Chance);
     }
-    rate
 }
 
 /// The rate for the amount of a drop.
 fn death_rate_amount(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
-    let mut rate = match ctx.by_id_amount.get(&item_id) {
+    match ctx.by_id_amount.get(&item_id) {
         Some(&by_id) => {
             if ctx.champion && item_id == ADENA_ID {
                 by_id * ctx.champion_cfg.adenas_rewards_amount
@@ -474,11 +462,7 @@ fn death_rate_amount(world: &World, ctx: &DropCtx, item_id: i32) -> f64 {
                     1.0
                 }
         }
-    };
-    if ctx.premium {
-        rate *= premium_drop_mult(world, item_id, ctx.is_raid, PremiumDropRate::Amount);
     }
-    rate
 }
 
 pub(crate) fn is_herb(world: &World, item_id: i32) -> bool {
@@ -559,15 +543,10 @@ fn calculate_ungrouped_drops(
 ) -> Vec<(i32, i64)> {
     let (spoil_chance_mult, spoil_amount_mult) = if spoil {
         let r = &world.cfg.rates;
-        let (mut chance, mut amount) = (
+        (
             r.spoil_drop_chance_multiplier,
             r.spoil_drop_amount_multiplier,
-        );
-        if ctx.premium {
-            chance *= world.cfg.premium.rate_spoil_chance;
-            amount *= world.cfg.premium.rate_spoil_amount;
-        }
-        (chance, amount)
+        )
     } else {
         (1.0, 1.0)
     };
@@ -683,8 +662,6 @@ fn drop_ctx(
         item_gap_chance,
         is_raid,
         champion,
-        premium: world.cfg.premium.enabled
-            && crate::game_loop::admin::premium::has_premium_status(world, killer_oid),
         chance_mult: r.death_drop_chance_multiplier,
         amount_mult: r.death_drop_amount_multiplier,
         herb_chance_mult: r.herb_drop_chance_multiplier,
@@ -707,38 +684,6 @@ fn rolled_count(world: &mut World, drop: &DropHolder, rate_amount: f64) -> i64 {
         drop.min
     };
     ((base as f64) * rate_amount).round().max(1.0) as i64
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PremiumDropRate {
-    Chance,
-    Amount,
-}
-
-/// The factor of a premium account. A rate for the item itself replaces the general one, so
-/// an item listed with 1 brings nothing extra. Herbs and raid drops only get a bonus if
-/// they are listed.
-pub(crate) fn premium_drop_mult(
-    world: &World,
-    item_id: i32,
-    is_raid: bool,
-    which: PremiumDropRate,
-) -> f64 {
-    let cfg = &world.cfg.premium;
-    let by_id = match which {
-        PremiumDropRate::Chance => &cfg.rate_drop_chance_by_id,
-        PremiumDropRate::Amount => &cfg.rate_drop_amount_by_id,
-    };
-    if let Some(mult) = by_id.get(&item_id) {
-        return *mult;
-    }
-    if is_herb(world, item_id) || is_raid {
-        return 1.0;
-    }
-    match which {
-        PremiumDropRate::Chance => cfg.rate_drop_chance,
-        PremiumDropRate::Amount => cfg.rate_drop_amount,
-    }
 }
 
 #[cfg(test)]

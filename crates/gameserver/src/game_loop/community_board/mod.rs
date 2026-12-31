@@ -1,5 +1,5 @@
 //! The community board. With `CustomCommunityBoard` on it shows a menu with services:
-//! healing, buffs, teleports, shops, premium, favorites and the drop
+//! healing, buffs, teleports, shops, favorites and the drop
 //! search. Otherwise it shows the ordinary boards.
 //!
 //! Of the ordinary boards only the clan board does something: it lists the clans and holds
@@ -66,7 +66,6 @@ pub(crate) fn handle_parse_command(world: &mut World, client_id: u32, command: &
         "_bbsheal" => do_heal(world, client_id, object_id, command),
         "_bbsteleport" => do_teleport(world, client_id, object_id, command),
         "_bbsbuff" => do_buff(world, client_id, object_id, command),
-        "_bbspremium" => do_premium(world, client_id, object_id, command),
         // `HomeBoard`'s merchant branches: open a multisell (`_bbsmultisell`
         // full / `_bbsexcmultisell` exchange) or the sell window (`_bbssell`),
         // re-rendering the accompanying Custom page when one is named.
@@ -152,7 +151,7 @@ mod merchant;
 mod util;
 
 use crate::game_loop::clans;
-use actions::{do_buff, do_delevel, do_heal, do_premium, do_teleport};
+use actions::{do_buff, do_delevel, do_heal, do_teleport};
 use clan::{show_clan_board, show_region_board};
 use drop_search::do_drop_search;
 use favorites::{add_favorite, del_favorite, show_favorites, show_homepage};
@@ -160,8 +159,7 @@ pub(crate) use home::open_home_for_admin;
 use home::{show_home, show_shell};
 use merchant::{do_multisell, do_sell};
 use util::{
-    account_of, charge, charge_item, finalize_custom, first_token, is_busy, is_custom_action,
-    karma, read_html, serve_page,
+    charge, finalize_custom, first_token, is_busy, is_custom_action, karma, read_html, serve_page,
 };
 
 /// Sends a page to the board, split into three `ShowBoard` packets with the ids 101, 102

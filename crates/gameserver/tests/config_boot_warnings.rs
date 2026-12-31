@@ -78,7 +78,6 @@ fn the_shipped_configs_load_without_a_single_warning() {
         let _ = PvpTitleColorConfig::load_from(DIST);
         let _ = NpcConfig::load_from(DIST);
         let _ = OfflineTradeConfig::load_from(DIST);
-        let _ = PremiumConfig::load_from(DIST);
         let _ = SellBuffsConfig::load_from(DIST);
         let _ = RatesConfig::load_from(DIST);
         let _ = SecurityConfig::load_from(DIST);

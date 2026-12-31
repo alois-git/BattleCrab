@@ -386,20 +386,11 @@
 	<!-- ADMIN PLEDGE -->
 	<admin command="pledge" description="Opens admin clan menu." accessLevel="100" />
 
-	<!-- ADMIN PC CAFE POINTS -->
-	<admin command="pccafepoints" description="Opens PC Cafe Points Manager." accessLevel="100" />
 
 	<!-- ADMIN FREE LOOK -->
 	<admin command="freecam" description="Enables the player to fly the camera around freely." accessLevel="30" />
 	<admin command="freelook" description="Enables the player to fly the camera around freely." accessLevel="30" />
 
-	<!-- PREMIUM SYSTEM -->
-	<admin command="premium_menu" description="Opens the Premium Service Manager interface." accessLevel="100" />
-	<admin command="premium_add1" description="Grants the player 1 month of premium account." accessLevel="100" confirmDlg="true" />
-	<admin command="premium_add2" description="Grants the player 2 months of premium account." accessLevel="100" confirmDlg="true" />
-	<admin command="premium_add3" description="Grants the player 3 months of premium account." accessLevel="100" confirmDlg="true" />
-	<admin command="premium_info" description="View information about the player's premium status." accessLevel="100" />
-	<admin command="premium_remove" description="Remove premium service from a account." accessLevel="100" confirmDlg="true" />
 
 	<!-- ADMIN QUEST -->
 	<admin command="quest_reload" description="Reloads the specified quest script" accessLevel="100" />

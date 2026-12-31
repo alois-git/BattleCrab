@@ -2,7 +2,6 @@
 
 pub use super::account_data::Entity as AccountData;
 pub use super::account_gsdata::Entity as AccountGsdata;
-pub use super::account_premium::Entity as AccountPremium;
 pub use super::accounts::Entity as Accounts;
 pub use super::accounts_ipauth::Entity as AccountsIpauth;
 pub use super::bbs_favorites::Entity as BbsFavorites;

@@ -15,11 +15,6 @@ CREATE TABLE "account_gsdata" (
     PRIMARY KEY ("account_name", "var")
 );
 
-CREATE TABLE "account_premium" (
-    "account_name" varchar(45) NOT NULL DEFAULT '',
-    "enddate" decimal(20,0) NOT NULL DEFAULT '0',
-    PRIMARY KEY ("account_name")
-);
 
 CREATE TABLE "accounts" (
     "login" VARCHAR(45) UNIQUE,
@@ -319,7 +314,6 @@ CREATE TABLE "characters" (
     "clan_join_expiry_time" bigint NOT NULL DEFAULT '0',
     "clan_create_expiry_time" bigint NOT NULL DEFAULT '0',
     "createDate" date NOT NULL DEFAULT '2015-01-01',
-    "pccafe_points" INT NOT NULL DEFAULT '0',
     "newbie" integer NOT NULL DEFAULT 0,
     "isin7sdungeon" integer NOT NULL DEFAULT 0,
     "last_recom_date" BIGINT NOT NULL DEFAULT 0,

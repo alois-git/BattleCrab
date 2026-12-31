@@ -238,8 +238,6 @@ pub struct Player {
     /// cancel a task, so each first charge bumps this counter and schedules a
     /// task carrying the new value; a task with an older value does nothing.
     pub charges_seq: u64,
-    /// The PC cafe points (`//pccafepoints`).
-    pub pccafe_points: i32,
     /// The player was sent into a necropolis or catacomb and has not left it.
     pub in_seven_signs_dungeon: bool,
     /// The NCoins of the account (`//primepoints`), loaded at login.
@@ -255,9 +253,6 @@ pub struct Player {
     pub logged_in_at_ms: i64,
     /// Whom the player has recommended since the last reset.
     pub recommended: Vec<i32>,
-    /// The number of the running reward timer for PC cafe points. A timer with an older
-    /// number does nothing, so there is never more than one.
-    pub pc_cafe_seq: u64,
 
     // The clan itself is in `World.clans`. These copies are for the packets, which have no
     // access to it.

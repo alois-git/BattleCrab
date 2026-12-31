@@ -371,10 +371,6 @@ pub struct World {
     /// The petitions waiting for a game master. They are not saved.
     pub petitions: crate::model::petition::PetitionManager,
 
-    /// When the premium time of each account ends, in milliseconds. The keys are account
-    /// names in lower case.
-    pub premium: HashMap<String, i64>,
-
     /// The favorites of the community board, by character, newest first. Every change is
     /// saved at once.
     pub bbs_favorites: HashMap<i32, Vec<Favorite>>,
@@ -409,8 +405,6 @@ pub struct World {
     /// Generation counter for `PendingRequest`s (stale `RequestTimeout`
     /// tasks no-op on mismatch, like `path_seq`).
     pub request_seq: u64,
-    /// Same, for the per-player `PcCafeReward` task.
-    pub pc_cafe_seq: u64,
     /// Command channel to the DB thread.
     pub db: db::CmdTx,
     /// The tick at which each player is saved next. The saves are spread out, one per cycle
@@ -556,7 +550,6 @@ impl World {
             monster_race: crate::model::monster_race::MonsterRaceState::default(),
             punishments: crate::model::punishment::PunishmentManager::default(),
             petitions: crate::model::petition::PetitionManager::default(),
-            premium: HashMap::new(),
             bbs_favorites: HashMap::new(),
             next_fav_id: 1,
             cb_last_bypass: HashMap::new(),
@@ -571,7 +564,6 @@ impl World {
             mob_groups: HashMap::new(),
             ground_item_regions: HashMap::new(),
             request_seq: 0,
-            pc_cafe_seq: 0,
             db,
             player_autosave_due: HashMap::new(),
             no_restart_logins: Default::default(),
@@ -607,12 +599,6 @@ impl World {
     pub fn next_request_seq(&mut self) -> u64 {
         self.request_seq += 1;
         self.request_seq
-    }
-
-    /// Next `PcCafeReward` task generation (see `pc_cafe_seq`).
-    pub fn next_pc_cafe_seq(&mut self) -> u64 {
-        self.pc_cafe_seq += 1;
-        self.pc_cafe_seq
     }
 
     /// The object id of the client's player, `None` if the client is not in the world yet.

@@ -633,13 +633,6 @@ pub enum DbCommand {
         var: String,
         value: String,
     },
-    StorePremium {
-        account_name: String,
-        enddate: i64,
-    },
-    DeletePremium {
-        account_name: String,
-    },
     /// Replaces all rows with `(player_name, fish_length, rewarded)`.
     SaveFishingChampionship {
         rows: Vec<(String, f64, i32)>,

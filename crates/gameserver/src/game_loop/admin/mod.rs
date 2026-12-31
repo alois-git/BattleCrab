@@ -50,7 +50,6 @@ pub(crate) mod zone_builder;
 pub(crate) const SEE_ALL_PLAYERS_ORDINAL: u8 = 13;
 mod pledge;
 mod points;
-pub(crate) mod premium;
 mod skills;
 mod spawn;
 mod teleport;
@@ -83,7 +82,6 @@ use moderation::*;
 use mounts::*;
 use pledge::*;
 use points::*;
-use premium::*;
 use skills::*;
 use spawn::*;
 use teleport::*;
@@ -394,14 +392,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         }
         "admin_spawn_index" => admin_spawn_index(world, client_id, &args),
         "admin_npc_index" => admin_npc_index(world, client_id, &args),
-        "admin_pccafepoints" => admin_pccafepoints(world, client_id, object_id, &args),
         "admin_primepoints" => admin_primepoints(world, client_id, object_id, &args),
-        "admin_premium_menu"
-        | "admin_premium_add1"
-        | "admin_premium_add2"
-        | "admin_premium_add3"
-        | "admin_premium_info"
-        | "admin_premium_remove" => admin_premium(world, client_id, object_id, command, &args),
         "admin_list_spawns" => admin_list_spawns(world, client_id, object_id, &args, false),
         "admin_list_positions" => admin_list_spawns(world, client_id, object_id, &args, true),
         "admin_top_spawn_count" | "admin_topspawncount" => {

@@ -70,10 +70,6 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             let n = crate::game_loop::items::ground_items::restore_from_db(world, &items);
             info!("GameLoop: restored {n} ground items.");
         }
-        DbEvent::PremiumLoaded { entries } => {
-            info!("GameLoop: loaded {} premium accounts.", entries.len());
-            world.premium = entries.into_iter().collect();
-        }
         DbEvent::LotteryLoaded { row, draws } => {
             crate::game_loop::activities::lottery::on_loaded(world, row, draws);
         }

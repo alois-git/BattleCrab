@@ -1,7 +1,7 @@
 //! The community board settings in `General.ini` and `Custom/CommunityBoard.ini`.
 //!
-//! With `CustomCommunityBoard`, the board offers buffs, healing, teleports, shops and
-//! premium time. The teleports are stored by the name that the `_bbsteleport;<name>` bypass
+//! With `CustomCommunityBoard`, the board offers buffs, healing, teleports and
+//! shops. The teleports are stored by the name that the `_bbsteleport;<name>` bypass
 //! uses.
 
 use std::collections::{HashMap, HashSet};
@@ -42,12 +42,6 @@ pub struct CommunityBoardConfig {
     /// `CommunityCastAnimations`: play the buff cast animation to the caster.
     pub cast_animations: bool,
 
-    /// Players can buy premium time on the board. The premium system must be on as well.
-    pub community_premium_system: bool,
-    /// The item that pays for premium time.
-    pub premium_coin_id: i32,
-    pub premium_price_per_day: i64,
-
     /// `CommunityAvailableBuffs`: the skills that the board may cast. Any other skill in a
     /// request is ignored, because a player could have forged it.
     pub available_buffs: HashSet<i32>,
@@ -73,9 +67,6 @@ impl Default for CommunityBoardConfig {
             delevel_price: 0,
             karma_disabled: true,
             cast_animations: false,
-            community_premium_system: true,
-            premium_coin_id: 57,
-            premium_price_per_day: 1_000_000,
             available_buffs: HashSet::new(),
             available_teleports: HashMap::new(),
         }
@@ -111,11 +102,6 @@ impl CommunityBoardConfig {
             delevel_price: cb.get_long("CommunityDelevelPrice", d.delevel_price),
             karma_disabled: cb.get_bool("CommunityKarmaDisabled", d.karma_disabled),
             cast_animations: cb.get_bool("CommunityCastAnimations", d.cast_animations),
-            community_premium_system: cb
-                .get_bool("CommunityPremiumSystem", false),
-            premium_coin_id: cb.get_int("CommunityPremiumBuyCoinId", d.premium_coin_id),
-            premium_price_per_day: cb
-                .get_long("CommunityPremiumPricePerDay", d.premium_price_per_day),
             available_buffs: cb
                 .get_string("CommunityAvailableBuffs", "1035,1036,1389,1045,1048,1059,1062,1388,1077,1078,1085,1086,1087,1204,1240,1242,1259,1268,1303,1304")
                 .split(',')

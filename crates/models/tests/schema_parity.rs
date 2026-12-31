@@ -97,7 +97,6 @@ async fn entities_match_the_migrated_schema() {
         &db,
         account_data,
         account_gsdata,
-        account_premium,
         accounts,
         accounts_ipauth,
         bbs_favorites,

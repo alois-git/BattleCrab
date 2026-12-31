@@ -5,7 +5,6 @@ pub mod prelude;
 
 pub mod account_data;
 pub mod account_gsdata;
-pub mod account_premium;
 pub mod accounts;
 pub mod accounts_ipauth;
 pub mod bbs_favorites;

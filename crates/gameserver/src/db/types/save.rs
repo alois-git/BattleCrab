@@ -87,7 +87,6 @@ pub struct PlayerSnapshot {
     pub race: i32,
     pub class_id: i32,
     pub base_class_id: i32,
-    pub pccafe_points: i32,
     /// The total experience before the last death, 0 if there is nothing to restore. It is
     /// saved so that a resurrection after a relog can still give back the lost experience.
     ///
@@ -151,7 +150,6 @@ impl PlayerSnapshot {
             race: p.race,
             class_id: p.class_id,
             base_class_id: p.base_class_id,
-            pccafe_points: p.pccafe_points,
             // The column holds the total before the death, so the current experience is
             // added to the lost part.
             exp_before_death: if p.lost_exp_on_death > 0 {

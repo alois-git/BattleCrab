@@ -227,7 +227,6 @@ fn bench_char(object_id: i32, name: &str) -> CharData {
         base_class_id: 0,
         delete_time: 0,
         last_access: 0,
-        pccafe_points: 0,
         newbie: false,
         in_seven_signs_dungeon: false,
         prime_points: 0,

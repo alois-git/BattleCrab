@@ -45,8 +45,6 @@ pub(crate) use resurrect::{
 };
 
 #[cfg(test)]
-pub(crate) use rewards::{PremiumDropRate, premium_drop_mult};
-
 #[cfg(test)]
 pub(crate) use item_drop::drop_player_items;
 #[cfg(test)]

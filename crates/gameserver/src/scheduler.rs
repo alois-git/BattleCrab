@@ -447,12 +447,6 @@ pub enum ScheduledTask {
     },
     /// Resets the recommendations of all players who are online, daily at 13:00.
     RecommendReset,
-    /// Gives a player PC café points every `PcCafeRewardTime`. A task whose `seq` does not
-    /// match the player's `pc_cafe_seq` does nothing.
-    PcCafeReward {
-        player_object_id: i32,
-        seq: u64,
-    },
     /// Runs every day at 06:30, see `daily_tasks`.
     DailyReset,
     /// Pays the castle taxes every midnight.

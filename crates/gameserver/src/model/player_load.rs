@@ -345,7 +345,6 @@ impl Player {
             cursed_weapon_equipped_id: 0,
             charges: 0,
             charges_seq: 0,
-            pccafe_points: c.pccafe_points,
             in_seven_signs_dungeon: c.in_seven_signs_dungeon,
             prime_points: c.prime_points,
             // `reco::check_on_enter_world` resets these if a new day has started.
@@ -355,7 +354,6 @@ impl Player {
             online_seconds_before_login: c.online_seconds,
             logged_in_at_ms: commons::util::now_millis(),
             recommended: c.recommended.clone(),
-            pc_cafe_seq: 0,
             clan_id: c.clan_id,
             clan_privs: c.clan_privs,
             clan_leader: false, // fixed up at enter-world from World.clans

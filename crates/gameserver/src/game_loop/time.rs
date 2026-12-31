@@ -86,6 +86,12 @@ pub(crate) fn schedule_in_ms(
     world.scheduler.schedule(world.tick + delay_ticks, task);
 }
 
+/// `dd.MM.yyyy HH:mm` on the server's clock.
+pub(crate) fn format_datetime(millis: i64) -> String {
+    let (year, month, day, hour, minute, _) = commons::util::civil_from_millis(wall_clock(millis));
+    format!("{day:02}.{month:02}.{year:04} {hour:02}:{minute:02}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,5 +148,12 @@ mod tests {
         assert_eq!(local_weekday(late_thursday_utc), 4);
         set_test_zone_offset(2 * MILLIS_PER_HOUR);
         assert_eq!(local_weekday(late_thursday_utc), 5);
+    }
+
+    #[test]
+    fn a_date_is_written_day_first() {
+        assert_eq!(format_datetime(0), "01.01.1970 00:00");
+        assert_eq!(format_datetime(1_609_459_200_000), "01.01.2021 00:00");
+        assert_eq!(format_datetime(1_614_606_300_000), "01.03.2021 13:45");
     }
 }

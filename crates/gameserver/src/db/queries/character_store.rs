@@ -340,7 +340,6 @@ pub(crate) async fn write_player(
         race: Set(Some(b.race)),
         classid: Set(Some(b.class_id)),
         base_class: Set(b.base_class_id),
-        pccafe_points: Set(b.pccafe_points),
         exp_before_death: Set(Some(b.exp_before_death)),
         nobless: Set(if b.noble { 1 } else { 0 }),
         isin7sdungeon: Set(i32::from(b.in_seven_signs_dungeon)),

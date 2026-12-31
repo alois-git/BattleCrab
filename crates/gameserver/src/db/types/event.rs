@@ -66,10 +66,6 @@ pub enum DbEvent {
     OfflineTradersLoaded {
         traders: Vec<OfflineTraderRow>,
     },
-    /// All premium accounts as `(account name in lower case, end date in milliseconds)`.
-    PremiumLoaded {
-        entries: Vec<(String, i64)>,
-    },
     /// The latest lottery round and the results of all finished ones. `row` is `None` if
     /// there has never been a round.
     LotteryLoaded {

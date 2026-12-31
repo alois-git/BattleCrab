@@ -89,7 +89,6 @@ pub struct CharData {
     pub delete_time: i64,
     pub last_access: i64,
     /// The PC cafe points.
-    pub pccafe_points: i32,
     pub newbie: bool,
     pub in_seven_signs_dungeon: bool,
     /// Account-scoped `account_gsdata` "PRIME_POINTS" (NCoin balance). Loaded at

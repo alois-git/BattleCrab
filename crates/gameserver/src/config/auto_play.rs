@@ -18,8 +18,6 @@ pub struct AutoPlayConfig {
     /// Party members attack the target of their leader, and follow the leader when there is
     /// no target.
     pub assist_leader: bool,
-    /// `AutoPlayPremium`: only for premium accounts.
-    pub premium_only: bool,
     /// `DisabledSkillIds` / `DisabledItemIds` — both empty here.
     pub disabled_skills: HashSet<i32>,
     pub disabled_items: HashSet<i32>,
@@ -35,7 +33,6 @@ impl Default for AutoPlayConfig {
             skill: true,
             item: true,
             assist_leader: false,
-            premium_only: false,
             disabled_skills: HashSet::new(),
             disabled_items: HashSet::new(),
         }
@@ -61,7 +58,6 @@ impl AutoPlayConfig {
             skill: p.get_bool("EnableAutoSkill", d.skill),
             item: p.get_bool("EnableAutoItem", d.item),
             assist_leader: p.get_bool("AssistLeader", d.assist_leader),
-            premium_only: p.get_bool("AutoPlayPremium", d.premium_only),
             disabled_skills: ids("DisabledSkillIds", "42"),
             disabled_items: ids("DisabledItemIds", ""),
         }
@@ -78,7 +74,6 @@ mod tests {
         assert!(!cfg.enabled, "EnableAutoPlay = False");
         assert!(cfg.potion && cfg.skill && cfg.item, "all three sub-panels");
         assert!(!cfg.assist_leader, "party assist ships off");
-        assert!(!cfg.premium_only, "AutoPlayPremium = False");
         assert_eq!(
             cfg.disabled_skills,
             HashSet::from([42]),

@@ -1,5 +1,4 @@
-//! `admin/guard.rs`, `admin/menu.rs`, `admin/moderation.rs`,
-//! `admin/premium.rs` — who may run a command, the confirm dialog, the admin
+//! `admin/guard.rs`, `admin/menu.rs`, `admin/moderation.rs` — who may run a command, the confirm dialog, the admin
 //! menu, and the punishment console.
 
 use super::*;
@@ -724,46 +723,5 @@ fn cond_overrides_and_see_all_players() {
             .iter()
             .any(|p| p[0] == server_packets::opcodes::CHAR_INFO),
         "SEE_ALL_PLAYERS holder is described the hidden GM"
-    );
-}
-
-#[test]
-fn premium_commands_use_the_target_when_no_account_is_given() {
-    let (mut world, ..) = admin_world();
-    world.cfg.premium.enabled = true;
-    let mut gm_rx = ingame_player_access(&mut world, 1, 7403, 100);
-    let _victim = ingame_player_access(&mut world, 2, 7404, 0);
-    drain(&mut gm_rx);
-    let account = world
-        .objects
-        .get_component::<Player>(&7404)
-        .expect("victim")
-        .account
-        .clone();
-    world.objects.add_components(&7403, TargetRef(Some(7404)));
-
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::SEND_BYPASS_BUILD_CMD],
-            build_cmd_body("premium_add1"),
-        ]
-        .concat(),
-    );
-    // `admin_premium_add1` is `confirmDlg="true"` in AdminCommands.xml, so the
-    // command is held until the GM answers the dialog.
-    on_packet(
-        &mut world,
-        1,
-        [
-            vec![cop::DLG_ANSWER],
-            dlg_answer_body(server_packets::S1_3_MESSAGE_ID, 1, 0),
-        ]
-        .concat(),
-    );
-    assert!(
-        crate::game_loop::admin::premium::has_premium_status(&world, 7404),
-        "the targeted character's account ({account}) got the premium month"
     );
 }

@@ -1,8 +1,6 @@
-//! Custom actions: heal, teleport, delevel, buff and premium purchase.
+//! Custom actions: heal, teleport, delevel and buff.
 
-use super::account_of;
 use super::charge;
-use super::charge_item;
 use super::read_html;
 use super::send_cb_html;
 use super::serve_page;
@@ -218,58 +216,4 @@ pub(super) fn cast_animation(
         skill.reuse_delay,
     );
     send_to_client(world, client_id, pkt);
-}
-
-/// `_bbspremium;<days>`: buys 1 to 30 days of premium for the account, then shows the
-/// thank-you page.
-pub(super) fn do_premium(world: &mut World, client_id: u32, object_id: i32, command: &str) {
-    use crate::game_loop::admin::premium;
-    // `HomeBoard.CUSTOM_COMMANDS` only registers `_bbspremium` when both the
-    // global premium system and the community premium option are on.
-    if !premium::premium_system_enabled(world)
-        || !world.cfg.community_board.community_premium_system
-    {
-        return;
-    }
-    let days: i64 = command
-        .strip_prefix("_bbspremium;")
-        .and_then(|t| t.split(',').next())
-        .and_then(|d| d.trim().parse().ok())
-        .unwrap_or(0);
-    let price = world
-        .cfg
-        .community_board
-        .premium_price_per_day
-        .saturating_mul(days);
-    // An invalid number of days gets the same message as a lack of money.
-    if !(1..=30).contains(&days) {
-        send_message(world, client_id, "Not enough currency!");
-        return;
-    }
-    let coin = world.cfg.community_board.premium_coin_id;
-    if !charge_item(world, client_id, object_id, coin, price) {
-        return;
-    }
-
-    let Some(account) = account_of(world, client_id) else {
-        return;
-    };
-    let enddate = premium::add_premium_time(world, &account, days * premium::DAY_MILLIS);
-    send_message(
-        world,
-        client_id,
-        &format!(
-            "Your account will now have premium status until {}.",
-            premium::format_datetime(enddate)
-        ),
-    );
-    // The points may only be for premium accounts, so their timer can start now.
-    crate::game_loop::character::pc_cafe::run(world, object_id);
-    serve_page(
-        world,
-        client_id,
-        object_id,
-        Some("premium/thankyou.html"),
-        "",
-    );
 }

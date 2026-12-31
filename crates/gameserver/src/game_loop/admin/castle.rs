@@ -2,13 +2,13 @@
 
 use super::guard::{self, Guard, OrReject};
 use super::menu::show_admin_html_replace;
-use super::premium::format_datetime;
 use crate::data::castle_garrisons;
 use crate::game_loop::combat::{death, target};
 use crate::game_loop::helpers::{nth_arg, send_message};
 use crate::game_loop::npc::doors;
 use crate::game_loop::olympiad::days_from_civil;
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::format_datetime;
 use crate::game_loop::time::{
     MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE, utc_from_wall_clock, wall_clock,
 };

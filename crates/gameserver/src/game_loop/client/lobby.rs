@@ -639,7 +639,6 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     crate::game_loop::quests::notify_login(world, client_id, object_id);
     // Removes what is left of an offline shop.
     crate::game_loop::commerce::offline_trade::on_enter_world(world, object_id);
-    crate::game_loop::character::pc_cafe::on_enter_world(world, object_id);
     // Every worn shadow item loses a point of mana at login. Otherwise logging in and out
     // would make it last forever.
     item_mana::on_enter_world(world, object_id);

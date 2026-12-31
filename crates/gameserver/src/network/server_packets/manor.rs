@@ -346,21 +346,6 @@ pub fn ex_show_procure_crop_detail(crop_id: i32, castles: &[(i32, i32, i32, u8)]
     w.into_bytes()
 }
 
-/// The player's PC cafe points (0xFE 0x31). `add_point` is below 0 when points are spent.
-/// The last value is `time * 3` seconds.
-pub fn ex_pccafe_point_info(points: i32, add_point: i32, time: i32) -> Vec<u8> {
-    let mut w = PacketWriter::new();
-    w.write_u8(opcodes::EX);
-    w.write_i16(opcodes::EX_PC_CAFE_POINT_INFO);
-    w.write_i32(points); // num points
-    w.write_i32(add_point); // points inc display
-    w.write_u8(1); // period type (1 = acquisition)
-    w.write_i32(42); // remain time
-    w.write_u8(if add_point < 0 { 3 } else { 0 }); // point type (3 = using points)
-    w.write_i32(time * 3); // seconds * 3
-    w.into_bytes()
-}
-
 /// Opens the map of the world (0x9D). `seven_signs_period` is the current period of the
 /// Seven Signs.
 pub fn show_mini_map(map_id: i32, seven_signs_period: u8) -> Vec<u8> {

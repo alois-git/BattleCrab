@@ -3,7 +3,6 @@
 
 use super::guard::{self, Guard, OrReject};
 use super::menu::{send_admin_html_content, show_admin_html_replace};
-use super::premium::format_datetime;
 use crate::game_loop::clans::MS_PER_TICK;
 use crate::game_loop::combat::attack::{AttackForecast, forecast_attacks};
 use crate::game_loop::combat::{death, target, vitals_of};
@@ -13,6 +12,7 @@ use crate::game_loop::helpers::{
 use crate::game_loop::olympiad::season_end_ms;
 use crate::game_loop::seven_signs::spawns::{MAMMON_BLACKSMITH, MAMMON_MERCHANT};
 use crate::game_loop::space::position::maybe_position;
+use crate::game_loop::time::format_datetime;
 use crate::game_loop::time::{MILLIS_PER_DAY, MILLIS_PER_HOUR, MILLIS_PER_MINUTE};
 use crate::geo::{NSWE_EAST, NSWE_NORTH, NSWE_SOUTH, NSWE_WEST};
 use crate::model::Player;

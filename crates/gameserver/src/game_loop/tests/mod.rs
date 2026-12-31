@@ -187,13 +187,11 @@ mod others_scripts_tests;
 mod overhit_tests;
 mod packet_gap_tests;
 mod party_room_tests;
-mod pc_cafe_tests;
 mod peace_zone_combat_tests;
 mod periodic_tests;
 mod petition_tests;
 mod player_actions_tests;
 mod player_attackability_tests;
-mod premium_rates_tests;
 mod punishment_tests;
 mod pvp_kill_tests;
 mod pvp_rules_tests;
@@ -746,7 +744,6 @@ fn dummy_char(object_id: i32, name: &str) -> CharData {
         base_class_id: 0,
         delete_time: 0,
         last_access: 0,
-        pccafe_points: 0,
         newbie: true,
         in_seven_signs_dungeon: false,
         prime_points: 0,

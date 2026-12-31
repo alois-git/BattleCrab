@@ -74,7 +74,6 @@ fn save_from(c: &gameserver::db::CharData) -> db::PlayerSaveData {
             race: c.race,
             class_id: c.class_id,
             base_class_id: c.base_class_id,
-            pccafe_points: c.pccafe_points,
             noble: false,
             in_seven_signs_dungeon: c.in_seven_signs_dungeon,
             subclasses: c.subclasses.clone(),
@@ -106,12 +105,11 @@ fn recv(rx: &std::sync::mpsc::Receiver<gameserver::events::GameEvent>) -> DbEven
             unreachable!("the DB thread only sends DB events");
         };
         match event {
-            // Boot-time pushes (id reservation, premium/grand-boss/cursed-weapon/
+            // Boot-time pushes (id reservation, grand-boss/cursed-weapon/
             // clan tables), not part of any exchange.
             DbEvent::IdBlock { .. }
             | DbEvent::GlobalVariablesLoaded { .. }
             | DbEvent::ClansLoaded { .. }
-            | DbEvent::PremiumLoaded { .. }
             | DbEvent::LotteryLoaded { .. }
             | DbEvent::FishingChampionshipLoaded { .. }
             | DbEvent::MdtLoaded { .. }
@@ -515,8 +513,6 @@ async fn shortcuts_and_macros_persist() {
     // Overwrites slot 0, deletes slot 3 and replaces the macro, all in one `StorePlayer`.
     // The rows that did not change must stay.
     let mut save = save_from(&loaded);
-    // A base `characters` column (pccafe_points) round-trips through the flush.
-    save.base.pccafe_points = 4200;
     save.base.in_seven_signs_dungeon = true;
     for sc in save
         .shortcuts
@@ -573,7 +569,6 @@ async fn shortcuts_and_macros_persist() {
                 c.skills.iter().any(|&(id, lvl, _)| id == 1177 && lvl == 1),
                 "skill preserved"
             );
-            assert_eq!(c.pccafe_points, 4200, "pccafe points persisted");
             assert!(
                 c.in_seven_signs_dungeon,
                 "the Seven Signs dungeon flag persisted"

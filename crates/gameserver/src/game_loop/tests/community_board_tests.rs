@@ -255,67 +255,6 @@ fn teleport_to_unlisted_destination_is_refused() {
 }
 
 #[test]
-fn premium_buy_grants_status_and_serves_thankyou() {
-    let (mut world, _tx, _rx, _l) = test_world();
-    enable_board(&mut world);
-    // `EnablePremiumSystem` is off by default.
-    world.cfg.premium.enabled = true;
-    // `CommunityPremiumSystem` is off by default.
-    world.cfg.community_board.community_premium_system = true;
-    world.cfg.community_board.premium_price_per_day = 0; // free — isolate the grant path
-    let mut rx = ingame_player(&mut world, 1, 7101, 0, 0, 0);
-    drain(&mut rx);
-
-    handle_parse_command(&mut world, 1, "_bbspremium;7");
-
-    // The account behind the test session is "bob" (lowercased in the store).
-    assert!(
-        world.premium.get("bob").copied().unwrap_or(0) > 0,
-        "premium granted for the account"
-    );
-    let pkts = drain(&mut rx);
-    assert!(
-        pkts.iter()
-            .any(|p| p[0] == server_packets::opcodes::SHOW_BOARD),
-        "the thank-you page is served"
-    );
-    assert!(
-        count_system_messages(&pkts) >= 1,
-        "the status message is sent"
-    );
-}
-
-#[test]
-fn premium_buy_refused_without_currency() {
-    let (mut world, ..) = test_world();
-    enable_board(&mut world);
-    // A day costs 1,000,000 adena, which the new player does not have.
-    let mut rx = ingame_player(&mut world, 1, 7102, 0, 0, 0);
-    drain(&mut rx);
-
-    handle_parse_command(&mut world, 1, "_bbspremium;1");
-    assert!(
-        world.premium.is_empty(),
-        "no premium granted when the player can't pay"
-    );
-}
-
-#[test]
-fn premium_buy_rejects_out_of_range_days() {
-    let (mut world, ..) = test_world();
-    enable_board(&mut world);
-    world.cfg.community_board.premium_price_per_day = 0;
-    let mut rx = ingame_player(&mut world, 1, 7103, 0, 0, 0);
-    drain(&mut rx);
-
-    handle_parse_command(&mut world, 1, "_bbspremium;40"); // > 30 → refused
-    assert!(
-        world.premium.is_empty(),
-        "an out-of-range day count is refused"
-    );
-}
-
-#[test]
 fn homepage_link_serves_homepage() {
     let (mut world, ..) = test_world();
     enable_board(&mut world);

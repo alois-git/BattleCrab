@@ -11,7 +11,6 @@ fn play_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     let (mut world, ..) = test_world();
     world.id_pool = 0x4D00_0000..0x4D00_0100;
     world.cfg.auto_play.enabled = true;
-    world.cfg.auto_play.premium_only = false;
     let rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
     (world, rx)
 }

@@ -31,7 +31,6 @@ use super::load_npc_respawns;
 use super::load_offline_traders;
 use super::load_olympiad;
 use super::load_posted_mercenaries;
-use super::load_premium;
 use super::load_punishments;
 use super::load_residence_functions;
 use super::load_siege_clans;
@@ -90,12 +89,6 @@ pub(crate) async fn send_boot_events(
             clear_ground_items(db).await;
         }
     }
-
-    // Premium table cache, before clans so `ClansLoaded` stays the last boot
-    // event (the game loop releases the login link on it).
-    let _ = event_tx.send(DbEvent::PremiumLoaded {
-        entries: load_premium(db).await,
-    });
 
     // The current lottery round and the results of the earlier ones.
     let _ = event_tx.send(DbEvent::LotteryLoaded {

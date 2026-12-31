@@ -45,11 +45,6 @@ pub(crate) fn distribute_xp_and_sp(
         let share = pre * crate::game_loop::servitor::exp_share_beside_servitor(world, member);
         let mut xp = xp_reward * share;
         let mut sp = sp_reward * share;
-        // `calculateExpSpPartyCutoff`: premium rates first, then the cutoff.
-        if crate::game_loop::admin::premium::has_premium_status(world, member) {
-            xp *= world.cfg.premium.rate_xp;
-            sp *= world.cfg.premium.rate_sp;
-        }
         if highfive {
             match crate::model::party::highfive_cutoff_percent(top_level - level, &gaps, &percents)
             {
@@ -61,8 +56,6 @@ pub(crate) fn distribute_xp_and_sp(
             }
         }
         crate::game_loop::death::add_exp_and_sp(world, member, xp, sp);
-        if xp > 0.0 {
-            crate::game_loop::character::pc_cafe::give_point(world, member, xp);
-        }
+        if xp > 0.0 {}
     }
 }

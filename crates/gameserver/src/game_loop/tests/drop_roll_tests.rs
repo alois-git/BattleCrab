@@ -32,7 +32,6 @@ fn monster(drop_groups: Vec<DropGroup>) -> NpcTemplate {
 
 fn world_with_killer(level: i32) -> World {
     let (mut world, _db_tx, _db_rx, _link_rx) = test_world();
-    world.cfg.premium.enabled = false;
     let chr = dummy_char(KILLER, "Killer");
     Player::from_char(&world.data, &chr).spawn_into(&mut world);
     world
@@ -44,10 +43,7 @@ fn world_with_killer(level: i32) -> World {
 }
 
 /// The percentage of kills that gave each item.
-fn drop_rates(
-    kills: usize,
-    mut kill: impl FnMut() -> Vec<(i32, i64)>,
-) -> HashMap<i32, f64> {
+fn drop_rates(kills: usize, mut kill: impl FnMut() -> Vec<(i32, i64)>) -> HashMap<i32, f64> {
     let mut rates = HashMap::new();
     for _ in 0..kills {
         for (item_id, _) in kill() {
@@ -85,7 +81,11 @@ fn a_group_gives_each_item_as_often_as_the_data_says() {
 #[test]
 fn every_group_can_give_an_item_in_the_same_kill() {
     let mut world = world_with_killer(20);
-    let t = monster((1..=5).map(|id| group(99.0, vec![line(id, 100.0)])).collect());
+    let t = monster(
+        (1..=5)
+            .map(|id| group(99.0, vec![line(id, 100.0)]))
+            .collect(),
+    );
     let rates = drop_rates(KILLS, || roll_drops_for_test(&mut world, &t, KILLER));
     for item_id in 1..=5 {
         assert_rate(&rates, item_id, 99.0);

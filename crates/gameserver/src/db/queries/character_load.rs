@@ -188,7 +188,6 @@ async fn char_data_of(
             base_class_id: row.base_class,
             delete_time,
             last_access: row.last_access,
-            pccafe_points: row.pccafe_points,
             newbie: row.newbie != 0,
             in_seven_signs_dungeon: row.isin7sdungeon != 0,
             // The column holds the total experience before the death. The player keeps only

@@ -44,24 +44,14 @@ pub struct QuestCtx<'w> {
     pub(super) simulated: bool,
 }
 
-/// Gives a quest's XP and SP with the premium and server rates, and the PC café points for
-/// the XP.
+/// Gives a quest's XP and SP with the server rates.
 ///
 /// It is a free function so that tests can reach it without a script. Quests call
 /// [`QuestCtx::add_exp_and_sp`].
 pub(crate) fn add_quest_exp_and_sp(world: &mut World, player: i32, exp: i64, sp: i64) {
-    // The premium rates come before the server rates. The order matters for the rounding.
-    let (mut exp, mut sp) = (exp as f64, sp as f64);
-    if world.cfg.premium.enabled
-        && crate::game_loop::admin::premium::has_premium_status(world, player)
-    {
-        exp *= world.cfg.premium.rate_quest_xp;
-        sp *= world.cfg.premium.rate_quest_sp;
-    }
-    let exp = (exp * world.cfg.rates.rate_quest_reward_xp) as i64;
-    let sp = (sp * world.cfg.rates.rate_quest_reward_sp) as i64;
+    let exp = (exp as f64 * world.cfg.rates.rate_quest_reward_xp) as i64;
+    let sp = (sp as f64 * world.cfg.rates.rate_quest_reward_sp) as i64;
     crate::game_loop::death::add_exp_and_sp(world, player, exp as f64, sp as f64);
-    crate::game_loop::character::pc_cafe::give_point(world, player, exp as f64);
 }
 
 impl<'w> QuestCtx<'w> {

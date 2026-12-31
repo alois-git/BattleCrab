@@ -4,7 +4,6 @@ use super::activities::fishing;
 use super::activities::lottery;
 use super::activities::monster_race;
 use super::admin;
-use super::character::pc_cafe;
 use super::character::player_info;
 use super::character::reco;
 use super::character::sit_stand;
@@ -378,12 +377,6 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             }
             ScheduledTask::RecommendReset => {
                 reco::handle_recommend_reset(world);
-            }
-            ScheduledTask::PcCafeReward {
-                player_object_id,
-                seq,
-            } => {
-                pc_cafe::handle_reward(world, player_object_id, seq);
             }
             ScheduledTask::DailyReset => {
                 daily_tasks::handle_daily_reset(world);
