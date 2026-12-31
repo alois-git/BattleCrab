@@ -642,6 +642,8 @@ pub(crate) fn notify_tutorial_event(world: &mut World, player: i32, event: &str)
 
 /// Tells scripts when an NPC sees a new creature. Runs once per second.
 ///
+/// An NPC without players in the regions around it does not look, as in aCis.
+///
 /// Each NPC that watches looks for players and NPCs in the regions around it, within its
 /// aggro range, or within `AltPartyRange` if it has none. `on_creature_see` runs once for
 /// each creature. The NPC remembers whom it has seen until it despawns.
@@ -664,6 +666,10 @@ pub(crate) fn handle_creature_see_sweep(world: &mut World) {
         }
     });
     for (npc_oid, npc_id, region, pos) in watchers {
+        let has_players_around = world.players_visible_from(region).next().is_some();
+        if !has_players_around {
+            continue;
+        }
         let range = {
             let aggro = world.data.npc_data.get(npc_id).map_or(0, |t| t.aggro_range);
             f64::from(if aggro > 0 {

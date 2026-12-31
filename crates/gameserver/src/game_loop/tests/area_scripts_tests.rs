@@ -844,6 +844,25 @@ fn a_tyrannosaurus_hunts_other_dinosaurs() {
 }
 
 #[test]
+fn an_npc_far_from_all_players_does_not_look_around() {
+    const TYRANNOSAURUS: i32 = 22215;
+    const ORNITHOMIMUS: i32 = 22202;
+    const FAR_AWAY: i32 = 100_000;
+    let far_tyrannosaurus = NPC_OID + 702;
+    let far_ornithomimus = NPC_OID + 703;
+    let (mut world, _rx) = primeval_isle(TYRANNOSAURUS, &[]);
+    register_npc(&mut world, ORNITHOMIMUS, "Monster", 74);
+    for (oid, npc_id, level, x) in [
+        (far_tyrannosaurus, TYRANNOSAURUS, 78, FAR_AWAY),
+        (far_ornithomimus, ORNITHOMIMUS, 74, FAR_AWAY + 170),
+    ] {
+        add_test_npc(&mut world, oid, npc_id, "Monster", level, x, 0, 0);
+    }
+    quests::handle_creature_see_sweep(&mut world);
+    assert!(!hates(&world, far_tyrannosaurus, far_ornithomimus));
+}
+
+#[test]
 fn a_capture_skill_may_stop_a_tyrannosaurus() {
     let (mut world, _rx) = primeval_isle(22215, &[(7037, 1)]);
     world.force_roll(50);

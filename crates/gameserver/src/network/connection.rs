@@ -545,7 +545,7 @@ mod tests {
         }
         assert!(
             refuse_connection(&mut per_ip, ip(1), &cfg, t),
-            "the 51st live connection is refused"
+            "one connection above the limit is refused"
         );
     }
 
