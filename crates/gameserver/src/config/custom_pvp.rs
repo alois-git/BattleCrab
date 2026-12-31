@@ -1,13 +1,10 @@
-//! `Custom/PvpRewardItem.ini`, `Custom/PvpTitleColor.ini`, `Custom/RandomSpawns.ini`,
+//! `Custom/PvpRewardItem.ini`, `Custom/PvpTitleColor.ini`,
 //! `Custom/ChatModeration.ini` and `Custom/NoblessMaster.ini`.
-
-use std::collections::HashSet;
 
 use commons::config::PropertiesParser;
 
 pub const PVP_REWARD_ITEM_CONFIG_FILE: &str = "config/Custom/PvpRewardItem.ini";
 pub const PVP_TITLE_COLOR_CONFIG_FILE: &str = "config/Custom/PvpTitleColor.ini";
-pub const RANDOM_SPAWNS_CONFIG_FILE: &str = "config/Custom/RandomSpawns.ini";
 pub const CHAT_MODERATION_CONFIG_FILE: &str = "config/Custom/ChatModeration.ini";
 pub const NOBLESS_MASTER_CONFIG_FILE: &str = "config/Custom/NoblessMaster.ini";
 
@@ -137,34 +134,6 @@ fn parse_hex_color(raw: &str) -> i32 {
     i32::from_str_radix(raw.trim(), 16).unwrap_or(0)
 }
 
-/// `Custom/RandomSpawns.ini`: monsters appear at a random point near their spawn point.
-#[derive(Debug, Clone, Default)]
-pub struct RandomSpawnsConfig {
-    pub enabled: bool,
-    /// A monster spawns at most this far from its spawn point, in each direction.
-    pub max_range: i32,
-    /// `MobsSpawnNotRandom`: monsters that always appear exactly at their spawn point.
-    pub never_random: HashSet<i32>,
-}
-
-impl RandomSpawnsConfig {
-    pub fn load_from(root: &str) -> Self {
-        Self::from_parser(&PropertiesParser::load_rel(root, RANDOM_SPAWNS_CONFIG_FILE))
-    }
-
-    pub fn from_parser(p: &PropertiesParser) -> Self {
-        Self {
-            enabled: p.get_bool("EnableRandomMonsterSpawns", true),
-            max_range: p.get_int("MaxSpawnMobRange", 150),
-            never_random: p
-                .get_string("MobsSpawnNotRandom", "18812,18813,18814,22138,18908,22775,22776,22777,22778,22779,22780,22781,22782,22783,22784,22785,22786,22787,22788,18120,18132,18133,18137,18141,18145,18150,18151,18152,18153,18154,18155,18156,18157,18166,18170,18171,18183,18184,18185,18186,18187,18191,18195,18196,18197,18198,18199,18212,18220,18221,18222,18226,18230,18231,18232,18233,18234,18235,18236,18237,18238,18239,18240,18241,18242,18243,18256,31452,31468,31469,31470,31471,31472,31473,31474,31475,31476,31477,31478,31479,31480,31481,31482,31483,31484,31485,31486,31487,22194,22137,22136")
-                .split(',')
-                .filter_map(|id| id.trim().parse().ok())
-                .collect(),
-        }
-    }
-}
-
 /// `Custom/ChatModeration.ini` + `Custom/NoblessMaster.ini`.
 #[derive(Debug, Clone)]
 pub struct CustomNpcConfig {
@@ -231,14 +200,6 @@ mod tests {
         let npc = CustomNpcConfig::load_from(DIST);
         assert!(npc.chat_admin && !npc.nobless_master_enabled);
         assert_eq!(npc.nobless_master_level, 80);
-
-        let spawns = RandomSpawnsConfig::load_from(DIST);
-        assert!(spawns.enabled);
-        assert_eq!(spawns.max_range, 150);
-        // The multi-line `\`-continued list parses whole.
-        assert_eq!(spawns.never_random.len(), 91, "every id on the list");
-        assert!(spawns.never_random.contains(&18812));
-        assert!(spawns.never_random.contains(&22136), "the last one too");
     }
 
     /// The ladder: below the first rung nothing applies; each threshold is

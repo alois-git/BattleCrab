@@ -35,7 +35,7 @@ pub use conquerable_hall_siege::ConquerableHallSiegeConfig;
 pub use custom_misc::{
     AllowedRacesConfig, BankingConfig, BossAnnouncementsConfig, CustomMailConfig, CustomMiscConfig,
 };
-pub use custom_pvp::{CustomNpcConfig, PvpRewardConfig, PvpTitleColorConfig, RandomSpawnsConfig};
+pub use custom_pvp::{CustomNpcConfig, PvpRewardConfig, PvpTitleColorConfig};
 pub use dualbox::DualboxConfig;
 pub use feature::FeatureConfig;
 pub use flood_protector::FloodProtectorsConfig;
@@ -102,8 +102,6 @@ pub struct CombatConfig {
     pub pvp_reward: PvpRewardConfig,
     /// `Custom/PvpTitleColor.ini` — the PvP-count title/colour ladder.
     pub pvp_title_color: PvpTitleColorConfig,
-    /// `Custom/RandomSpawns.ini` — the monster spawn-point jitter.
-    pub random_spawns: RandomSpawnsConfig,
     /// `Custom/ChatModeration.ini` + `Custom/NoblessMaster.ini`.
     pub custom_npc: CustomNpcConfig,
     /// `Custom/SellBuffs.ini` — the player buff shop.
@@ -144,7 +142,6 @@ pub struct Config {
     pub allowed_races: AllowedRacesConfig,
     pub pvp_reward: PvpRewardConfig,
     pub pvp_title_color: PvpTitleColorConfig,
-    pub random_spawns: RandomSpawnsConfig,
     pub custom_npc: CustomNpcConfig,
     pub sell_buffs: SellBuffsConfig,
     pub auto_potions: AutoPotionsConfig,
@@ -215,7 +212,6 @@ impl Config {
         let allowed_races = AllowedRacesConfig::load_from(root);
         let pvp_reward = PvpRewardConfig::load_from(root);
         let pvp_title_color = PvpTitleColorConfig::load_from(root);
-        let random_spawns = RandomSpawnsConfig::load_from(root);
         let custom_npc = CustomNpcConfig::load_from(root);
         let sell_buffs = SellBuffsConfig::load_from(root);
         let auto_potions = AutoPotionsConfig::load_from(root);
@@ -250,7 +246,6 @@ impl Config {
             allowed_races,
             pvp_reward,
             pvp_title_color,
-            random_spawns,
             custom_npc,
             sell_buffs,
             auto_potions,
@@ -292,7 +287,6 @@ impl Config {
             allowed_races: self.allowed_races.clone(),
             pvp_reward: self.pvp_reward.clone(),
             pvp_title_color: self.pvp_title_color.clone(),
-            random_spawns: self.random_spawns.clone(),
             custom_npc: self.custom_npc.clone(),
             sell_buffs: self.sell_buffs.clone(),
             auto_potions: self.auto_potions.clone(),

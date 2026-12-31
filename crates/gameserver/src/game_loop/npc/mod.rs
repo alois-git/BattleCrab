@@ -323,8 +323,6 @@ pub(crate) fn spawn_one(
         )
     };
     let (x, y, z, heading) = loc?;
-    // With `EnableRandomMonsterSpawns` the monster appears a little beside its spawn point.
-    let (x, y) = randomize_spawn_point(world, npc_id, x, y, z, heading);
     let oid = spawn_npc_entity(
         world,
         npc_id,
@@ -682,56 +680,6 @@ fn random_point_2d(rng: &mut rand::rngs::StdRng, territory: &Territory) -> Optio
         tries += 1;
     }
     Some((x, y))
-}
-
-/// Moves the spawn point of a monster by a random distance of up to `MaxSpawnMobRange`
-/// (`RandomSpawns.ini`).
-///
-/// It does not concern raid bosses, quest monsters, flying monsters, monsters that walk a
-/// route, spawns in instances or in water, and the ids in `MobsSpawnNotRandom`. The new
-/// point must be reachable and in sight of the old one, or a monster could stand in a wall.
-/// Monsters that a script or a GM places stay exactly there.
-pub(crate) fn randomize_spawn_point(
-    world: &mut World,
-    npc_id: i32,
-    x: i32,
-    y: i32,
-    z: i32,
-    heading: i32,
-) -> (i32, i32) {
-    let cfg = &world.cfg.random_spawns;
-    if !cfg.enabled || cfg.max_range <= 0 || heading == -1 || cfg.never_random.contains(&npc_id) {
-        return (x, y);
-    }
-    let Some(t) = world.data.npc_data.get(npc_id) else {
-        return (x, y);
-    };
-    if !t.is_monster()
-        || t.is_quest_monster()
-        || t.undying
-        || t.flying
-        || t.is_raid()
-        || world.data.routes.route_for_npc(npc_id).is_some()
-    {
-        return (x, y);
-    }
-    // A monster in water stays where it is, or it could end up on the beach.
-    if crate::game_loop::space::position::is_water_point(world, (x, y, z)) {
-        return (x, y);
-    }
-    let range = cfg.max_range;
-    let (rx, ry) = (
-        x + rnd::get_range(-range, range),
-        y + rnd::get_range(-range, range),
-    );
-    // The new point must be reachable and in sight.
-    if world.geo.can_move_to_target(x, y, z, rx, ry, z)
-        && world.geo.can_see_target(x, y, z, rx, ry, z)
-    {
-        (rx, ry)
-    } else {
-        (x, y)
-    }
 }
 
 /// Announces a raid boss or grand boss that has appeared to the whole server, in the chat
