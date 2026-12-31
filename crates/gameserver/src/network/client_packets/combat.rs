@@ -166,11 +166,11 @@ pub fn read_duel_start(body: &[u8]) -> Option<(String, i32)> {
 
 /// Answers a challenge (0xD0 0x28): the kind of duel, a number without use, and the answer.
 /// 1 accepts it.
-pub fn read_duel_answer(body: &[u8]) -> Option<i32> {
+pub fn read_duel_answer(body: &[u8]) -> Option<(i32, i32)> {
     let mut r = PacketReader::new(body);
-    let _party_duel = r.read_i32()?;
+    let party_duel = r.read_i32()?;
     let _unused = r.read_i32()?;
-    r.read_i32()
+    Some((party_duel, r.read_i32()?))
 }
 
 /// The single-`int` toggles: `RequestSocialAction` (action id),

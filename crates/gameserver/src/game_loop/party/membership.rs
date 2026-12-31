@@ -313,7 +313,7 @@ pub(crate) fn remove_party_member(
 pub(crate) fn disband_party(world: &mut World, party_id: u32) {
     // If the party leads a command channel, the channel is closed too. Otherwise the party
     // only leaves it.
-    super::command_channel::on_party_dissolving(world, party_id);
+    super::command_channel::take_party_out_of_channel(world, party_id);
     let Some(party) = world.parties.get_mut(&party_id) else {
         return;
     };

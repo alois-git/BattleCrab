@@ -26,6 +26,8 @@ pub enum RequestKind {
     /// none yet, it is created on accept, and uses up the Strategy Guide of the inviter if
     /// that was used for the invitation.
     CommandChannelInvite { uses_guide: bool },
+    /// The target, or the leader of the target's party, is challenged to a duel.
+    Duel { is_party_duel: bool },
 }
 
 /// Marks a player who is in a party room, for the packets that show the player. The rooms
@@ -52,15 +54,6 @@ pub struct Friends(pub Vec<crate::db::FriendInfo>);
 /// The duel this player is in, from the countdown until the end.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct DuelRef(pub u32);
-
-/// An outstanding duel challenge awaiting this player's answer
-/// (`ExDuelAskStart` sent, `RequestDuelAnswerStart` pending).
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct PendingDuel {
-    pub challenger: i32,
-    /// A party-duel challenge (the answerer is the target party's leader).
-    pub party: bool,
-}
 
 /// The quests of a player by name. Only the quest engine changes them.
 #[derive(Component, Debug, Clone, Default)]

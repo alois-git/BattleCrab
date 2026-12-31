@@ -512,8 +512,9 @@ pub(crate) fn on_party_member_removed(world: &World, party_id: u32, leaver: i32)
     }
 }
 
-/// A party in a channel is dissolved. If it leads the channel, the channel closes too.
-pub(crate) fn on_party_dissolving(world: &mut World, party_id: u32) {
+/// For a party that is dissolved or fights a party duel. If it leads the channel, the
+/// channel closes.
+pub(crate) fn take_party_out_of_channel(world: &mut World, party_id: u32) {
     let Some(cc_id) = cc_id_of_party(world, party_id) else {
         return;
     };

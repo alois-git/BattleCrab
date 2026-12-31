@@ -13,7 +13,8 @@ use crate::game_loop::space::instances;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{combat, helpers, party};
 use crate::model::Player;
-use crate::model::components::social::DuelRef;
+use crate::model::components::combat::PvpState;
+use crate::model::components::social::{DuelRef, PendingRequest, RequestKind};
 use crate::model::components::space::Position;
 use crate::model::components::stats::{PlayerVitals, Vitals};
 use crate::network::server_packets::{self, SmParam, sm_ids};
@@ -30,7 +31,7 @@ const DUEL_SPAWN_B: (i32, i32, i32) = (-86544, -252846, -3320);
 /// Seconds before a duel. Party duels teleport at 4, so a duel of two starts there.
 const COUNTDOWN_START: i32 = 5;
 const COUNTDOWN_STEP_TICKS: u64 = 10;
-const DUEL_REQUEST_RANGE: f64 = 250.0;
+const DUEL_REQUEST_RANGE: f64 = 2000.0;
 /// A duel is cancelled when the two are farther apart than this.
 const DUEL_MAX_SEPARATION: f64 = 1600.0;
 
@@ -108,7 +109,7 @@ pub enum DuelResult {
 /// Whether the player can fight a duel. The error is the message that says why not.
 ///
 /// These cannot: players who are fighting, jailed, dead, below half of their HP or MP, in
-/// another duel, in the Olympiad, with karma or a cursed weapon, on a side of a siege, with
+/// another duel, in the Olympiad, flagged for PvP, with karma or a cursed weapon, on a side of a siege, with
 /// a private shop, mounted, on a boat, fishing, or in a zone without duels.
 pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
     use crate::data::zone_data::ZoneKind;
@@ -129,7 +130,11 @@ pub(crate) fn can_duel(world: &World, oid: i32) -> Result<(), i16> {
     if crate::game_loop::olympiad::in_match(world, oid) {
         return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_PARTICIPATING_IN_THE_OLYMPIAD);
     }
-    if player.is_some_and(|p| p.cursed_weapon_equipped_id != 0 || p.karma > 0) {
+    let is_flagged = world
+        .objects
+        .get_component::<PvpState>(&oid)
+        .is_some_and(|pvp| pvp.flag > 0);
+    if is_flagged || player.is_some_and(|p| p.cursed_weapon_equipped_id != 0 || p.karma > 0) {
         return Err(sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_IN_A_CHAOTIC_STATE);
     }
     if player.is_some_and(|p| p.siege_state != 0) {
@@ -191,225 +196,234 @@ pub(crate) fn are_dueling(world: &World, a: i32, b: i32) -> bool {
     }
 }
 
-/// `RequestDuelStart`: challenges the named player.
+/// `RequestDuelStart`: challenges the named player, or the party of that player. The checks
+/// and their order are those of aCis.
 pub(crate) fn handle_request_duel_start(world: &mut World, client_id: u32, body: &[u8]) {
     let Some((name, party_duel)) = crate::network::client_packets::combat::read_duel_start(body)
     else {
         return;
     };
+    let is_party_duel = party_duel == 1;
     let Some(challenger) = world.player_oid(client_id) else {
         return;
     };
-
-    if party_duel != 0 {
-        handle_party_duel_start(world, client_id, challenger, &name);
-        return;
-    }
-
-    let Some((_, target)) = party::find_player_by_name(world, &name) else {
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL,
-            &[],
-        );
-        return;
+    let target = party::find_player_by_name(world, &name).map(|(_, target)| target);
+    let answerer = match find_answerer(world, challenger, target, is_party_duel) {
+        Ok(answerer) => answerer,
+        Err((message_id, params)) => {
+            helpers::send_sm_to_player(world, challenger, message_id, &params);
+            return;
+        }
     };
-    if target == challenger {
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL,
-            &[],
-        );
-        return;
-    }
-    if can_duel(world, challenger).is_err() {
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME,
-            &[],
-        );
-        return;
-    }
-    if let Err(reason) = can_duel(world, target) {
-        let target_name = helpers::player_name_or_empty(world, target);
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            reason,
-            &[SmParam::PlayerName(target_name)],
-        );
-        return;
-    }
-    if distance(world, challenger, target) > DUEL_REQUEST_RANGE {
-        let target_name = helpers::player_name_or_empty(world, target);
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::S1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_S1_IS_TOO_FAR_AWAY,
-            &[SmParam::PlayerName(target_name)],
-        );
-        return;
-    }
 
-    // Keeps the challenge on the target until they answer.
-    world.objects.add_components(
-        &target,
-        crate::model::components::social::PendingDuel {
-            challenger,
-            party: false,
-        },
-    );
-    let challenger_name = helpers::player_name_or_empty(world, challenger);
-    helpers::send_to_player(
-        world,
-        target,
-        server_packets::ex_duel_ask_start(&challenger_name, 0),
-    );
-    helpers::send_sm_to_player(
+    party::install_request(
         world,
         challenger,
-        sm_ids::S1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
-        &[SmParam::PlayerName(helpers::player_name_or_empty(
-            world, target,
-        ))],
+        answerer,
+        RequestKind::Duel { is_party_duel },
+        party::REQUEST_TIMEOUT_TICKS,
     );
+    let challenger_name = helpers::player_name_or_empty(world, challenger);
+    let question = server_packets::ex_duel_ask_start(&challenger_name, i32::from(is_party_duel));
+    helpers::send_to_player(world, answerer, question);
+    let (told_challenger, told_target) = if is_party_duel {
+        (
+            sm_ids::S1_S_PARTY_HAS_BEEN_CHALLENGED_TO_A_DUEL,
+            sm_ids::S1_S_PARTY_HAS_CHALLENGED_YOUR_PARTY_TO_A_DUEL,
+        )
+    } else {
+        (
+            sm_ids::S1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
+            sm_ids::S1_HAS_CHALLENGED_YOU_TO_A_DUEL,
+        )
+    };
+    let answerer_name = [name_param(world, answerer)];
+    helpers::send_sm_to_player(world, challenger, told_challenger, &answerer_name);
+    if let Some(target) = target {
+        let challenger_name = [name_param(world, challenger)];
+        helpers::send_sm_to_player(world, target, told_target, &challenger_name);
+    }
 }
 
-/// `RequestDuelAnswerStart`: accepts (1) or declines the challenge.
+fn name_param(world: &World, player_oid: i32) -> SmParam {
+    SmParam::PlayerName(helpers::player_name_or_empty(world, player_oid))
+}
+
+/// The message that says why a duel is not possible.
+type DuelRefusal = (i16, Vec<SmParam>);
+
+/// The player who must answer the challenge: the target, or the leader of the target's
+/// party.
+fn find_answerer(
+    world: &World,
+    challenger: i32,
+    target: Option<i32>,
+    is_party_duel: bool,
+) -> Result<i32, DuelRefusal> {
+    let refuse = |message_id: i16| Err((message_id, vec![]));
+    let Some(target) = target.filter(|&target| target != challenger) else {
+        return refuse(sm_ids::THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL);
+    };
+    if can_duel(world, challenger).is_err() {
+        return refuse(sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
+    }
+    if let Err(reason) = can_duel(world, target) {
+        return Err((reason, vec![name_param(world, target)]));
+    }
+    check_duel_distance(world, challenger, target)?;
+    if is_party_duel {
+        check_duel_parties(world, challenger, target)?;
+    }
+    let answerer = match party_members_of(world, target).first() {
+        Some(&leader) if is_party_duel => leader,
+        _ => target,
+    };
+    let is_busy = |oid: i32| world.objects.has_component::<PendingRequest>(&oid);
+    if is_busy(challenger) {
+        return refuse(sm_ids::WAITING_FOR_ANOTHER_REPLY);
+    }
+    if is_busy(answerer) {
+        let message_id = sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER;
+        return Err((message_id, vec![name_param(world, answerer)]));
+    }
+    Ok(answerer)
+}
+
+/// The error names `target`, who is too far away.
+fn check_duel_distance(world: &World, player_oid: i32, target: i32) -> Result<(), DuelRefusal> {
+    if distance(world, player_oid, target) <= DUEL_REQUEST_RANGE {
+        return Ok(());
+    }
+    let message_id = sm_ids::S1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_S1_IS_TOO_FAR_AWAY;
+    Err((message_id, vec![name_param(world, target)]))
+}
+
+/// The challenger must lead a party, the target must be in another one, and every member of
+/// both must be able to fight.
+fn check_duel_parties(world: &World, challenger: i32, target: i32) -> Result<(), DuelRefusal> {
+    let refuse = |message_id: i16| Err((message_id, vec![]));
+    let own_team = party_members_of(world, challenger);
+    if own_team.first() != Some(&challenger) || own_team.contains(&target) {
+        return refuse(sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
+    }
+    let other_team = party_members_of(world, target);
+    if other_team.is_empty() {
+        return refuse(sm_ids::SINCE_THE_PERSON_YOU_CHALLENGED_IS_NOT_CURRENTLY_IN_A_PARTY_THEY_CANNOT_DUEL_AGAINST_YOUR_PARTY);
+    }
+    let can_all_duel = |team: &[i32]| team.iter().all(|&member| can_duel(world, member).is_ok());
+    if !can_all_duel(&own_team) {
+        return refuse(sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME);
+    }
+    if !can_all_duel(&other_team) {
+        return refuse(
+            sm_ids::THE_OPPOSING_PARTY_IS_CURRENTLY_UNABLE_TO_ACCEPT_A_CHALLENGE_TO_A_DUEL,
+        );
+    }
+    Ok(())
+}
+
+/// `RequestDuelAnswerStart`: accepts or declines the challenge. Everybody must still be able
+/// to fight.
 pub(crate) fn handle_request_duel_answer(world: &mut World, client_id: u32, body: &[u8]) {
-    let Some(response) = crate::network::client_packets::combat::read_duel_answer(body) else {
+    let Some((party_duel, response)) =
+        crate::network::client_packets::combat::read_duel_answer(body)
+    else {
         return;
     };
     let Some(responder) = world.player_oid(client_id) else {
         return;
     };
-    let Some(pending) = world
+    let is_party_duel = party_duel == 1;
+    let kind = RequestKind::Duel { is_party_duel };
+    let request = world
         .objects
-        .get_component::<crate::model::components::social::PendingDuel>(&responder)
+        .get_component::<PendingRequest>(&responder)
         .copied()
-    else {
+        .filter(|request| request.answerer && request.kind == kind);
+    let Some(request) = request else {
         return;
     };
-    world
-        .objects
-        .remove_component::<crate::model::components::social::PendingDuel>(&responder);
-    let challenger = pending.challenger;
-    let party = pending.party;
+    party::clear_linked_request(world, responder);
+    let challenger = request.other;
 
     if response != 1 {
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::S1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL,
-            &[SmParam::PlayerName(helpers::player_name_or_empty(
-                world, responder,
-            ))],
-        );
+        let (message_id, params) = if is_party_duel {
+            let message_id = sm_ids::THE_OPPOSING_PARTY_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL;
+            (message_id, vec![])
+        } else {
+            let message_id = sm_ids::S1_HAS_DECLINED_YOUR_CHALLENGE_TO_A_DUEL;
+            (message_id, vec![name_param(world, responder)])
+        };
+        helpers::send_sm_to_player(world, challenger, message_id, &params);
         return;
     }
-    // Everybody must still be able to fight when the challenge is accepted.
-    let (ok, team_a, team_b) = if party {
-        let ta = party_members_of(world, challenger);
-        let tb = party_members_of(world, responder);
-        let all_ok = !ta.is_empty()
-            && !tb.is_empty()
-            && ta.iter().chain(&tb).all(|&m| can_duel(world, m).is_ok());
-        (all_ok, ta, tb)
+    if let Err((message_id, params)) =
+        check_accepted_duel(world, challenger, responder, is_party_duel)
+    {
+        helpers::send_sm_to_player(world, responder, message_id, &params);
+        return;
+    }
+
+    let (told_responder, told_challenger) = if is_party_duel {
+        (
+            sm_ids::YOU_HAVE_ACCEPTED_S1_S_CHALLENGE_TO_A_PARTY_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS,
+            sm_ids::S1_HAS_ACCEPTED_YOUR_CHALLENGE_TO_DUEL_AGAINST_THEIR_PARTY_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS,
+        )
     } else {
         (
-            can_duel(world, challenger).is_ok() && can_duel(world, responder).is_ok(),
-            Vec::new(),
-            Vec::new(),
+            sm_ids::YOU_HAVE_ACCEPTED_S1_S_CHALLENGE_TO_A_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS,
+            sm_ids::S1_HAS_ACCEPTED_YOUR_CHALLENGE_TO_A_DUEL_THE_DUEL_WILL_BEGIN_IN_A_FEW_MOMENTS,
         )
     };
-    if !ok {
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME,
-            &[],
-        );
-        return;
-    }
-    start_countdown(world, challenger, responder, party, team_a, team_b);
+    let challenger_name = [name_param(world, challenger)];
+    helpers::send_sm_to_player(world, responder, told_responder, &challenger_name);
+    let responder_name = [name_param(world, responder)];
+    helpers::send_sm_to_player(world, challenger, told_challenger, &responder_name);
+
+    let (team_a, team_b) = if is_party_duel {
+        for player_oid in [challenger, responder] {
+            if let Some(party_id) = party::command_channel::party_id_of(world, player_oid) {
+                party::command_channel::take_party_out_of_channel(world, party_id);
+            }
+        }
+        (
+            party_members_of(world, challenger),
+            party_members_of(world, responder),
+        )
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    start_countdown(world, challenger, responder, is_party_duel, team_a, team_b);
 }
 
-/// A challenge to a party duel. The challenger must lead a party, and every member of both
-/// parties must be able to fight. The leader of the other party is asked.
-fn handle_party_duel_start(world: &mut World, client_id: u32, challenger: i32, name: &str) {
-    let team_a = party_members_of(world, challenger);
-    if team_a.first() != Some(&challenger) {
-        helpers::send_message(
-            world,
-            client_id,
-            "You have to be the leader of a party in order to request a party duel.",
-        );
-        return;
-    }
-    let Some((_, target)) = party::find_player_by_name(world, name) else {
-        helpers::send_sm_to_player(
-            world,
-            challenger,
-            sm_ids::THERE_IS_NO_OPPONENT_TO_RECEIVE_YOUR_CHALLENGE_FOR_A_DUEL,
-            &[],
-        );
-        return;
-    };
-    let team_b = party_members_of(world, target);
-    if team_b.is_empty() {
-        helpers::send_message(world, client_id, "This player is not in a party.");
-        return;
-    }
-    if team_a.contains(&target) {
-        helpers::send_message(
-            world,
-            client_id,
-            "This player is a member of your own party.",
-        );
-        return;
-    }
-    if team_a.iter().any(|&m| can_duel(world, m).is_err()) {
-        helpers::send_message(
-            world,
-            client_id,
-            "Not all the members of your party are ready for a duel.",
-        );
-        return;
-    }
-    if team_b.iter().any(|&m| can_duel(world, m).is_err()) {
-        helpers::send_message(
-            world,
-            client_id,
-            "The opposing party is currently unable to duel.",
-        );
-        return;
-    }
-    // The leader of the other party is asked, whichever member was named.
-    let leader_b = team_b[0];
-    world.objects.add_components(
-        &leader_b,
-        crate::model::components::social::PendingDuel {
-            challenger,
-            party: true,
-        },
+/// The error is the message for the player who accepted.
+fn check_accepted_duel(
+    world: &World,
+    challenger: i32,
+    responder: i32,
+    is_party_duel: bool,
+) -> Result<(), DuelRefusal> {
+    let unable = (
+        sm_ids::YOU_ARE_UNABLE_TO_REQUEST_A_DUEL_AT_THIS_TIME,
+        vec![],
     );
-    let challenger_name = helpers::player_name_or_empty(world, challenger);
-    helpers::send_to_player(
-        world,
-        leader_b,
-        server_packets::ex_duel_ask_start(&challenger_name, 1),
-    );
-    helpers::send_sm_to_player(
-        world,
-        challenger,
-        sm_ids::S1_HAS_BEEN_CHALLENGED_TO_A_DUEL,
-        &[SmParam::PlayerName(helpers::player_name_or_empty(
-            world, leader_b,
-        ))],
-    );
+    if let Err(reason) = can_duel(world, challenger) {
+        return Err((reason, vec![name_param(world, challenger)]));
+    }
+    if can_duel(world, responder).is_err() {
+        return Err(unable);
+    }
+    check_duel_distance(world, responder, challenger)?;
+    if !is_party_duel {
+        return Ok(());
+    }
+    check_duel_parties(world, challenger, responder)?;
+    // Only the present leader can commit the party.
+    if party_members_of(world, responder).first() == Some(&responder) {
+        Ok(())
+    } else {
+        Err(unable)
+    }
 }
 
 /// The members of the player's party, the leader first. Empty without a party.

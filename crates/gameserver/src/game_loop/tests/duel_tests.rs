@@ -4,7 +4,7 @@ use super::*;
 
 use crate::game_loop::combat::duel::{self, DuelResult};
 use crate::model::Player;
-use crate::model::components::social::{DuelRef, PendingDuel};
+use crate::model::components::social::{DuelRef, PendingRequest};
 
 const A: i32 = 2001;
 const B: i32 = 2002;
@@ -67,7 +67,7 @@ fn challenge_asks_the_target() {
     challenge(&mut world, A_CID, B);
 
     assert!(
-        world.objects.has_component::<PendingDuel>(&B),
+        world.objects.has_component::<PendingRequest>(&B),
         "the challenge is pending on the target"
     );
     let pkts = drain(&mut ob);
@@ -89,7 +89,7 @@ fn declining_ends_it() {
     answer(&mut world, B_CID, false);
 
     assert!(
-        !world.objects.has_component::<PendingDuel>(&B),
+        !world.objects.has_component::<PendingRequest>(&B),
         "the pending challenge is cleared"
     );
     assert!(world.duels.is_empty(), "no duel started");
@@ -133,7 +133,7 @@ fn low_hp_refuses_the_duel() {
     challenge(&mut world, A_CID, B);
 
     assert!(
-        !world.objects.has_component::<PendingDuel>(&B),
+        !world.objects.has_component::<PendingRequest>(&B),
         "no challenge is sent"
     );
     assert!(has_sm(
@@ -168,9 +168,50 @@ fn out_of_range_refuses() {
 
     challenge(&mut world, A_CID, B);
 
-    assert!(!world.objects.has_component::<PendingDuel>(&B));
+    assert!(!world.objects.has_component::<PendingRequest>(&B));
     assert!(has_sm(
         &drain(&mut oa),
+        server_packets::sm_ids::S1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_S1_IS_TOO_FAR_AWAY
+    ));
+}
+
+#[test]
+fn a_flagged_player_cannot_duel() {
+    let (mut world, _db, _l) = cast_test_world();
+    let (mut oa, _ob) = duelists(&mut world);
+    crate::game_loop::combat::pvp::update_pvp_flag(&mut world, B, 1);
+    drain(&mut oa);
+    challenge(&mut world, A_CID, B);
+    assert!(has_sm(
+        &drain(&mut oa),
+        server_packets::sm_ids::S1_CANNOT_DUEL_BECAUSE_S1_IS_IN_A_CHAOTIC_STATE
+    ));
+}
+
+#[test]
+fn a_challenge_must_be_answered_in_time() {
+    let (mut world, _db, _l) = cast_test_world();
+    let (_oa, _ob) = duelists(&mut world);
+    challenge(&mut world, A_CID, B);
+    advance_ticks(
+        &mut world,
+        crate::game_loop::party::REQUEST_TIMEOUT_TICKS + 1,
+    );
+    answer(&mut world, B_CID, true);
+    assert!(world.duels.is_empty());
+}
+
+#[test]
+fn a_duel_is_not_accepted_from_far_away() {
+    let (mut world, _db, _l) = cast_test_world();
+    let (_oa, mut ob) = duelists(&mut world);
+    challenge(&mut world, A_CID, B);
+    world.objects.get_component_mut::<Position>(&B).unwrap().x = 9000;
+    drain(&mut ob);
+    answer(&mut world, B_CID, true);
+    assert!(world.duels.is_empty());
+    assert!(has_sm(
+        &drain(&mut ob),
         server_packets::sm_ids::S1_CANNOT_RECEIVE_A_DUEL_CHALLENGE_BECAUSE_S1_IS_TOO_FAR_AWAY
     ));
 }
@@ -409,7 +450,7 @@ fn a_party_duel_fights_in_an_instance_and_returns_everyone() {
     w.write_i32(1); // party duel
     duel::handle_request_duel_start(&mut world, 1, &w.into_bytes());
     assert!(
-        world.objects.has_component::<PendingDuel>(&2003),
+        world.objects.has_component::<PendingRequest>(&2003),
         "the target party's leader got the ask"
     );
     assert!(!drain(&mut rb).is_empty(), "ExDuelAskStart to leader B");
