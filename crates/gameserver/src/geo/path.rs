@@ -217,7 +217,7 @@ impl<'a> CellNodeBuffer<'a> {
             let loc = self.nodes[self.current].loc;
             if loc.geo_x == self.target_x
                 && loc.geo_y == self.target_y
-                && (loc.geo_height - self.target_z).abs() < 64
+                && (loc.geo_height - self.target_z).abs() < super::MIN_HEIGHT_BETWEEN_FLOORS
             {
                 return SearchResult::Found(self.current);
             }

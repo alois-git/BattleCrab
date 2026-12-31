@@ -769,6 +769,9 @@ rule is used instead.
   lowest point to 40 below its top. Line of sight keeps the CT_0 test.
 - **Without a path, monsters stop at the wall too.** CT_0 lets them walk straight
   through it. In CT_0 only players and their pets stop.
+- **The height of a click:** layers less than 64 units apart count as one floor. The Tower
+  of Insolence has a hidden layer 48 units under its floor, and a click that hit it was
+  answered with a bent path instead of a straight walk.
 - **A far click** (over 3000 units) walks to the first obstacle without a path
   search.
 - **A door is also seen when the ground just in front of it is seen.** CT_0

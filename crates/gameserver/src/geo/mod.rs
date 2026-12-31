@@ -53,6 +53,8 @@ const SIGHT_PROBE_HEIGHT_ABOVE_EYES: f64 = 16.0;
 /// The side of a geodata cell in world units.
 pub const CELL_SIZE: i32 = 16;
 const MAX_SIGHT_STEP_UP_HEIGHT: i32 = 32;
+/// Nobody can stand between two layers that are closer than this, so they count as one floor.
+pub const MIN_HEIGHT_BETWEEN_FLOORS: i32 = 64;
 const SPAWN_Z_DELTA_LIMIT: i32 = 100;
 
 pub struct GeoEngine {
@@ -598,11 +600,14 @@ impl GeoEngine {
             prev_y = cur_y;
             prev_z = cur_z;
         }
-        if self.has_geo_pos(prev_x, prev_y) && prev_z != nearest_to_z {
+        if !self.has_geo_pos(prev_x, prev_y) {
+            return (tx, ty, nearest_to_z);
+        }
+        if (prev_z - nearest_to_z).abs() < MIN_HEIGHT_BETWEEN_FLOORS {
+            (tx, ty, prev_z)
+        } else {
             // The walk has ended on another floor, so the walker stays at the start.
             (x, y, nearest_from_z)
-        } else {
-            (tx, ty, nearest_to_z)
         }
     }
 
@@ -738,6 +743,23 @@ mod tests {
         engine
     }
 
+    /// Two open layers over the whole test region.
+    fn engine_with_two_layers(upper_z: i16, lower_z: i16) -> GeoEngine {
+        let mut image = Vec::new();
+        for _ in 0..region::REGION_BLOCKS {
+            image.push(2u8);
+            for _ in 0..region::BLOCK_CELLS {
+                image.push(2u8);
+                for z in [upper_z, lower_z] {
+                    image.extend_from_slice(&region::encode_cell(z, NSWE_ALL).to_le_bytes());
+                }
+            }
+        }
+        let mut engine = GeoEngine::empty();
+        engine.set_region(11, 10, Region::from_owned(image).expect("two-layer region"));
+        engine
+    }
+
     /// World coords of the centre of local cell (cx, cy) of the test region.
     fn world(g: &GeoEngine, cx: i32, cy: i32) -> (i32, i32) {
         (
@@ -780,6 +802,23 @@ mod tests {
             g.check_nearest_nswe(gx + 1, gy, z, NSWE_ALL),
             "neighbour cell unaffected"
         );
+    }
+
+    /// The Tower of Insolence has a second layer 48 units under the floor of level 3.
+    #[test]
+    fn a_click_on_a_layer_just_under_the_floor_is_walked_straight() {
+        let g = engine_with_two_layers(0, -48);
+        let ((x, y), (tx, ty)) = (world(&g, 5, 5), world(&g, 40, 20));
+        for click_z in [0, -30, -48] {
+            assert_eq!(g.get_valid_location(x, y, 0, tx, ty, click_z), (tx, ty, 0));
+        }
+    }
+
+    #[test]
+    fn a_click_on_the_floor_below_is_not_walked_straight() {
+        let g = engine_with_two_layers(0, -400);
+        let ((x, y), (tx, ty)) = (world(&g, 5, 5), world(&g, 40, 20));
+        assert_eq!(g.get_valid_location(x, y, 0, tx, ty, -400), (x, y, 0));
     }
 
     #[test]
