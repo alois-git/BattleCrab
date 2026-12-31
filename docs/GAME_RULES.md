@@ -995,6 +995,20 @@ Differences from aCis in Rainbow Springs:
 - The owner's saved row holds no decrees, so that nobody can get back decrees that
   were never handed in.
 
+## Clans
+
+The rules and messages of aCis; the original C4 server sends the same messages for a
+declaration of war.
+
+- Only the clan leader moves members between the main clan, the royal guards and the orders
+  of knights. A member can move alone if the unit has a free place, or change places with
+  another member, and gets the usual rank of the new unit (6 in the main clan, 7 in a guard,
+  8 in an order). The leader, the captains and the academy members stay in their unit.
+- A sponsor is outside the academy and has one apprentice, who is in the academy.
+- Nobody can dismiss the clan leader, whatever their privileges.
+- A title has at most 16 characters: letters, digits, spaces and a few signs.
+- A clan that takes part in a running siege cannot leave its alliance or be expelled from it.
+
 ## Clan hall auctions, rent and functions
 
 Ported from aCis, with its pages (`html/auction`, `html/clanHallManager`,

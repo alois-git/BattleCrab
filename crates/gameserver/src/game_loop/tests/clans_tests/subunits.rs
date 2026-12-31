@@ -3,9 +3,10 @@
 
 use super::*;
 
+/// An empty `selected_member` moves the member alone.
 fn reorganize_body(member_name: &str, new_pledge_type: i32, selected_member: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
-    w.write_i32(1); // isMemberSelected
+    w.write_i32(i32::from(!selected_member.is_empty()));
     w.write_string(member_name);
     w.write_i32(new_pledge_type);
     w.write_string(selected_member);
@@ -213,7 +214,7 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
     let (mut world, mut db_rx, _link_rx) = quest_test_world();
     add_test_npc(&mut world, NPC_OID, 30026, "VillageMaster", 5, 100, 0, 0);
     let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
-    let _b = ingame_player(&mut world, 2, 3003, 0, 0, 0);
+    let mut b_rx = ingame_player(&mut world, 2, 3003, 0, 0, 0);
     let _c = ingame_player(&mut world, 3, 3005, 0, 0, 0);
     install_clan(&mut world, 5000, &[3001, 3003, 3005]);
     world.clans.get_mut(&5000).unwrap().level = 7;
@@ -250,15 +251,31 @@ fn rename_assign_reorganize_and_vacate_on_leave() {
             .contains(&server_packets::sm_ids::S1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2)
     );
 
-    // The member 3003 changes places with a member of the royal guard. The guard's captain
-    // stays the same.
-    clans::handle_request_pledge_reorganize_member(
-        &mut world,
-        1,
-        &reorganize_body("P3003", 100, "P3005"),
+    // P3003 joins the royal guard alone, and gets the usual rank of the guard.
+    let reorganize = |world: &mut World, client_id: u32, name: &str, unit: i32, other: &str| {
+        clans::handle_request_pledge_reorganize_member(
+            world,
+            client_id,
+            &reorganize_body(name, unit, other),
+        );
+    };
+    let unit_of = |world: &World, oid: i32| world.clans[&5000].member(oid).unwrap().pledge_type;
+    reorganize(&mut world, 1, "P3003", 100, "");
+    assert_eq!(unit_of(&world, 3003), 100);
+    assert_eq!(world.clans[&5000].member(3003).unwrap().power_grade, 7);
+    // The captain and the clan leader stay where they are, and only the leader moves others.
+    let captain_unit = unit_of(&world, 3005);
+    reorganize(&mut world, 1, "P3005", 100 - captain_unit, "");
+    assert_eq!(unit_of(&world, 3005), captain_unit);
+    reorganize(&mut world, 1, "P3001", 100, "");
+    assert_eq!(unit_of(&world, 3001), 0);
+    drain(&mut b_rx);
+    reorganize(&mut world, 2, "P3003", 0, "");
+    assert_eq!(unit_of(&world, 3003), 100);
+    assert!(
+        ids_after_opcode(&drain(&mut b_rx), server_packets::opcodes::SYSTEM_MESSAGE)
+            .contains(&server_packets::sm_ids::ONLY_THE_CLAN_LEADER_IS_ENABLED)
     );
-    assert_eq!(world.clans[&5000].member(3003).unwrap().pledge_type, 100);
-    assert_eq!(world.clans[&5000].member(3005).unwrap().pledge_type, 0);
     assert_eq!(
         world
             .objects
@@ -595,4 +612,41 @@ fn leaving_the_clan_clears_the_academy_state() {
         0,
         "…on the sponsor's side too"
     );
+}
+
+#[test]
+fn a_sponsor_needs_an_apprentice_from_the_academy_and_can_have_only_one() {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    let _leader_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    for (client_id, oid) in [(2, 3003), (3, 3005), (4, 3007)] {
+        let _rx = ingame_player(&mut world, client_id, oid, 0, 0, 0);
+    }
+    install_clan(&mut world, 5000, &[3001, 3003, 3005, 3007]);
+    let set = |world: &mut World, is_set: i32, sponsor: &str, apprentice: &str| {
+        let mut w = PacketWriter::new();
+        w.write_i32(is_set);
+        w.write_string(sponsor);
+        w.write_string(apprentice);
+        academy::handle_set_academy_master(world, 1, &w.into_bytes());
+    };
+    let sponsor_of = |world: &World, oid: i32| world.clans[&5000].member(oid).unwrap().sponsor;
+
+    set(&mut world, 1, "P3001", "P3003");
+    assert_eq!(sponsor_of(&world, 3003), 0, "nobody is in the academy");
+
+    put_in_academy(&mut world, 3003, 20);
+    put_in_academy(&mut world, 3005, 20);
+    set(&mut world, 1, "P3003", "P3005");
+    assert_eq!(sponsor_of(&world, 3005), 0, "both are in the academy");
+
+    set(&mut world, 1, "P3007", "P3003");
+    assert_eq!(sponsor_of(&world, 3003), 3007);
+    // The clan's list still knows the link after the sponsor has logged out.
+    world.objects.remove_component::<Player>(&3007);
+    set(&mut world, 1, "P3007", "P3005");
+    assert_eq!(sponsor_of(&world, 3005), 0, "one apprentice at a time");
+    set(&mut world, 0, "P3001", "P3003");
+    assert_eq!(sponsor_of(&world, 3003), 3007, "3001 is not the sponsor");
+    set(&mut world, 0, "P3007", "P3003");
+    assert_eq!(sponsor_of(&world, 3003), 0);
 }

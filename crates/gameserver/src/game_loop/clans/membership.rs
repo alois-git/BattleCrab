@@ -559,6 +559,15 @@ pub(crate) fn handle_request_oust_pledge_member(world: &mut World, client_id: u3
         warn!("Oust target ({target_name}) is not a member of clan {clan_id}.");
         return;
     };
+    if member.char_id == clan.leader_id {
+        send_sm_with(
+            world,
+            player,
+            sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT,
+            &[],
+        );
+        return;
+    }
     let member_online = client_for_player(world, member.char_id).is_some();
     if member_online && crate::game_loop::combat::has_attack_stance(world, member.char_id) {
         send_sm_with(

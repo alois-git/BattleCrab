@@ -100,17 +100,40 @@ fn a_declaration_needs_able_clans_and_a_valid_target() {
             .contains(&sm_ids::A_CLAN_WAR_CANNOT_BE_DECLARED_AGAINST_A_CLAN_THAT_DOES_NOT_EXIST)
     );
 
-    // Our own clan, a dissolving target, or our clan dissolving: one message.
+    // Our own clan.
     clans::handle_request_start_pledge_war(&mut world, 1, &name_body("Clan5000"));
-    assert!(sm_ids_of(&drain(&mut a_rx)).contains(&sm_ids::THE_TARGET_FOR_DECLARATION_IS_WRONG));
-    world.clans.get_mut(&B_CLAN).unwrap().dissolving_expiry_time = i64::MAX;
+    assert!(
+        sm_ids_of(&drain(&mut a_rx))
+            .contains(&sm_ids::FOOL_YOU_CANNOT_DECLARE_WAR_AGAINST_YOUR_OWN_CLAN)
+    );
+
+    // The target clan is too small. The message names it.
     start(&mut world);
-    assert!(sm_ids_of(&drain(&mut a_rx)).contains(&sm_ids::THE_TARGET_FOR_DECLARATION_IS_WRONG));
-    world.clans.get_mut(&B_CLAN).unwrap().dissolving_expiry_time = 0;
-    world.clans.get_mut(&A_CLAN).unwrap().dissolving_expiry_time = i64::MAX;
-    start(&mut world);
-    assert!(sm_ids_of(&drain(&mut a_rx)).contains(&sm_ids::THE_TARGET_FOR_DECLARATION_IS_WRONG));
-    world.clans.get_mut(&A_CLAN).unwrap().dissolving_expiry_time = 0;
+    let pkts = drain(&mut a_rx);
+    assert!(sm_ids_of(&pkts).contains(&sm_ids::THE_CLAN_S1_CANNOT_DECLARE_A_CLAN_WAR_BECAUSE_THEIR_CLAN_IS_LESS_THAN_LEVEL_THREE_AND_OR_THEY_DO_NOT_HAVE_ENOUGH_MEMBERS));
+    assert!(sm_texts(&pkts).iter().any(|t| t == "Clan5001"));
+    assert!(world.clan_wars.is_empty());
+
+    // A small clan that declared first can be answered.
+    world.clan_wars.push(declare(B_CLAN, A_CLAN));
+
+    // One of the two clans is being dissolved.
+    for clan_id in [A_CLAN, B_CLAN] {
+        world
+            .clans
+            .get_mut(&clan_id)
+            .unwrap()
+            .dissolving_expiry_time = i64::MAX;
+        start(&mut world);
+        assert!(sm_ids_of(&drain(&mut a_rx)).contains(
+            &sm_ids::A_CLAN_WAR_CAN_NOT_BE_DECLARED_AGAINST_A_CLAN_THAT_IS_BEING_DISSOLVED
+        ));
+        world
+            .clans
+            .get_mut(&clan_id)
+            .unwrap()
+            .dissolving_expiry_time = 0;
+    }
 
     // Same alliance.
     world.clans.get_mut(&A_CLAN).unwrap().ally_id = 77;
@@ -123,24 +146,15 @@ fn a_declaration_needs_able_clans_and_a_valid_target() {
     world.clans.get_mut(&A_CLAN).unwrap().ally_id = 0;
     world.clans.get_mut(&B_CLAN).unwrap().ally_id = 0;
 
-    // The target clan too small.
-    start(&mut world);
-    assert!(sm_ids_of(&drain(&mut a_rx)).contains(&level_or_members));
-    assert!(world.clan_wars.is_empty());
-
-    // A small clan that declared first can be answered.
-    world.clan_wars.push(declare(B_CLAN, A_CLAN));
     start(&mut world);
     assert!(wars::mutual_war_between(&world, A_CLAN, B_CLAN));
     drain(&mut a_rx);
 
-    // Already declared: the "5 days" message, naming the clan.
+    // Already declared.
     start(&mut world);
-    let pkts = drain(&mut a_rx);
-    assert!(sm_ids_of(&pkts).contains(
-        &sm_ids::YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN
+    assert!(sm_ids_of(&drain(&mut a_rx)).contains(
+        &sm_ids::WAR_HAS_ALREADY_BEEN_DECLARED_AGAINST_THAT_CLAN_BUT_I_LL_MAKE_NOTE_THAT_YOU_REALLY_DON_T_LIKE_THEM
     ));
-    assert!(sm_texts(&pkts).iter().any(|t| t == "Clan5001"));
     assert_eq!(world.clan_wars.len(), 2, "no second row");
 
     // At most 30 declarations at once; being declared on does not count.
@@ -265,20 +279,12 @@ fn stop_and_surrender_withdraw_only_our_declaration() {
 
     // An unknown clan, or one we have not declared on.
     clans::handle_request_stop_pledge_war(&mut world, 1, &name_body("Ghosts"));
-    assert!(
-        sm_texts(&drain(&mut a_rx))
-            .iter()
-            .any(|t| t == "No such clan.")
-    );
+    assert!(sm_ids_of(&drain(&mut a_rx)).is_empty());
     world.clans.insert(5002, world.clans[&B_CLAN].clone());
     world.clans.get_mut(&5002).unwrap().id = 5002;
     world.clans.get_mut(&5002).unwrap().name = "Clan5002".into();
     clans::handle_request_stop_pledge_war(&mut world, 1, &name_body("Clan5002"));
-    assert!(
-        sm_texts(&drain(&mut a_rx))
-            .iter()
-            .any(|t| t == "You aren't at war with this clan.")
-    );
+    assert!(sm_ids_of(&drain(&mut a_rx)).contains(&sm_ids::YOU_ARE_NOT_INVOLVED_IN_A_CLAN_WAR_2));
 
     // Without the privilege.
     clans::handle_request_stop_pledge_war(&mut world, 3, &name_body("Clan5001"));

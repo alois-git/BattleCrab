@@ -590,6 +590,15 @@ pub(crate) fn handle_ally_leave(world: &mut World, client_id: u32) {
         send_sm_with(world, player, sm_ids::ALLIANCE_LEADERS_CANNOT_WITHDRAW, &[]);
         return;
     }
+    if is_in_siege_battle(world, clan_id) {
+        send_sm_with(
+            world,
+            player,
+            sm_ids::YOU_CANNOT_LEAVE_WHILE_PARTICIPATING_IN_A_SIEGE_BATTLE,
+            &[],
+        );
+        return;
+    }
     leave_alliance(world, clan_id, now_millis(), ALLY_PENALTY_TYPE_CLAN_LEAVED);
     send_sm_with(
         world,
@@ -648,6 +657,15 @@ pub(crate) fn handle_ally_dismiss(world: &mut World, client_id: u32, body: &[u8]
     }
     if target.ally_id != ally_id {
         send_sm_with(world, player, sm_ids::DIFFERENT_ALLIANCE, &[]);
+        return;
+    }
+    if is_in_siege_battle(world, target_id) {
+        send_sm_with(
+            world,
+            player,
+            sm_ids::YOU_CANNOT_BANISH_A_CLAN_FROM_AN_ALLIANCE_WHILE_THE_CLAN_IS_PARTICIPATING_IN_A_SIEGE,
+            &[],
+        );
         return;
     }
 

@@ -287,3 +287,39 @@ fn ally_leave_dismiss_dissolve_penalties() {
         )
     );
 }
+
+#[test]
+fn a_clan_stays_in_its_alliance_during_a_siege() {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    let mut leader_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let mut ally_rx = ingame_player(&mut world, 2, 3003, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001]);
+    install_clan(&mut world, 5001, &[3003]);
+    for clan_id in [5000, 5001] {
+        world.clans.get_mut(&clan_id).unwrap().ally_id = 5000;
+    }
+    let mut siege = model::siege::Siege::new(1);
+    siege.in_progress = true;
+    siege.clans.push(model::siege::SiegeClan {
+        clan_id: 5001,
+        kind: model::siege::SiegeClanType::Attacker,
+    });
+    world.sieges.insert(1, siege);
+    drain(&mut leader_rx);
+    drain(&mut ally_rx);
+
+    clans::handle_ally_leave(&mut world, 2);
+    clans::handle_ally_dismiss(&mut world, 1, &name_body("Clan5001"));
+    assert_eq!(world.clans[&5001].ally_id, 5000);
+    let messages = |rx: &mut tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>| {
+        ids_after_opcode(&drain(rx), server_packets::opcodes::SYSTEM_MESSAGE)
+    };
+    assert!(
+        messages(&mut ally_rx).contains(
+            &server_packets::sm_ids::YOU_CANNOT_LEAVE_WHILE_PARTICIPATING_IN_A_SIEGE_BATTLE
+        )
+    );
+    assert!(messages(&mut leader_rx).contains(
+        &server_packets::sm_ids::YOU_CANNOT_BANISH_A_CLAN_FROM_AN_ALLIANCE_WHILE_THE_CLAN_IS_PARTICIPATING_IN_A_SIEGE
+    ));
+}

@@ -16,7 +16,7 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{clans, helpers};
 use crate::model::Player;
-use crate::model::clan::ClanMember;
+use crate::model::clan::{Clan, ClanMember, SUBUNIT_ACADEMY};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
@@ -543,6 +543,11 @@ pub(crate) fn handle_request_pledge_member_info(world: &World, client_id: u32, e
         member.title = p.title.clone();
         member.power_grade = p.power_grade;
     }
+    send_member_info(world, client_id, clan_id, member);
+}
+
+/// Shows a member's details in the clan window.
+fn send_member_info(world: &World, client_id: u32, clan_id: i32, member: ClanMember) {
     // For a member of a unit this is the name of the unit.
     let unit_name = world
         .clans
@@ -589,6 +594,10 @@ pub(crate) fn handle_request_pledge_set_member_power_grade(
         .get(&clan_id)
         .is_some_and(|c| c.has_privilege(player, privs, CL_MANAGE_RANKS));
     if !has_priv {
+        helpers::send_sm_bare_to_player(world, player, sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+        return;
+    }
+    if !(1..=9).contains(&grade) {
         return;
     }
     let Some((_, member)) = clan_member_by_name(world, player, &name) else {
@@ -650,78 +659,94 @@ pub(crate) fn handle_request_pledge_reorganize_member(
         return;
     };
     let mut r = PacketReader::new(ex_body);
-    let Some(is_selected) = r.read_i32() else {
+    let (Some(is_member_selected), Some(member_name), Some(new_pledge_type), Some(selected_name)) =
+        (r.read_i32(), r.read_string(), r.read_i32(), r.read_string())
+    else {
         return;
     };
-    let Some(member_name) = r.read_string() else {
+    let Some((clan_id, _)) = clans::clan_and_privs(world, player) else {
         return;
     };
-    let Some(new_pledge_type) = r.read_i32() else {
-        return;
-    };
-    let Some(selected_member) = r.read_string() else {
-        return;
-    };
-    if is_selected == 0 {
-        return;
-    }
-    let Some((clan_id, privs)) = clans::clan_and_privs(world, player) else {
-        return;
-    };
-    if clan_id == 0 {
-        return;
-    }
     let Some(clan) = world.clans.get(&clan_id) else {
         return;
     };
-    if !clan.has_privilege(player, privs, CL_MANAGE_RANKS) {
+    if clan.leader_id != player {
+        helpers::send_sm_bare_to_player(world, player, sm_ids::ONLY_THE_CLAN_LEADER_IS_ENABLED);
         return;
     }
-    // A malformed/hacked target type: the client only ever offers 0 or a real
-    // sub-unit id, so anything else is dropped defensively.
-    if new_pledge_type != 0 && !clan.sub_pledges.contains_key(&new_pledge_type) {
-        return;
-    }
-    let leader_id = clan.leader_id;
-    let Some(m1) = clan.member_by_name(&member_name).cloned() else {
+    let Some(member) = clan.member_by_name(&member_name).cloned() else {
         return;
     };
-    let Some(m2) = clan.member_by_name(&selected_member).cloned() else {
-        return;
+    // Without a selected member the member just joins the new unit. Otherwise the two change
+    // places.
+    let swapped = (is_member_selected != 0)
+        .then(|| clan.member_by_name(&selected_name).cloned())
+        .flatten();
+    let has_place = if is_member_selected == 0 {
+        clan.sub_pledge_members_count(new_pledge_type) < clan.max_members_of(new_pledge_type)
+    } else {
+        swapped
+            .as_ref()
+            .is_some_and(|s| s.pledge_type == new_pledge_type && can_change_unit(clan, s))
     };
-    if m1.char_id == leader_id || m2.char_id == leader_id {
-        return;
-    }
-    let old_pledge_type = m1.pledge_type;
-    if old_pledge_type == new_pledge_type {
+    let is_known_unit = new_pledge_type == 0
+        || new_pledge_type != SUBUNIT_ACADEMY && clan.sub_pledges.contains_key(&new_pledge_type);
+    if !is_known_unit
+        || member.pledge_type == new_pledge_type
+        || !can_change_unit(clan, &member)
+        || !has_place
+    {
+        // The client has already moved the member in its window.
+        send_member_info(world, client_id, clan_id, member);
         return;
     }
 
-    if let Some(c) = world.clans.get_mut(&clan_id) {
-        if let Some(m) = c.members.iter_mut().find(|m| m.char_id == m1.char_id) {
-            m.pledge_type = new_pledge_type;
-        }
-        if let Some(m) = c.members.iter_mut().find(|m| m.char_id == m2.char_id) {
-            m.pledge_type = old_pledge_type;
-        }
-    }
-    for (oid, pledge_type) in [(m1.char_id, new_pledge_type), (m2.char_id, old_pledge_type)] {
-        let _ = world.db.send(DbCommand::UpdateCharPledgeType {
-            char_id: oid,
-            pledge_type,
-        });
-        let clan_rank = world
-            .clans
-            .get(&clan_id)
-            .map(|c| c.pledge_class_of(oid))
-            .unwrap_or(0);
-        if let Some(mp) = world.objects.get_component_mut::<Player>(&oid) {
-            mp.pledge_type = pledge_type;
-            mp.set_clan_rank(clan_rank);
-        }
-        crate::game_loop::character::player_info::broadcast_user_info(world, oid);
+    let old_pledge_type = member.pledge_type;
+    move_to_unit(world, clan_id, member.char_id, new_pledge_type);
+    if let Some(swapped) = swapped {
+        move_to_unit(world, clan_id, swapped.char_id, old_pledge_type);
     }
     broadcast_clan_status(world, clan_id);
+}
+
+/// The clan leader, the captains and the academy members stay in their unit.
+fn can_change_unit(clan: &Clan, member: &ClanMember) -> bool {
+    member.pledge_type != SUBUNIT_ACADEMY
+        && member.char_id != clan.leader_id
+        && clan.leader_sub_pledge_of(member.char_id) == 0
+}
+
+/// Moves a member to another unit, where they get the usual rank of that unit.
+fn move_to_unit(world: &mut World, clan_id: i32, member_id: i32, pledge_type: i32) {
+    let grade = match pledge_type {
+        100 | 200 => 7,
+        1001 | 1002 | 2001 | 2002 => 8,
+        _ => 6,
+    };
+    let Some(clan) = world.clans.get_mut(&clan_id) else {
+        return;
+    };
+    if let Some(m) = clan.members.iter_mut().find(|m| m.char_id == member_id) {
+        m.pledge_type = pledge_type;
+        m.power_grade = grade;
+    }
+    let clan_rank = clan.pledge_class_of(member_id);
+    let privs = clan.rank_privs_of(grade);
+    if let Some(p) = world.objects.get_component_mut::<Player>(&member_id) {
+        p.pledge_type = pledge_type;
+        p.power_grade = grade;
+        p.clan_privs = privs;
+        p.set_clan_rank(clan_rank);
+    }
+    let _ = world.db.send(DbCommand::UpdateCharPledgeType {
+        char_id: member_id,
+        pledge_type,
+    });
+    let _ = world.db.send(DbCommand::UpdateCharPowerGrade {
+        char_id: member_id,
+        power_grade: grade,
+    });
+    crate::game_loop::character::player_info::broadcast_user_info(world, member_id);
 }
 
 /// Names a new clan leader. The change happens at the weekly reset, or at once if
@@ -874,6 +899,15 @@ pub(crate) fn handle_request_give_nick_name(world: &mut World, client_id: u32, b
         None => return,
     };
 
+    if !is_valid_title(&title) {
+        helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::NOT_WORKING_PLEASE_TRY_AGAIN_LATER,
+        );
+        return;
+    }
+
     // "Noblesse can bestow a title to themselves".
     if is_noble && target.eq_ignore_ascii_case(&own_name) {
         set_title_and_broadcast(world, player, title);
@@ -916,7 +950,24 @@ pub(crate) fn handle_request_give_nick_name(world: &mut World, client_id: u32, b
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::THAT_PLAYER_IS_NOT_ONLINE);
         return;
     }
-    set_title_and_broadcast(world, member_id, title);
+    set_title_and_broadcast(world, member_id, title.clone());
+    if member_id != player {
+        let member_name = helpers::player_name_or_empty(world, member_id);
+        helpers::send_sm_to_player(
+            world,
+            player,
+            sm_ids::CLAN_MEMBER_S1_S_TITLE_HAS_BEEN_CHANGED_TO_S2,
+            &[SmParam::Text(member_name), SmParam::Text(title)],
+        );
+    }
+}
+
+/// At most 16 letters, digits, spaces and the signs that aCis allows (`TitleRegexPattern`).
+fn is_valid_title(title: &str) -> bool {
+    title.chars().count() <= 16
+        && title
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || " !@#$&()-`.+,/\"".contains(c))
 }
 
 fn set_title_and_broadcast(world: &mut World, oid: i32, title: String) {

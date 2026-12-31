@@ -482,3 +482,81 @@ fn enter_world_derives_privs_from_rank_table() {
     let p = world.objects.get_component::<Player>(&3002).unwrap();
     assert_eq!((p.clan_privs, p.power_grade), (0x0C, 5));
 }
+
+/// The leader at client 1 and a member at client 2, whose rank gives all privileges.
+fn leader_and_trusted_member() -> (
+    World,
+    tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>,
+    tokio::sync::mpsc::UnboundedReceiver<bytes::Bytes>,
+) {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    let mut leader_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let mut member_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001, 3002]);
+    world.clans.get_mut(&5000).unwrap().level = 3;
+    world
+        .objects
+        .get_component_mut::<Player>(&3002)
+        .unwrap()
+        .clan_privs = model::clan::ALL_CLAN_PRIVILEGES;
+    drain(&mut leader_rx);
+    drain(&mut member_rx);
+    (world, leader_rx, member_rx)
+}
+
+#[test]
+fn a_title_has_at_most_16_plain_signs_and_the_giver_is_told() {
+    let (mut world, mut leader_rx, _member_rx) = leader_and_trusted_member();
+    let mut give = |title: &str| {
+        let mut w = PacketWriter::new();
+        w.write_string("P3002");
+        w.write_string(title);
+        clans::handle_request_give_nick_name(&mut world, 1, &w.into_bytes());
+        let messages = ids_after_opcode(
+            &drain(&mut leader_rx),
+            server_packets::opcodes::SYSTEM_MESSAGE,
+        );
+        let member = world.objects.get_component::<Player>(&3002).unwrap();
+        (member.title.clone(), messages)
+    };
+    let (title, messages) = give("Tower (+3) Guard");
+    assert_eq!(title, "Tower (+3) Guard");
+    assert!(
+        messages.contains(&server_packets::sm_ids::CLAN_MEMBER_S1_S_TITLE_HAS_BEEN_CHANGED_TO_S2)
+    );
+    for refused in ["Seventeen letters", "Line\nbreak"] {
+        let (title, messages) = give(refused);
+        assert_eq!(title, "Tower (+3) Guard");
+        assert!(messages.contains(&server_packets::sm_ids::NOT_WORKING_PLEASE_TRY_AGAIN_LATER));
+    }
+}
+
+#[test]
+fn a_rank_is_between_1_and_9() {
+    let (mut world, _leader_rx, _member_rx) = leader_and_trusted_member();
+    let before = world.clans[&5000].member(3002).unwrap().power_grade;
+    for grade in [-1, 0, 10] {
+        clans::handle_request_pledge_set_member_power_grade(
+            &mut world,
+            1,
+            &member_grade_body("P3002", grade),
+        );
+        assert_eq!(world.clans[&5000].member(3002).unwrap().power_grade, before);
+    }
+}
+
+#[test]
+fn nobody_can_dismiss_the_clan_leader() {
+    let (mut world, _leader_rx, mut member_rx) = leader_and_trusted_member();
+    let mut w = PacketWriter::new();
+    w.write_string("P3001");
+    clans::handle_request_oust_pledge_member(&mut world, 2, &w.into_bytes());
+    assert!(world.clans[&5000].member(3001).is_some());
+    assert!(
+        ids_after_opcode(
+            &drain(&mut member_rx),
+            server_packets::opcodes::SYSTEM_MESSAGE
+        )
+        .contains(&server_packets::sm_ids::YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT)
+    );
+}

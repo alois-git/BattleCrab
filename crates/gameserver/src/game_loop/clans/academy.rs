@@ -215,7 +215,10 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
     else {
         return;
     };
-    // Whichever of the two sits in the academy is the apprentice.
+    // An apprentice is in the academy and a sponsor is not.
+    if set != 0 && (current.1 == SUBUNIT_ACADEMY) == (target.1 == SUBUNIT_ACADEMY) {
+        return;
+    }
     let (apprentice, sponsor) = if current.1 == SUBUNIT_ACADEMY {
         (current.0, target.0)
     } else {
@@ -227,13 +230,17 @@ pub(crate) fn handle_set_academy_master(world: &mut World, client_id: u32, body:
         (target_name.clone(), current_name.clone())
     };
 
+    // The clan's list also knows the links of members who are offline.
     let links_of = |world: &World, id: i32| -> (i32, i32) {
         world
-            .objects
-            .get_component::<Player>(&id)
-            .map(|p| (p.apprentice, p.sponsor))
-            .unwrap_or((0, 0))
+            .clans
+            .get(&clan_id)
+            .and_then(|c| c.member(id))
+            .map_or((0, 0), |m| (m.apprentice, m.sponsor))
     };
+    if set == 0 && links_of(world, apprentice).1 != sponsor {
+        return;
+    }
 
     let message = if set == 0 {
         clear_mentorship(world, apprentice, links_of(world, apprentice).0, sponsor);
