@@ -691,3 +691,64 @@ fn a_dead_pet_cannot_be_given_items() {
         server_packets::sm_ids::YOUR_PET_IS_MOTIONLESS_AND_ANY_ATTEMPT_YOU_MAKE_TO_GIVE_IT_SOMETHING_GOES_UNRECOGNIZED
     ));
 }
+
+fn summoned_wolf_and_heavy_food(world: &mut World, food_weight: i32, count: i64) -> (i32, i32) {
+    let collar = give_collar(world);
+    register_food(world, 100);
+    let mut food = world.data.item_data.get(WOLF_FOOD).cloned().unwrap();
+    food.weight = food_weight;
+    world.data.item_data.insert_for_test(food);
+    park_collar(world, collar);
+    let pet = summon_pet(world, OWNER).unwrap();
+    let World { data, objects, .. } = world;
+    let food_oid = objects
+        .get_component_mut::<Inventory>(&OWNER)
+        .unwrap()
+        .add_item(&data.item_data, 7_300_001, WOLF_FOOD, count);
+    (pet, food_oid)
+}
+
+fn give_to_pet(world: &mut World, object_id: i32, count: i32) {
+    let body = [object_id.to_le_bytes(), count.to_le_bytes()].concat();
+    crate::game_loop::servitor::handle_give_item_to_pet(world, CID, &body);
+}
+
+#[test]
+fn a_pet_carries_items_up_to_its_weight_limit() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let (pet, food) = summoned_wolf_and_heavy_food(&mut world, 1000, 1000);
+    let limit = crate::game_loop::stats::weight::max_load(&world, pet);
+    assert!(limit > 1000);
+
+    give_to_pet(&mut world, food, limit / 1000 + 1);
+    let food_in = |world: &World| {
+        let bag = world.objects.get_component::<PetInventory>(&OWNER);
+        bag.unwrap().0.count_of(WOLF_FOOD)
+    };
+    assert_eq!(food_in(&world), 0);
+    assert!(has_system_message(
+        &drain(&mut rx),
+        server_packets::sm_ids::UNABLE_TO_PLACE_ITEM_YOUR_PET_IS_TOO_ENCUMBERED
+    ));
+
+    give_to_pet(&mut world, food, limit / 1000);
+    assert_eq!(food_in(&world), i64::from(limit / 1000));
+}
+
+#[test]
+fn a_heavily_loaded_pet_walks_at_half_speed() {
+    let (mut world, _db, _l) = servitor_world();
+    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let (pet, food) = summoned_wolf_and_heavy_food(&mut world, 1000, 1000);
+    let run_speed = |world: &World| {
+        let speeds = world
+            .objects
+            .get_component::<crate::model::components::stats::Speeds>(&pet);
+        speeds.unwrap().run_spd
+    };
+    let unloaded_speed = run_speed(&world);
+    let limit = crate::game_loop::stats::weight::max_load(&world, pet);
+    give_to_pet(&mut world, food, limit * 7 / 10 / 1000);
+    assert_eq!(run_speed(&world), unloaded_speed / 2.0);
+}

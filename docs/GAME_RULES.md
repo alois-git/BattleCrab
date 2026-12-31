@@ -209,6 +209,8 @@ Pets
 - The weapon and armour of a pet join its base stats, so STR, MEN and the level
   raise them too.
 - Below half its food a pet attacks and moves at half speed.
+- A pet carries 34,500 × its CON bonus (aCis). From half of that on it recovers half as
+  fast, from two thirds on it also walks at half speed, and at the limit it stands still.
 
 Left as they are: line of sight is checked for all weapons (C4: bows only), the
 damage spread of monsters and bare hands, and the exact split of the damage

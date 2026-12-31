@@ -133,8 +133,9 @@ pub(crate) fn recalculate_pet_stats(world: &mut World, pet_oid: i32) {
     world.objects.add_components(&pet_oid, combat);
     // Pets and servitors have no speed limit, unlike players.
     let summon_cap = world.data.combat_caps.max_run_speed_summon;
-    speeds.run_spd = speeds.run_spd.min(summon_cap) * hunger_factor;
-    speeds.walk_spd = speeds.walk_spd.min(summon_cap) * hunger_factor;
+    let (load_factor, _) = crate::game_loop::stats::weight::pet_load_factors(world, pet_oid);
+    speeds.run_spd = speeds.run_spd.min(summon_cap) * hunger_factor * load_factor;
+    speeds.walk_spd = speeds.walk_spd.min(summon_cap) * hunger_factor * load_factor;
     // A running pet keeps running.
     if let Some(current) = world
         .objects

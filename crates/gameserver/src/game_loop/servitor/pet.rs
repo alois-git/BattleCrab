@@ -402,6 +402,15 @@ fn pet_pickup_item(world: &mut World, pet_oid: i32, item_oid: i32) {
         );
         return;
     }
+    if !super::feeding::can_pet_carry_weight_of(world, owner_oid, pet_oid, g.item_id, g.count) {
+        crate::game_loop::helpers::send_action_failed(world, client_id);
+        crate::game_loop::helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            server_packets::sm_ids::UNABLE_TO_PLACE_ITEM_YOUR_PET_IS_TOO_ENCUMBERED,
+        );
+        return;
+    }
     let Some(region) = position::region_cell_of(world, item_oid) else {
         return;
     };
@@ -441,7 +450,7 @@ fn pet_pickup_item(world: &mut World, pet_oid: i32, item_oid: i32) {
             super::feeding::added_item_change(&pi.0, oid, g.count)
         })
         .unwrap_or_default();
-    super::feeding::send_pet_inventory_update(world, owner_oid, &changes);
+    super::feeding::on_pet_bag_changed(world, owner_oid, &changes);
 }
 
 /// Whether the pet can carry the item. A stack it already has needs no new slot.

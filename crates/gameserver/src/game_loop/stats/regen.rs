@@ -350,7 +350,7 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
             continue;
         };
         let is_raid = matches!(t.type_name.as_str(), "RaidBoss" | "GrandBoss");
-        let (mut hp_mul, mp_mul) = if is_raid {
+        let (mut hp_mul, mut mp_mul) = if is_raid {
             (
                 world.cfg.npc.raid_hp_regen_multiplier,
                 world.cfg.npc.raid_mp_regen_multiplier,
@@ -383,11 +383,16 @@ pub(crate) fn run_npc_regen_tick(world: &mut World) {
                     .map(|row| (p.level, row))
             });
         let (level, base_hp_regen, base_mp_regen) = match pet_row {
-            Some((level, row)) => (
-                level,
-                row.regen_hp * world.cfg.npc.pet_hp_regen_multiplier,
-                row.regen_mp * world.cfg.npc.pet_mp_regen_multiplier,
-            ),
+            Some((level, row)) => {
+                let (_, load_factor) = super::weight::pet_load_factors(world, oid);
+                hp_mul *= load_factor;
+                mp_mul *= load_factor;
+                (
+                    level,
+                    row.regen_hp * world.cfg.npc.pet_hp_regen_multiplier,
+                    row.regen_mp * world.cfg.npc.pet_mp_regen_multiplier,
+                )
+            }
             None => (t.level, t.base_hp_reg, t.base_mp_reg),
         };
         let level_bonus = (f64::from(level) + 89.0) / 100.0;

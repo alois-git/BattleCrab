@@ -167,7 +167,7 @@ pub(crate) fn handle_feed_tick(world: &mut World, pet_oid: i32) {
                 for (skill_id, skill_level) in item_skills(world, food_id) {
                     apply_food_skill(world, pet_oid, skill_id, skill_level);
                 }
-                send_pet_inventory_update(world, owner, &changes);
+                on_pet_bag_changed(world, owner, &changes);
             }
             if is_uncontrollable(world, pet_oid) {
                 notify_owner(
@@ -202,8 +202,32 @@ pub(crate) fn send_pet_item_list(world: &World, owner_oid: i32) {
     );
 }
 
-/// Tells the owner what changed in the pet's bag.
-pub(crate) fn send_pet_inventory_update(
+/// Tells the owner what changed in the pet's bag. The new weight can make the pet slower or
+/// faster.
+pub(crate) fn on_pet_bag_changed(
+    world: &mut World,
+    owner_oid: i32,
+    changes: &[crate::model::inventory::ItemChange],
+) {
+    send_pet_inventory_update(world, owner_oid, changes);
+    let Some(pet_oid) = pet_of(world, owner_oid) else {
+        return;
+    };
+    let run_speed = |world: &World| {
+        world
+            .objects
+            .get_component::<crate::model::components::stats::Speeds>(&pet_oid)
+            .map(|speeds| speeds.run_spd)
+    };
+    let speed_before = run_speed(world);
+    super::recalculate_pet_stats(world, pet_oid);
+    if run_speed(world) != speed_before {
+        super::broadcast_summon_info(world, pet_oid, false);
+    }
+    super::send_pet_info(world, owner_oid, pet_oid, PetInfoKind::Default);
+}
+
+fn send_pet_inventory_update(
     world: &World,
     owner_oid: i32,
     changes: &[crate::model::inventory::ItemChange],
@@ -346,16 +370,7 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         );
         return;
     }
-    let pet_load = world
-        .objects
-        .get_component::<crate::model::inventory::PetInventory>(&owner)
-        .map_or(0, |pi| {
-            crate::game_loop::stats::weight::total_load(&pi.0, &world.data)
-        });
-    let added_weight = amount.saturating_mul(i64::from(template.weight));
-    if pet_load + added_weight
-        > i64::from(crate::game_loop::stats::weight::max_load(world, pet_oid))
-    {
+    if !can_pet_carry_weight_of(world, owner, pet_oid, item.item_id, amount) {
         send_sm(
             world,
             owner,
@@ -367,7 +382,25 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         return;
     };
     inventory::send_inventory_update(world, owner, vec![given]);
-    send_pet_inventory_update(world, owner, &[received]);
+    on_pet_bag_changed(world, owner, &[received]);
+}
+
+/// Whether the items are light enough for the pet, together with what it already carries.
+pub(super) fn can_pet_carry_weight_of(
+    world: &World,
+    owner: i32,
+    pet_oid: i32,
+    item_id: i32,
+    count: i64,
+) -> bool {
+    use crate::game_loop::stats::weight;
+    let load = world
+        .objects
+        .get_component::<crate::model::inventory::PetInventory>(&owner)
+        .map_or(0, |bag| weight::total_load(&bag.0, &world.data));
+    let unit_weight = world.data.item_data.get(item_id).map_or(0, |t| t.weight);
+    load + count.saturating_mul(i64::from(unit_weight))
+        <= i64::from(weight::max_load(world, pet_oid))
 }
 
 /// Whether a pet can carry the item. Hero items, arrows, shots and items that cannot be
@@ -501,7 +534,7 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
     let Some((given, received)) = move_with_pet(world, owner, object_id, amount, false) else {
         return;
     };
-    send_pet_inventory_update(world, owner, &[given]);
+    on_pet_bag_changed(world, owner, &[given]);
     inventory::send_inventory_update(world, owner, vec![received]);
     // Gear taken off the pet's paperdoll changes its stats.
     if worn {

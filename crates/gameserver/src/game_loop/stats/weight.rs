@@ -16,6 +16,7 @@ const ABOVE_WEIGHT_LIMIT_LEVEL: i32 = 4;
 
 /// The weight that a character can carry with a CON bonus of 1.
 const BASE_LOAD_PER_CON_BONUS: f64 = 69_000.0;
+const PET_BASE_LOAD_PER_CON_BONUS: f64 = 34_500.0;
 
 /// The weight of everything the character has, including worn items.
 pub(crate) fn total_load(inventory: &Inventory, data: &crate::data::GameData) -> i64 {
@@ -30,18 +31,22 @@ pub(crate) fn total_load(inventory: &Inventory, data: &crate::data::GameData) ->
         .sum()
 }
 
-/// The most a character can carry. It depends on CON, `AltWeightLimit` and skills.
+/// The most a character or a pet can carry. It depends on CON, `AltWeightLimit` and skills.
 pub(crate) fn max_load(world: &World, object_id: i32) -> i32 {
-    let Some(base) = world
+    let character_con = world
         .objects
         .get_component::<components::stats::BaseStats>(&object_id)
-    else {
+        .map(|base| base.con);
+    let (con, load_per_con_bonus) = if let Some(con) = character_con {
+        (con, BASE_LOAD_PER_CON_BONUS)
+    } else if let Some(template) = crate::game_loop::npc::npc_template(world, object_id) {
+        (template.base_con, PET_BASE_LOAD_PER_CON_BONUS)
+    } else {
         return 0;
     };
-    let bonus = world.data.stat_bonus.con_bonus(base.con);
+    let bonus = world.data.stat_bonus.con_bonus(con);
     // Skills change the result of the formula, which is rounded down first.
-    let base_load =
-        (bonus * BASE_LOAD_PER_CON_BONUS * world.cfg.character.alt_weight_limit).floor();
+    let base_load = (bonus * load_per_con_bonus * world.cfg.character.alt_weight_limit).floor();
     stat_value(
         world,
         object_id,
@@ -89,6 +94,23 @@ pub(crate) fn penalty_level(load: i64, max_load: i32, diet: bool) -> i32 {
         3
     } else {
         4
+    }
+}
+
+/// How much of its speed and of its recovery a loaded pet keeps (aCis).
+pub(crate) fn pet_load_factors(world: &World, pet_oid: i32) -> (f64, f64) {
+    let load = crate::game_loop::servitor::owner_of(world, pet_oid)
+        .and_then(|owner| {
+            world
+                .objects
+                .get_component::<crate::model::inventory::PetInventory>(&owner)
+        })
+        .map_or(0, |bag| total_load(&bag.0, &world.data));
+    match penalty_level(load, max_load(world, pet_oid), false) {
+        0 => (1.0, 1.0),
+        1 => (1.0, 0.5),
+        2 | 3 => (0.5, 0.5),
+        _ => (0.0, 0.1),
     }
 }
 
