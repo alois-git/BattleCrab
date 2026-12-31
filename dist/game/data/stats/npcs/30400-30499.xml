@@ -867,7 +867,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status attackable="false" undying="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="15" /> <!-- Elves -->
@@ -896,7 +896,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status attackable="false" undying="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="15" /> <!-- Elves -->
@@ -925,7 +925,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status attackable="false" undying="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="16" /> <!-- Dark Elves -->
@@ -954,7 +954,7 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" undying="false" />
+		<status attackable="false" undying="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4416" level="16" /> <!-- Dark Elves -->

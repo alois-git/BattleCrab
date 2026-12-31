@@ -951,22 +951,29 @@ fn saga_attacker_and_defender_survive_any_hit() {
     }
 }
 
-/// The 62 NPCs of the last fights, Triol's Pawn of Q025, which leaves at 30 HP, and
-/// four that nobody can attack.
+/// The 62 NPCs of the last fights, Triol's Pawn of Q025, which leaves at 30 HP, four guards
+/// of the Elven Village, the holy artefacts of eight castles, and four others that nobody can
+/// attack.
 #[test]
 fn only_npcs_nobody_has_to_kill_are_undying() {
     const NOT_ATTACKABLE: [i32; 4] = [13003, 13005, 29025, 80000];
+    const HOLY_ARTEFACTS: [i32; 8] = [35063, 35105, 35147, 35189, 35233, 35279, 35322, 35323];
     const TRIOLS_PAWN: i32 = 27218;
+    const ELVEN_GUARDS: std::ops::RangeInclusive<i32> = 30430..=30433;
     const ATTACKERS: [std::ops::RangeInclusive<i32>; 4] =
         [27254..=27256, 27262..=27265, 27273..=27285, 27302..=27312];
     let undying: Vec<_> = crate::data::dist::npcs()
         .iter()
         .filter(|t| t.undying)
         .collect();
-    assert_eq!(undying.len(), 62 + 1 + NOT_ATTACKABLE.len());
+    assert_eq!(
+        undying.len(),
+        62 + 1 + ELVEN_GUARDS.count() + HOLY_ARTEFACTS.len() + NOT_ATTACKABLE.len()
+    );
     for t in undying {
         let is_attacker = t.id == TRIOLS_PAWN || ATTACKERS.iter().any(|ids| ids.contains(&t.id));
-        assert!(is_attacker || !t.attackable, "npc {}", t.id);
+        let is_known = is_attacker || HOLY_ARTEFACTS.contains(&t.id);
+        assert!(is_known || !t.attackable, "npc {}", t.id);
     }
 }
 
