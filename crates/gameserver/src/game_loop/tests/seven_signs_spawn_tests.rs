@@ -49,6 +49,8 @@ fn spot(group_id: i32, x: i32, y: i32) -> random_spawn_loc::Model {
 /// One row for each NPC, each with its own place.
 const LILITH: i32 = 25283;
 const ANAKIM: i32 = 25286;
+const CATACOMB_CREST_GROUP: i32 = 88;
+const CREST_AT_THE_CATACOMB_OF_DARK_OMENS: (i32, i32) = (-22594, 13760);
 
 fn ct0_rows() -> (Vec<random_spawn::Model>, Vec<random_spawn_loc::Model>) {
     let groups = vec![
@@ -66,13 +68,19 @@ fn ct0_rows() -> (Vec<random_spawn::Model>, Vec<random_spawn_loc::Model>) {
         group(82, CREST_OF_DUSK, 60, 0, false, false),
         group(83, CREST_OF_DAWN, 60, 0, false, false),
         group(133, TANTAN, 3_600_000, 0, false, true),
+        group(CATACOMB_CREST_GROUP, CREST_OF_DAWN, 60, 0, false, false),
     ];
     let mut locations: Vec<_> = MERCHANT_SPOTS
         .iter()
         .map(|&(x, y)| spot(11, x, y))
         .collect();
     for (i, g) in groups.iter().enumerate().skip(1) {
-        locations.push(spot(g.group_id, 0, 5000 * i as i32));
+        let (x, y) = if g.group_id == CATACOMB_CREST_GROUP {
+            CREST_AT_THE_CATACOMB_OF_DARK_OMENS
+        } else {
+            (0, 5000 * i as i32)
+        };
+        locations.push(spot(g.group_id, x, y));
     }
     (groups, locations)
 }
@@ -256,12 +264,26 @@ fn the_winners_seals_bring_out_their_npcs() {
         ORATOR_OF_REVELATIONS,
         PREACHER_OF_DOOM,
         LILITH,
-        CREST_OF_DAWN,
     ] {
         assert_eq!(standing(&mut world, id), 1, "{id}");
     }
+    assert_eq!(standing(&mut world, CREST_OF_DAWN), 2);
     assert_eq!(standing(&mut world, ANAKIM), 0);
     assert_eq!(standing(&mut world, CREST_OF_DUSK), 0);
+}
+
+#[test]
+fn a_crest_stands_only_at_the_dungeons_of_the_own_seal() {
+    let (mut world, _db) = world_with(Period::SealValidation);
+    dawn_holds_avarice_and_gnosis(&mut world);
+    world.seven_signs.seal_owners[Seal::Gnosis.index()] = Cabal::None;
+    load(&mut world);
+    wait_seconds(&mut world, 30);
+    assert_eq!(
+        standing(&mut world, CREST_OF_DAWN),
+        1,
+        "not at the catacomb"
+    );
 }
 
 #[test]

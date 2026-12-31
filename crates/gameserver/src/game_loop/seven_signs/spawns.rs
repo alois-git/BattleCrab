@@ -4,10 +4,11 @@
 //! After the competition the winning side brings some of them. With the Seal of Gnosis
 //! these are the two Blacksmiths of Mammon, the orators and the preachers. With the Seal of
 //! Avarice these are the two Merchants of Mammon and the raid boss, Lilith for Dawn and Anakim
-//! for Dusk.
+//! for Dusk. The crest of the winners stands at the dungeons of the seals they own.
 
 use crate::game_loop::auto_spawn;
 use crate::game_loop::npc::spawn_scripts;
+use crate::model::auto_spawn::AutoSpawnGroup;
 use crate::model::seven_signs::{Cabal, Seal};
 use crate::world::World;
 
@@ -16,8 +17,17 @@ pub(crate) const MAMMON_BLACKSMITH: i32 = 31126;
 pub(crate) const MAMMON_MARKETEER: i32 = 31092;
 pub(crate) const PREACHER_OF_DOOM: i32 = 31093;
 pub(crate) const ORATOR_OF_REVELATIONS: i32 = 31094;
-pub(crate) const CREST_OF_DUSK: i32 = 31170;
-pub(crate) const CREST_OF_DAWN: i32 = 31171;
+pub(crate) const CREST_OF_DAWN: i32 = 31170;
+pub(crate) const CREST_OF_DUSK: i32 = 31171;
+/// The crests at the entrances of the six catacombs. The others are at necropolises.
+const CATACOMB_CRESTS: [(i32, i32); 6] = [
+    (-22594, 13760),
+    (43074, 170560),
+    (39872, 144193),
+    (74561, 78656),
+    (110784, 84800),
+    (137278, 79936),
+];
 /// Names of their groups in `RaidbossSpawns.xml`.
 const LILITH_GROUP: &str = "necropolis_lilith";
 const ANAKIM_GROUP: &str = "necropolis_anakim";
@@ -73,19 +83,35 @@ pub(crate) fn update(world: &mut World) {
     if avarice_owner == winner && avarice_owner != Cabal::None {
         quiet_unless_configured(world, &merchants);
         switch_on_if_off(world, &merchants);
-        let (crests_on, crests_off) = if winner == Cabal::Dawn {
-            (&dawn_crests, &dusk_crests)
-        } else {
-            (&dusk_crests, &dawn_crests)
-        };
         set_necropolis_boss(world, Some(winner));
-        switch_on_if_off(world, crests_on);
-        switch(world, crests_off, false);
     } else {
-        for list in [&merchants, &dawn_crests, &dusk_crests] {
-            switch(world, list, false);
-        }
+        switch(world, &merchants, false);
         set_necropolis_boss(world, None);
+    }
+    for (crests, cabal) in [(dawn_crests, Cabal::Dawn), (dusk_crests, Cabal::Dusk)] {
+        for index in crests {
+            let owner = match seal_of_crest(&world.auto_spawns.groups[index]) {
+                Seal::Gnosis => gnosis_owner,
+                _ => avarice_owner,
+            };
+            if cabal == winner && owner == winner {
+                switch_on_if_off(world, &[index]);
+            } else {
+                switch(world, &[index], false);
+            }
+        }
+    }
+}
+
+fn seal_of_crest(crest: &AutoSpawnGroup) -> Seal {
+    let is_at_catacomb = crest
+        .locations
+        .iter()
+        .any(|&(x, y, _, _)| CATACOMB_CRESTS.contains(&(x, y)));
+    if is_at_catacomb {
+        Seal::Gnosis
+    } else {
+        Seal::Avarice
     }
 }
 
