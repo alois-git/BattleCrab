@@ -1600,6 +1600,12 @@ price named (CT_0 looks at the first line of the item only).
 - **A new round of the Seven Signs** (aCis) — sides, scores and festival records are cleared
   when the competition starts, not already at the end of the seal validation. Every change of
   the period plays music. In the seal validation the sky has the colour of the winning side.
+- **Monsters of the catacombs and necropolises** (aCis) — during the competition the monsters
+  of both sides stand there. In the seal validation they follow the owner of the seal (Gnosis
+  for catacombs, Avarice for necropolises): Lilim and Lith for Dawn, Nephilim and Gigants for
+  Dusk, only undead and beasts if nobody owns it. In the 15 minutes between two periods the
+  dungeons are empty. In CT_0 the monsters never change. The C4 server has the events for it,
+  but the C4 data that we have do not use them.
 - **Where Mammon's people stand** (aCis) — in the seal validation there are two merchants and
   two blacksmiths, each in its own four or three dungeons. Every 30 minutes they move to one
   of these places.

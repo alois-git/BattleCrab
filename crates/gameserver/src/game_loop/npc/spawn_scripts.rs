@@ -120,6 +120,15 @@ pub(crate) fn despawn_group_named(world: &mut World, name: &str) {
     }
 }
 
+/// Like [`despawn_group_named`] for a name with hundreds of groups: it looks through the
+/// NPCs of the world only once.
+pub(crate) fn despawn_many_groups_named(world: &mut World, name: &str) {
+    let groups = groups_named(world, name);
+    world.stopped_spawn_groups.extend(groups.iter().copied());
+    let groups: rustc_hash::FxHashSet<(usize, usize)> = groups.into_iter().collect();
+    despawn_npcs_of(world, |group| groups.contains(&group));
+}
+
 /// When the body of the NPC in the group `caller` has disappeared, the group
 /// `reinforcements` of the same spawn appears.
 const CALLS_REINFORCEMENTS_AI: &str = "CallsReinforcements";
@@ -239,9 +248,13 @@ fn groups_named(world: &World, name: &str) -> Vec<(usize, usize)> {
 /// Removes all NPCs of a group, dead bodies too. Respawns that are already planned are
 /// stopped by [`respawn_is_in_phase`].
 fn despawn_group(world: &mut World, spawn_idx: usize, group_idx: usize) {
+    despawn_npcs_of(world, |group| group == (spawn_idx, group_idx));
+}
+
+fn despawn_npcs_of(world: &mut World, is_wanted: impl Fn((usize, usize)) -> bool) {
     let mut victims: Vec<Npc> = Vec::new();
     world.objects.for_each_mut::<&Npc>(|npc| {
-        if npc.spawn_ref.0 == spawn_idx && npc.spawn_ref.1 == group_idx {
+        if is_wanted((npc.spawn_ref.0, npc.spawn_ref.1)) {
             victims.push(npc.clone());
         }
     });

@@ -529,7 +529,7 @@ mod tests {
         let data = dist::spawns();
         // Every `<npc>` of every group in data/spawns.
         let lines = data.npc_line_count();
-        assert_eq!(lines, 19576);
+        assert_eq!(lines, 23437);
 
         // Giran/GiranNPCs.xml is a plain fixed-location file: first line is
         // <npc id="30080" x="83396" y="147904" z="-3404" heading="16384" respawnTime="60sec"/>.

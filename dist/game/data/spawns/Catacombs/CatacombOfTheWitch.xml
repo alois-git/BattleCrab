@@ -15,10 +15,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
-		<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
-		<npc id="21179" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Seer -->
-		<npc id="21200" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+			<npc id="21200" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq02">
 		<territories>
@@ -35,10 +52,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
-		<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
-		<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Seer -->
-		<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+			<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21248" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21200" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq03">
 		<territories>
@@ -55,10 +89,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq04">
 		<territories>
@@ -75,10 +126,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
-		<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
-		<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Seer -->
-		<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+			<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21248" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21200" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq05">
 		<territories>
@@ -95,10 +163,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
-		<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
-		<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Seer -->
-		<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+			<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21248" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21200" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq06">
 		<territories>
@@ -115,10 +200,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21156" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq07">
 		<territories>
@@ -135,10 +237,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
-		<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
-		<npc id="21179" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Seer -->
-		<npc id="21200" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+			<npc id="21200" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21248" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq08">
 		<territories>
@@ -155,10 +274,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
-		<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
-		<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Seer -->
-		<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+			<npc id="21200" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21248" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21179" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Priest -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21248" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guardian -->
+			<npc id="21156" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21200" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Bishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq09">
 		<territories>
@@ -175,10 +311,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq10">
 		<territories>
@@ -195,10 +348,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21156" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Shadow -->
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq11">
 		<territories>
@@ -215,10 +385,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21250" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq12">
 		<territories>
@@ -235,10 +422,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq13">
 		<territories>
@@ -255,10 +459,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21250" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq14">
 		<territories>
@@ -275,10 +496,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21250" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq15">
 		<territories>
@@ -295,10 +533,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21251" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq16">
 		<territories>
@@ -315,10 +570,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq17">
 		<territories>
@@ -335,10 +607,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21250" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq18">
 		<territories>
@@ -355,10 +644,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq19">
 		<territories>
@@ -375,10 +681,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq20">
 		<territories>
@@ -395,10 +718,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
-		<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+			<npc id="21201" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21249" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21180" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21249" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Sage -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21201" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Centurion -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq21">
 		<territories>
@@ -415,10 +755,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21251" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq22">
 		<territories>
@@ -435,10 +792,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq23">
 		<territories>
@@ -455,10 +829,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
-		<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
-		<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
-		<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+			<npc id="21202" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21251" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21181" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Assassin -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21250" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Guardian -->
+			<npc id="21157" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Tarantula -->
+			<npc id="21202" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Scout -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq24">
 		<territories>
@@ -475,10 +866,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq25">
 		<territories>
@@ -495,10 +903,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq26">
 		<territories>
@@ -515,10 +940,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq27">
 		<territories>
@@ -535,10 +977,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq28">
 		<territories>
@@ -555,10 +1014,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq29">
 		<territories>
@@ -575,10 +1051,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq30">
 		<territories>
@@ -595,10 +1088,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq31">
 		<territories>
@@ -615,10 +1125,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq32">
 		<territories>
@@ -635,10 +1162,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq34">
 		<territories>
@@ -655,10 +1199,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq35">
 		<territories>
@@ -675,10 +1236,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq36">
 		<territories>
@@ -695,10 +1273,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
-		<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
-		<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
-		<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+			<npc id="21203" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21251" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21182" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Soldier -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21251" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Tomb Sage -->
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21203" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Archbishop -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq37">
 		<territories>
@@ -715,10 +1310,27 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="3" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="4" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 	<spawn name="ssq13_2420_ssq38">
 		<territories>
@@ -735,9 +1347,26 @@
 			<param name="SSQTelPosY" value="79665" />
 			<param name="SSQTelPosZ" value="-3696" />
 		</parameters>
-		<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
-		<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
-		<npc id="21183" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
-		<npc id="21204" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+			<npc id="21204" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21159" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Gargoyle -->
+			<npc id="21252" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21183" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Knight Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21252" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Crypt Guard -->
+			<npc id="21160" count="1" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Purgatory Liviona -->
+			<npc id="21204" count="2" respawnTime="146sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Praetorian -->
+		</group>
 	</spawn>
 </list>

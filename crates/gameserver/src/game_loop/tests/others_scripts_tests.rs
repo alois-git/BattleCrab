@@ -840,6 +840,9 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .filter(|g| matches!(g.name.as_deref(), Some("dayTime") | Some("nightTime")))
         .count();
     assert_eq!(phase_groups, 96, "dayTime + nightTime groups");
+    // Catacombs and necropolises: the competition, nobody, Dawn and Dusk.
+    const DUNGEON_ROOMS: usize = 429;
+    const GROUPS_PER_DUNGEON_ROOM: usize = 4;
     let non_default = spawns
         .spawns
         .iter()
@@ -847,7 +850,8 @@ fn the_dist_ships_day_night_templates_and_non_default_groups() {
         .filter(|g| !g.spawn_by_default)
         .count();
     assert_eq!(
-        non_default, 145,
+        non_default,
+        145 + DUNGEON_ROOMS * GROUPS_PER_DUNGEON_ROOM,
         "groups a script owns rather than the boot pass"
     );
     assert!(

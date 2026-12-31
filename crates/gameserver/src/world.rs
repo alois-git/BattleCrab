@@ -146,6 +146,9 @@ pub struct World {
     /// `spawn_scripts::despawn_group_named`. Their NPCs do not respawn until the script
     /// fills the group again.
     pub stopped_spawn_groups: rustc_hash::FxHashSet<(usize, usize)>,
+    /// Names of the monster groups that stand in the catacombs and necropolises now. They
+    /// change with the period of the Seven Signs and with the owners of the seals.
+    pub seven_signs_monster_groups: Vec<&'static str>,
     /// The object ids of the players in each region. A packet for the players around a
     /// place only needs to look at nine regions instead of at every client.
     ///
@@ -465,6 +468,7 @@ impl World {
             npc_regions: rustc_hash::FxHashMap::default(),
             npcs_by_id: rustc_hash::FxHashMap::default(),
             stopped_spawn_groups: rustc_hash::FxHashSet::default(),
+            seven_signs_monster_groups: Vec::new(),
             player_regions: rustc_hash::FxHashMap::default(),
             effect_zone_next_tick: HashMap::new(),
             item_mana_consuming: HashMap::new(),

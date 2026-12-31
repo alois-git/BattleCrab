@@ -15,10 +15,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq03">
 		<territories>
@@ -35,10 +52,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq04">
 		<territories>
@@ -55,10 +89,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq05">
 		<territories>
@@ -75,10 +126,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq06">
 		<territories>
@@ -95,10 +163,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq07">
 		<territories>
@@ -115,10 +200,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq08">
 		<territories>
@@ -135,10 +237,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq09">
 		<territories>
@@ -155,10 +274,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq10">
 		<territories>
@@ -175,10 +311,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq11">
 		<territories>
@@ -195,10 +348,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
-		<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
-		<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
-		<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+			<npc id="21194" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21240" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21173" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Shaman -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21240" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Overlord -->
+			<npc id="21241" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Barrow Priest -->
+			<npc id="21194" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Confessor -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq12">
 		<territories>
@@ -215,10 +385,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq13">
 		<territories>
@@ -235,10 +422,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq14">
 		<territories>
@@ -255,10 +459,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq15">
 		<territories>
@@ -275,10 +496,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq16">
 		<territories>
@@ -295,10 +533,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq17">
 		<territories>
@@ -315,10 +570,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq18">
 		<territories>
@@ -335,10 +607,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq19">
 		<territories>
@@ -355,10 +644,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq20">
 		<territories>
@@ -375,10 +681,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
-		<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
-		<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
-		<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+			<npc id="21195" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21174" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Commander -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+			<npc id="21195" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Commander -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq21">
 		<territories>
@@ -395,10 +718,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq23">
 		<territories>
@@ -415,10 +755,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq24">
 		<territories>
@@ -435,10 +792,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq25">
 		<territories>
@@ -455,10 +829,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq26">
 		<territories>
@@ -475,10 +866,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq27">
 		<territories>
@@ -495,10 +903,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq28">
 		<territories>
@@ -515,10 +940,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq29">
 		<territories>
@@ -535,10 +977,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq30">
 		<territories>
@@ -555,10 +1014,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq31">
 		<territories>
@@ -575,10 +1051,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
-		<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
-		<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
-		<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+			<npc id="21197" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21243" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Priest -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21176" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Magus -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21150" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Soldier -->
+			<npc id="21151" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Knight -->
+			<npc id="21197" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Priest -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq32">
 		<territories>
@@ -595,10 +1088,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq33">
 		<territories>
@@ -615,10 +1125,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq34">
 		<territories>
@@ -635,10 +1162,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq35">
 		<territories>
@@ -655,10 +1199,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq36">
 		<territories>
@@ -675,10 +1236,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq37">
 		<territories>
@@ -695,10 +1273,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq38">
 		<territories>
@@ -715,10 +1310,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq39">
 		<territories>
@@ -735,10 +1347,27 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 	<spawn name="ssq05_2123_ssq40">
 		<territories>
@@ -755,9 +1384,26 @@
 			<param name="SSQTelPosY" value="170767" />
 			<param name="SSQTelPosZ" value="-3248" />
 		</parameters>
-		<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
-		<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
-		<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
-		<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+			<npc id="21196" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
+		<group name="ssq_seal2_none" spawnByDefault="false">
+			<npc id="21147" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21242" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Overlord -->
+		</group>
+		<group name="ssq_seal2_dawn" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21175" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lilim Butcher -->
+		</group>
+		<group name="ssq_seal2_twilight" spawnByDefault="false">
+			<npc id="21147" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Gargoyle -->
+			<npc id="21149" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Decayed Ancient Pikeman -->
+			<npc id="21196" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Nephilim Sentinel -->
+		</group>
 	</spawn>
 </list>

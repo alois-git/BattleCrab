@@ -506,3 +506,104 @@ fn lilith_keeps_her_wounds_until_dawn_wins_again() {
     let health = world.objects.get_component::<Vitals>(&lilith).unwrap();
     assert_eq!(health.cur_hp, 400.0);
 }
+
+const LITH: i32 = 21166;
+const NEPHILIM: i32 = 21187;
+const UNDEAD: i32 = 21139;
+
+/// One room of a catacomb and one of a necropolis, with an undead for every group.
+fn add_dungeon_rooms(world: &mut World) {
+    for id in [LITH, NEPHILIM, UNDEAD] {
+        register_npc_kind(world, id, "Monster");
+    }
+    let monster_group = |name: &str, npc_ids: &[i32]| SpawnGroup {
+        name: Some(name.to_string()),
+        spawn_by_default: false,
+        picks_one_line: false,
+        territories: Vec::new(),
+        npcs: npc_ids
+            .iter()
+            .map(|&npc_id| NpcSpawnDef {
+                npc_id,
+                count: 1,
+                loc: Some(FixedLoc {
+                    x: 9000,
+                    y: 9000,
+                    z: 0,
+                    heading: 0,
+                }),
+                respawn_secs: 60,
+                respawn_random_secs: 0,
+                chase_range: 0,
+                db_save: false,
+            })
+            .collect(),
+    };
+    for seal in ["ssq_seal1", "ssq_seal2"] {
+        world.data.spawn_data.spawns.push(SpawnTemplate {
+            name: Some(seal.to_string()),
+            file: "Catacombs/Room.xml".to_string(),
+            ai: None,
+            parameters: Default::default(),
+            territories: Vec::new(),
+            banned_territories: Vec::new(),
+            groups: vec![
+                monster_group("ssq_event", &[UNDEAD, LITH, NEPHILIM]),
+                monster_group(&format!("{seal}_none"), &[UNDEAD]),
+                monster_group(&format!("{seal}_dawn"), &[UNDEAD, LITH]),
+                monster_group(&format!("{seal}_twilight"), &[UNDEAD, NEPHILIM]),
+            ],
+        });
+    }
+}
+
+#[test]
+fn the_dungeon_monsters_follow_the_owner_of_the_seal() {
+    let (mut world, _db) = world_with(Period::Competition);
+    add_dungeon_rooms(&mut world);
+    load(&mut world);
+    let monsters = |world: &mut World| [UNDEAD, LITH, NEPHILIM].map(|id| standing(world, id));
+    assert_eq!(monsters(&mut world), [2, 2, 2], "both sides");
+
+    world.seven_signs.period = Period::Results;
+    seven_signs::spawns::update(&mut world);
+    assert_eq!(monsters(&mut world), [0, 0, 0], "empty between the periods");
+
+    world.seven_signs.period = Period::SealValidation;
+    world.seven_signs.seal_owners[Seal::Avarice.index()] = Cabal::Dawn;
+    seven_signs::spawns::update(&mut world);
+    assert_eq!(
+        monsters(&mut world),
+        [2, 1, 0],
+        "Dawn in the necropolis, nobody in the catacomb"
+    );
+
+    world.seven_signs.seal_owners[Seal::Gnosis.index()] = Cabal::Dusk;
+    seven_signs::spawns::update(&mut world);
+    seven_signs::spawns::update(&mut world);
+    assert_eq!(monsters(&mut world), [2, 1, 1]);
+}
+
+/// Dawn's monsters are Lilim and Lith (21166-21186), Dusk's are Nephilim and Gigants
+/// (21187-21207).
+#[test]
+fn every_dungeon_room_has_monsters_for_each_owner() {
+    let data = crate::data::spawn_data::SpawnData::load_from("../../dist/game/");
+    let is_dungeon = |room: &&SpawnTemplate| room.file.starts_with("Catacombs/");
+    let rooms: Vec<_> = data.spawns.iter().filter(is_dungeon).collect();
+    assert_eq!(rooms.len(), 429);
+    for room in rooms {
+        let name = room.name.as_deref().unwrap_or_default();
+        assert_eq!(room.groups.len(), 4, "{name}");
+        for group in &room.groups {
+            assert!(!group.spawn_by_default && !group.npcs.is_empty(), "{name}");
+            let owner = group.name.as_deref().unwrap_or_default();
+            for npc in &group.npcs {
+                let is_dawn = (21166..=21186).contains(&npc.npc_id);
+                let is_dusk = (21187..=21207).contains(&npc.npc_id);
+                assert!(!is_dawn || owner == "ssq_event" || owner.ends_with("_dawn"));
+                assert!(!is_dusk || owner == "ssq_event" || owner.ends_with("_twilight"));
+            }
+        }
+    }
+}

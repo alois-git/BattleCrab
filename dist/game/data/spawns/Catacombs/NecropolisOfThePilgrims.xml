@@ -15,10 +15,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq03">
 		<territories>
@@ -35,10 +52,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq04">
 		<territories>
@@ -55,10 +89,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq05">
 		<territories>
@@ -75,10 +126,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq06">
 		<territories>
@@ -95,10 +163,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq07">
 		<territories>
@@ -115,10 +200,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq08">
 		<territories>
@@ -135,10 +237,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq09">
 		<territories>
@@ -155,10 +274,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq10">
 		<territories>
@@ -175,10 +311,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq11">
 		<territories>
@@ -195,10 +348,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
-		<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
-		<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
-		<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+			<npc id="21191" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21170" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Medium -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21213" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Hallowed Monk -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+			<npc id="21191" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Cleric -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq12">
 		<territories>
@@ -215,10 +385,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq13">
 		<territories>
@@ -235,10 +422,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq14">
 		<territories>
@@ -255,10 +459,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq15">
 		<territories>
@@ -275,10 +496,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq16">
 		<territories>
@@ -295,10 +533,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq17">
 		<territories>
@@ -315,10 +570,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq18">
 		<territories>
@@ -335,10 +607,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq19">
 		<territories>
@@ -355,10 +644,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq20">
 		<territories>
@@ -375,10 +681,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
-		<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
-		<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
-		<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+			<npc id="21192" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21214" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Sentinel -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21171" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Overlord -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+			<npc id="21144" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Shadow -->
+			<npc id="21192" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Officer -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq21">
 		<territories>
@@ -395,10 +718,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq22">
 		<territories>
@@ -415,10 +755,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq23">
 		<territories>
@@ -435,10 +792,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq24">
 		<territories>
@@ -455,10 +829,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq25">
 		<territories>
@@ -475,10 +866,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq26">
 		<territories>
@@ -495,10 +903,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq27">
 		<territories>
@@ -515,10 +940,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq28">
 		<territories>
@@ -535,10 +977,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq29">
 		<territories>
@@ -555,10 +1014,27 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="3" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="4" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 	<spawn name="ssq07_2121_ssq30">
 		<territories>
@@ -575,9 +1051,26 @@
 			<param name="SSQTelPosY" value="127244" />
 			<param name="SSQTelPosZ" value="-3680" />
 		</parameters>
-		<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
-		<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
-		<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
-		<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		<group name="ssq_event" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+			<npc id="21193" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
+		<group name="ssq_seal1_none" spawnByDefault="false">
+			<npc id="21145" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21215" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Vault Monk -->
+		</group>
+		<group name="ssq_seal1_dawn" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21172" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Lith Patrolman -->
+		</group>
+		<group name="ssq_seal1_twilight" spawnByDefault="false">
+			<npc id="21145" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Catacomb Stakato Soldier -->
+			<npc id="21146" count="1" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Grave Keeper Dark Horror -->
+			<npc id="21193" count="2" respawnTime="140sec" respawnRandom="40sec" chaseRange="2500" /> <!-- Gigant Raider -->
+		</group>
 	</spawn>
 </list>

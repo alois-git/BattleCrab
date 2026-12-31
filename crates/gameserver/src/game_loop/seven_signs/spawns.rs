@@ -5,6 +5,9 @@
 //! these are the two Blacksmiths of Mammon, the orators and the preachers. With the Seal of
 //! Avarice these are the two Merchants of Mammon and the raid boss, Lilith for Dawn and Anakim
 //! for Dusk. The crest of the winners stands at the dungeons of the seals they own.
+//!
+//! The monsters of the catacombs follow the owner of the Seal of Gnosis, those of the
+//! necropolises the owner of the Seal of Avarice.
 
 use crate::game_loop::auto_spawn;
 use crate::game_loop::npc::spawn_scripts;
@@ -32,11 +35,55 @@ const CATACOMB_CRESTS: [(i32, i32); 6] = [
 const LILITH_GROUP: &str = "necropolis_lilith";
 const ANAKIM_GROUP: &str = "necropolis_anakim";
 
+/// Names of the monster groups in `spawns/Catacombs`. During the competition the monsters of
+/// both sides stand there. In the seal validation only those of the owner of the seal do,
+/// next to undead and beasts.
+const COMPETITION_MONSTERS: &str = "ssq_event";
+
+fn monsters_of_owner(seal: Seal, owner: Cabal) -> &'static str {
+    match (seal, owner) {
+        (Seal::Gnosis, Cabal::Dawn) => "ssq_seal2_dawn",
+        (Seal::Gnosis, Cabal::Dusk) => "ssq_seal2_twilight",
+        (Seal::Gnosis, Cabal::None) => "ssq_seal2_none",
+        (_, Cabal::Dawn) => "ssq_seal1_dawn",
+        (_, Cabal::Dusk) => "ssq_seal1_twilight",
+        (_, Cabal::None) => "ssq_seal1_none",
+    }
+}
+
+/// The dungeons are empty for the quarter of an hour between two periods.
+fn wanted_monster_groups(world: &World) -> Vec<&'static str> {
+    let state = &world.seven_signs;
+    if state.is_competition() {
+        return vec![COMPETITION_MONSTERS];
+    }
+    if !state.is_seal_validation() {
+        return Vec::new();
+    }
+    [Seal::Avarice, Seal::Gnosis]
+        .map(|seal| monsters_of_owner(seal, state.seal_owner(seal)))
+        .to_vec()
+}
+
+/// Exchanges the monsters of the catacombs and necropolises when others belong there.
+fn exchange_dungeon_monsters(world: &mut World) {
+    let wanted = wanted_monster_groups(world);
+    let standing = std::mem::replace(&mut world.seven_signs_monster_groups, wanted.clone());
+    for name in standing.iter().filter(|name| !wanted.contains(name)) {
+        spawn_scripts::despawn_many_groups_named(world, name);
+    }
+    for name in wanted.iter().filter(|name| !standing.contains(name)) {
+        let placed = spawn_scripts::spawn_group_named(world, name).len();
+        tracing::info!("SevenSigns: {placed} monsters of {name} appear in the dungeons.");
+    }
+}
+
 /// Runs once both the Seven Signs state and the spawn groups have loaded.
 pub(crate) fn update(world: &mut World) {
     if !world.seven_signs.loaded || !world.auto_spawns.loaded {
         return;
     }
+    exchange_dungeon_monsters(world);
     let groups = |world: &World, npc_id| world.auto_spawns.groups_of(npc_id);
     let merchants = groups(world, MAMMON_MERCHANT);
     let blacksmiths = groups(world, MAMMON_BLACKSMITH);
