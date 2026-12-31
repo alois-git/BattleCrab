@@ -325,6 +325,8 @@ pub const DLG_ANSWER: u8 = 0xC5;
 pub const REQUEST_PREVIEW_ITEM: u8 = 0xC6;
 /// States: IN_GAME.
 pub const REQUEST_S_S_Q_STATUS: u8 = 0xC7;
+/// The player rates the help of a GM after a petition. States: IN_GAME.
+pub const PETITION_VOTE: u8 = 0xC8;
 /// States: IN_GAME, DISABLED.
 pub const GAME_GUARD_REPLY: u8 = 0xCA;
 /// States: IN_GAME.

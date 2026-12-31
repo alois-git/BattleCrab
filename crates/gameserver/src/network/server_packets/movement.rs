@@ -12,6 +12,13 @@ pub fn action_failed() -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Opens the window in which the player rates the help of the GM. It has no content.
+pub fn petition_vote() -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::PETITION_VOTE);
+    w.into_bytes()
+}
+
 /// The answer to the client's ping (0xD3), with the time of the game's day in minutes.
 pub fn net_ping(game_time: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();

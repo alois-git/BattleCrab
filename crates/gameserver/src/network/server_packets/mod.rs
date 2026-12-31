@@ -100,8 +100,8 @@ pub use manor::{
 };
 pub use movement::{
     FlightKind, action_failed, change_move_type, ex_server_primitive, fly_to_location,
-    move_to_location, move_to_pawn, net_ping, observation_mode, observation_return, ride,
-    start_rotation, stop_move, stop_rotation, teleport_to_location, validate_location,
+    move_to_location, move_to_pawn, net_ping, observation_mode, observation_return, petition_vote,
+    ride, start_rotation, stop_move, stop_rotation, teleport_to_location, validate_location,
 };
 pub use multisell::multi_sell_list;
 pub use npc::{

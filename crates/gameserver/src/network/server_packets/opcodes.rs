@@ -223,6 +223,7 @@ pub const SHOW_XMAS_SEAL: u8 = 0xF2;
 pub const ETC_STATUS_UPDATE: u8 = 0xF3;
 pub const SHORT_BUFF_STATUS_UPDATE: u8 = 0xF4;
 pub const SSQ_STATUS: u8 = 0xF5;
+pub const PETITION_VOTE: u8 = 0xF6;
 /// `AgitDecoInfo, ExShowAgitInfo`.
 pub const AGIT_DECO_INFO: u8 = 0xF7;
 /// Never sent.

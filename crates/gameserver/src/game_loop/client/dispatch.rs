@@ -212,6 +212,9 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
         cop::REQUEST_PETITION_CANCEL => {
             crate::game_loop::moderation::petition::on_request_petition_cancel(world, client_id)
         }
+        cop::PETITION_VOTE => {
+            crate::game_loop::moderation::petition::on_petition_vote(world, client_id, body)
+        }
         cop::REQUEST_BYPASS_TO_SERVER => handle_request_bypass_to_server(world, client_id, body),
         cop::REQUEST_SIEGE_ATTACKER_LIST => {
             crate::game_loop::siege::handle_request_siege_attacker_list(world, client_id, body)

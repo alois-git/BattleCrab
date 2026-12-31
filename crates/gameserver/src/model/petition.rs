@@ -70,6 +70,8 @@ pub struct Petition {
     /// The chat of the consultation as finished packets. It is sent again to a player who
     /// logs back in.
     pub log: Vec<Vec<u8>>,
+    /// The petition is over and the player has not rated the help yet.
+    pub awaits_feedback: bool,
 }
 
 impl Petition {
@@ -114,6 +116,7 @@ impl PetitionManager {
                 responder: None,
                 responder_name: None,
                 submit_time: commons::util::now_millis(),
+                awaits_feedback: false,
                 log: Vec::new(),
             },
         );

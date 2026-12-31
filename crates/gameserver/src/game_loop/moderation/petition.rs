@@ -421,16 +421,51 @@ fn end_consultation(world: &mut World, id: i32, end_state: PetitionState) {
         }
     }
 
-    if is_online(world, petitioner) {
+    if end_state == PetitionState::Completed && is_online(world, petitioner) {
         send_sm(
             world,
             petitioner,
             sm_ids::THIS_ENDS_THE_GM_PETITION_CONSULTATION_PLEASE_TAKE_A_MOMENT_TO_PROVIDE_FEEDBACK_ABOUT_THIS_SERVICE,
             &[],
         );
+        send_to_player(world, petitioner, sp::petition_vote());
+        petition.awaits_feedback = true;
     }
 
     world.petitions.completed.insert(id, petition);
+}
+
+/// `PetitionVote`: the player rates the help of the GM, from 0 (very good) to 4 (very poor).
+pub(crate) fn on_petition_vote(world: &mut World, client_id: u32, body: &[u8]) {
+    let mut r = PacketReader::new(body);
+    let (Some(_always_one), Some(rate), Some(feedback)) =
+        (r.read_i32(), r.read_i32(), r.read_string())
+    else {
+        return;
+    };
+    if !(0..=4).contains(&rate) || feedback.chars().count() > MAX_CONTENT_LEN {
+        return;
+    }
+    let Some(petitioner) = world.player_oid(client_id) else {
+        return;
+    };
+    let date = world.now_millis();
+    let Some(petition) = world
+        .petitions
+        .completed
+        .values_mut()
+        .find(|p| p.petitioner == petitioner && p.awaits_feedback)
+    else {
+        return;
+    };
+    petition.awaits_feedback = false;
+    let _ = world.db.send(crate::db::DbCommand::StorePetitionFeedback {
+        char_name: petition.petitioner_name.clone(),
+        gm_name: petition.responder_name.clone().unwrap_or_default(),
+        rate,
+        message: feedback.trim().to_string(),
+        date,
+    });
 }
 
 /// `//force_peti <text>`: makes a petition in the name of the targeted player and accepts

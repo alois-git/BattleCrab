@@ -1,5 +1,4 @@
-//! Petitions: a player sends one, a GM accepts it, they chat, and it ends. Interlude has no
-//! feedback about petitions.
+//! Petitions: a player sends one, a GM accepts it, they chat, it ends, and the player rates it.
 
 use super::*;
 
@@ -149,6 +148,43 @@ fn gm_ending_the_consultation_completes_it() {
         ),
         "petitioner is told the consultation ended"
     );
+}
+
+#[test]
+fn the_player_rates_a_finished_petition_once() {
+    let (mut world, _tx, mut db_rx, _link) = admin_world();
+    let mut p_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _gm = ingame_player(&mut world, 2, 3002, 0, 0, 0);
+    make_gm(&mut world, 3002);
+    petition::on_request_petition(&mut world, 1, &petition_body("help", 3));
+    let id = *world.petitions.pending.keys().next().unwrap();
+    petition::accept_petition(&mut world, 3002, id);
+    let mut vote = vec![crate::network::client_packets::opcodes::PETITION_VOTE];
+    let mut w = PacketWriter::new();
+    w.write_i32(1);
+    w.write_i32(4);
+    w.write_string(" too slow ");
+    vote.extend(w.into_bytes());
+    let mut saved_votes = |world: &mut World| {
+        crate::game_loop::client::dispatch::on_packet(world, 1, vote.clone());
+        let mut saved = Vec::new();
+        while let Ok(command) = db_rx.try_recv() {
+            if let db::DbCommand::StorePetitionFeedback { rate, message, .. } = command {
+                saved.push((rate, message));
+            }
+        }
+        saved
+    };
+    assert_eq!(saved_votes(&mut world), [], "still talking");
+    drain(&mut p_rx);
+    petition::on_request_petition_cancel(&mut world, 2);
+
+    let opens_the_window = drain(&mut p_rx)
+        .iter()
+        .any(|p| p[0] == server_packets::opcodes::PETITION_VOTE);
+    assert!(opens_the_window);
+    assert_eq!(saved_votes(&mut world), [(4, "too slow".to_string())]);
+    assert_eq!(saved_votes(&mut world), []);
 }
 
 #[test]
