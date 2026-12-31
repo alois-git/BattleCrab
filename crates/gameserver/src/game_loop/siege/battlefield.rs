@@ -433,9 +433,9 @@ pub(crate) fn active_siege_guard_field(world: &World, guard_oid: i32) -> Option<
 /// guard attacks.
 ///
 /// A castle's guards are enemies of everyone in the siege zone who does not defend the
-/// castle. A clan hall's guards are enemies of players outside every siege and of the
+/// castle. The warriors of a flag war are enemies of players outside every siege and of the
 /// defenders of other fields, but not of the hall's own attackers, who must force the
-/// attack.
+/// attack. The guards of the other clan halls are ordinary monsters.
 pub(crate) fn attackable_siege_guard(world: &World, guard_oid: i32, attacker_oid: i32) -> bool {
     match active_siege_guard_field(world, guard_oid) {
         Some(hall_id) if world.hall_sieges.contains_key(&hall_id) => {

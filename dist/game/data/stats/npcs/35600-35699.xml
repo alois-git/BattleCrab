@@ -954,7 +954,7 @@
 			<height normal="25.4" />
 		</collision>
 	</npc>
-	<npc id="35630" level="77" type="Defender" name="Alfred von Hellmann">
+	<npc id="35630" level="77" type="Monster" name="Alfred von Hellmann">
 		<parameters>
 			<param name="AreaName" value="lidia_zone3" />
 			<skill name="PhysicalSpecial" id="5000" level="1" /> <!-- Alfred - Super Strike -->
@@ -997,7 +997,7 @@
 			<height normal="35" grown="42.9" />
 		</collision>
 	</npc>
-	<npc id="35631" level="77" type="Defender" name="Giselle von Hellmann">
+	<npc id="35631" level="77" type="Monster" name="Giselle von Hellmann">
 		<parameters>
 			<param name="AreaName1" value="lidia_zone1" />
 			<param name="AreaName2" value="lidia_zone2" />
@@ -1042,7 +1042,7 @@
 			<height normal="28" grown="34.5" />
 		</collision>
 	</npc>
-	<npc id="35632" level="73" type="Defender" name="Vampire Adept">
+	<npc id="35632" level="73" type="Monster" name="Vampire Adept">
 		<parameters>
 			<param name="MoveAroundSocial" value="0" />
 			<param name="MoveAroundSocial1" value="0" />
@@ -1074,7 +1074,7 @@
 			<skill id="4416" level="9" /> <!-- Demons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="MAGE" aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai type="MAGE" aggroRange="300" clanHelpRange="1000">
 			<clanList>
 				<clan>LIDIA</clan>
 			</clanList>
@@ -1084,7 +1084,7 @@
 			<height normal="21.5" grown="25.8" />
 		</collision>
 	</npc>
-	<npc id="35633" level="74" type="Defender" name="Vampire Soldier">
+	<npc id="35633" level="74" type="Monster" name="Vampire Soldier">
 		<parameters>
 			<param name="MoveAroundSocial" value="0" />
 			<param name="MoveAroundSocial1" value="0" />
@@ -1116,7 +1116,7 @@
 			<skill id="4416" level="9" /> <!-- Demons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai aggroRange="300" clanHelpRange="1000">
 			<clanList>
 				<clan>LIDIA</clan>
 			</clanList>
@@ -1126,7 +1126,7 @@
 			<height normal="23.5" grown="29" />
 		</collision>
 	</npc>
-	<npc id="35634" level="75" type="Defender" name="Vampire Caster">
+	<npc id="35634" level="75" type="Monster" name="Vampire Caster">
 		<parameters>
 			<param name="MoveAroundSocial" value="0" />
 			<param name="MoveAroundSocial1" value="0" />
@@ -1161,7 +1161,7 @@
 			<skill id="5056" level="7" /> <!-- Castle DD Wind -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="MAGE" aggroRange="300" clanHelpRange="700" isAggressive="false">
+		<ai type="MAGE" aggroRange="300" clanHelpRange="700">
 			<clanList>
 				<clan>DOOR</clan>
 				<clan>LIDIA</clan>
@@ -1172,7 +1172,7 @@
 			<height normal="21.5" grown="25.8" />
 		</collision>
 	</npc>
-	<npc id="35635" level="76" type="Defender" name="Vampire Magister">
+	<npc id="35635" level="76" type="Monster" name="Vampire Magister">
 		<parameters>
 			<param name="MoveAroundSocial" value="95" />
 			<param name="MoveAroundSocial1" value="95" />
@@ -1204,7 +1204,7 @@
 			<skill id="4416" level="9" /> <!-- Demons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai type="MAGE" aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai type="MAGE" aggroRange="300" clanHelpRange="1000">
 			<clanList>
 				<clan>LIDIA</clan>
 			</clanList>
@@ -1214,7 +1214,7 @@
 			<height normal="28" grown="34.5" />
 		</collision>
 	</npc>
-	<npc id="35636" level="77" type="Defender" name="Vampire Warlord">
+	<npc id="35636" level="77" type="Monster" name="Vampire Warlord">
 		<parameters>
 			<param name="MoveAroundSocial" value="100" />
 			<param name="MoveAroundSocial1" value="100" />
@@ -1247,7 +1247,7 @@
 			<skill id="4416" level="9" /> <!-- Demons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai aggroRange="300" clanHelpRange="1000">
 			<clanList>
 				<clan>LIDIA</clan>
 			</clanList>
@@ -1257,7 +1257,7 @@
 			<height normal="31.5" grown="38" />
 		</collision>
 	</npc>
-	<npc id="35637" level="78" type="Defender" name="Vampire Leader">
+	<npc id="35637" level="78" type="Monster" name="Vampire Leader">
 		<parameters>
 			<param name="MoveAroundSocial" value="130" />
 			<param name="MoveAroundSocial1" value="130" />
@@ -1288,7 +1288,7 @@
 			<skill id="4416" level="9" /> <!-- Demons -->
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
-		<ai aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai aggroRange="300" clanHelpRange="1000">
 			<clanList>
 				<clan>LIDIA</clan>
 			</clanList>

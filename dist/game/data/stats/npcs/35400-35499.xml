@@ -388,7 +388,7 @@
 			<height normal="31" grown="38" />
 		</collision>
 	</npc>
-	<npc id="35411" level="73" type="Defender" name="Doom Servant">
+	<npc id="35411" level="73" type="Monster" name="Doom Servant">
 		<parameters>
 			<param name="MoveAroundSocial" value="130" />
 			<param name="MoveAroundSocial1" value="130" />
@@ -422,7 +422,7 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>3</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="1000">
+		<ai aggroRange="1000" clanHelpRange="1000">
 			<clanList>
 				<clan>GUSTAV</clan>
 			</clanList>
@@ -432,7 +432,7 @@
 			<height normal="40" grown="48.5" />
 		</collision>
 	</npc>
-	<npc id="35412" level="74" type="Defender" name="Doom Guard">
+	<npc id="35412" level="74" type="Monster" name="Doom Guard">
 		<parameters>
 			<param name="MoveAroundSocial" value="130" />
 			<param name="MoveAroundSocial1" value="130" />
@@ -465,7 +465,7 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>3</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai aggroRange="1000" clanHelpRange="1000">
 			<clanList>
 				<clan>GUSTAV</clan>
 			</clanList>
@@ -475,7 +475,7 @@
 			<height normal="40" grown="48.5" />
 		</collision>
 	</npc>
-	<npc id="35413" level="75" type="Defender" name="Doom Archer">
+	<npc id="35413" level="75" type="Monster" name="Doom Archer">
 		<parameters>
 			<param name="MoveAroundSocial" value="157" />
 			<param name="MoveAroundSocial1" value="157" />
@@ -510,7 +510,7 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>3</sNpcPropHpRate>
-		<ai type="ARCHER" aggroRange="300" clanHelpRange="700" isAggressive="false">
+		<ai type="ARCHER" aggroRange="1000" clanHelpRange="700">
 			<clanList>
 				<clan>DOOR</clan>
 				<clan>GUSTAV</clan>
@@ -521,7 +521,7 @@
 			<height normal="27" />
 		</collision>
 	</npc>
-	<npc id="35414" level="76" type="Defender" name="Doom Trooper">
+	<npc id="35414" level="76" type="Monster" name="Doom Trooper">
 		<parameters>
 			<param name="MoveAroundSocial" value="0" />
 			<param name="MoveAroundSocial1" value="0" />
@@ -555,7 +555,7 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>3</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="1000" isAggressive="false">
+		<ai aggroRange="1000" clanHelpRange="1000">
 			<clanList>
 				<clan>GUSTAV</clan>
 			</clanList>
@@ -565,7 +565,7 @@
 			<height normal="28" grown="33" />
 		</collision>
 	</npc>
-	<npc id="35415" level="77" type="Defender" name="Doom Warrior">
+	<npc id="35415" level="77" type="Monster" name="Doom Warrior">
 		<parameters>
 			<param name="MoveAroundSocial" value="215" />
 			<param name="MoveAroundSocial1" value="215" />
@@ -600,7 +600,7 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>3</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="1000">
+		<ai aggroRange="1000" clanHelpRange="1000">
 			<clanList>
 				<clan>GUSTAV</clan>
 			</clanList>
@@ -610,7 +610,7 @@
 			<height normal="25" />
 		</collision>
 	</npc>
-	<npc id="35416" level="78" type="Defender" name="Doom Knight">
+	<npc id="35416" level="78" type="Monster" name="Doom Knight">
 		<parameters>
 			<param name="MoveAroundSocial" value="80" />
 			<param name="MoveAroundSocial1" value="80" />
@@ -644,7 +644,7 @@
 		</skillList>
 		<exCrtEffect>true</exCrtEffect>
 		<sNpcPropHpRate>3</sNpcPropHpRate>
-		<ai aggroRange="300" clanHelpRange="1000">
+		<ai aggroRange="1000" clanHelpRange="1000">
 			<clanList>
 				<clan>GUSTAV</clan>
 			</clanList>

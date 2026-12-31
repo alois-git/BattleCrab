@@ -470,19 +470,35 @@ fn the_siege_spawns_guards_and_turns_the_battlefield_into_a_combat_zone() {
     }
 }
 
-/// Hall guards are enemies of players outside every siege, but not of the attackers of the
-/// hall.
+/// The guards of the halls won on a boss attack everybody they see, as in aCis.
 #[test]
-fn hall_guards_are_enemies_of_bystanders_only() {
+fn hall_guards_are_aggressive_monsters() {
+    let npcs = crate::data::npc_data::NpcData::load_from(crate::data::DIST_GAME);
+    let partisans = [35370, 35371, 35373, 35374];
+    for npc_id in partisans
+        .into_iter()
+        .chain(35411..=35416)
+        .chain(35632..=35637)
+    {
+        let template = npcs.get(npc_id).unwrap();
+        assert_eq!(template.type_name, "Monster", "{npc_id}");
+        assert!(template.is_aggressive, "{npc_id}");
+    }
+}
+
+/// The warriors of a flag war are enemies of players outside every siege, but not of the
+/// attackers of the hall.
+#[test]
+fn flag_war_warriors_are_enemies_of_bystanders_only() {
     let mut halls = Halls::new();
     halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
     hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
     halls.spawn(BYSTANDER, 0, IN_DEVASTATED_CASTLE);
     let (gustav, _) = halls.siege(DEVASTATED_CASTLE).spawned_guards[0];
-    // Gustav is a monster, so a stand-in `Defender` shows the guard rule.
+    // The rule depends on the type `Defender`, not on the hall.
     let defender = 9100;
     let (x, y, z) = IN_DEVASTATED_CASTLE;
-    add_test_npc(&mut halls.world, defender, 35411, "Defender", 70, x, y, z);
+    add_test_npc(&mut halls.world, defender, 35619, "Defender", 70, x, y, z);
     assert!(crate::game_loop::siege::attackable_siege_guard(
         &halls.world,
         defender,
@@ -738,6 +754,45 @@ fn attackers_plant_headquarters_at_a_hall() {
             .get_component::<Position>(&flag)
             .is_none()
     );
+}
+
+#[test]
+fn a_hall_attacker_restarts_at_the_headquarters_of_the_clan() {
+    let mut halls = Halls::new();
+    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
+    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
+    halls.move_to(ATTACKER_LEADER, DEVASTATED_CASTLE_HQ);
+    assert!(crate::game_loop::siege::place_siege_flag(
+        &mut halls.world,
+        ATTACKER_LEADER,
+        false
+    ));
+    let flag = halls.siege(DEVASTATED_CASTLE).flags[&ATTACKER_CLAN][0];
+    let flag_pos = *halls
+        .world
+        .objects
+        .get_component::<Position>(&flag)
+        .unwrap();
+    halls.move_to(ATTACKER_LEADER, IN_DEVASTATED_CASTLE);
+    halls
+        .world
+        .objects
+        .get_component_mut::<crate::model::components::stats::Vitals>(&ATTACKER_LEADER)
+        .unwrap()
+        .dead = true;
+    let mut w = PacketWriter::new();
+    w.write_i32(3);
+    crate::game_loop::combat::death::restart::handle_request_restart_point(
+        &mut halls.world,
+        ATTACKER_LEADER as u32,
+        &w.into_bytes(),
+    );
+    let pos = *halls
+        .world
+        .objects
+        .get_component::<Position>(&ATTACKER_LEADER)
+        .unwrap();
+    assert_eq!((pos.x, pos.y), (flag_pos.x, flag_pos.y));
 }
 
 /// The death window offers the headquarters, but without a flag the choice does nothing.

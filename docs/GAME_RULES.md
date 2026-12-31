@@ -926,8 +926,12 @@ Differences:
   (0x793b90). In a flag war, everyone appears in a village, the fighters
   included (0x7e54e0). Fortress of Resistance has no such rule. CT_0 sends
   everyone to town.
-- Hall guards use the generic aggro with CT_0's `Defender` rule, not
-  CT_0's 3-second `checkGuardsAggro` task.
+- **The guards of the halls won on a boss are ordinary monsters that attack everybody
+  they see, as in aCis.** In CT_0 those of Devastated Castle and Fortress of the Dead
+  never attack the attackers of the hall. Only the warriors of the flag wars keep that rule.
+  Unlike in aCis the guards also chase somebody they saw.
+- **An attacker of a hall restarts at the headquarters of the clan, as in aCis.** CT_0
+  sends the player to town.
 - The boss halls' attacker list is saved on every change (CT_0 at the end
   and on shutdown); headquarters flags are removed at the end.
 - Rainbow Springs keeps its list only in `rainbowsprings_attacker_list`.

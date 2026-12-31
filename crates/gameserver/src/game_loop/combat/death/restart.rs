@@ -259,8 +259,7 @@ fn restore_castle_exp(world: &mut World, player_oid: i32) {
 ///
 /// - To castle: the clan that owns a castle restarts there, siege or not. A registered
 ///   defender restarts inside the castle under siege.
-/// - To headquarters: an attacker of a castle restarts at the clan's flag. An attacker of a
-///   clan hall goes to town.
+/// - To headquarters: an attacker of a castle or a clan hall restarts at the clan's flag.
 ///
 /// The number of control towers does not matter here. It only decides whether a defender
 /// can be resurrected.
@@ -280,7 +279,13 @@ fn siege_restart_location(
         return castle_restart_point(world, own_castle_id, player_oid, pick);
     }
     let pos = world.objects.get_component::<Position>(&player_oid)?;
-    let castle_id = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z)?;
+    let Some(castle_id) = world.data.zone_data.siege_castle_at(pos.x, pos.y, pos.z) else {
+        let hall_flags = crate::game_loop::hall_siege::headquarters_of_clan(world, clan_id);
+        return hall_flags
+            .first()
+            .filter(|_| point_type == TO_SIEGE_HQ)
+            .and_then(|&flag_oid| position::pos_of(world, flag_oid));
+    };
     let siege = world.sieges.get(&castle_id)?;
     if !siege.in_progress {
         return None;
