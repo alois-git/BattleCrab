@@ -203,3 +203,29 @@ fn admin_create_coin_gives_adena() {
     let inv = world.objects.get_component::<Inventory>(&8911).unwrap();
     assert_eq!(inv.count_of(57), 100, "adena added");
 }
+
+/// With the id and the count in the wrong order, 6,529 swords would be created.
+#[test]
+fn many_items_that_do_not_stack_are_refused() {
+    const SHORT_SWORD: i32 = 1;
+    let (mut world, ..) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
+    let _rx = ingame_player_access(&mut world, 1, 7901, 100);
+    // `false` skips the confirmation that two of these commands ask for.
+    let give = |world: &mut World, command: &str| {
+        crate::game_loop::admin::use_admin_command(world, 1, command, false);
+        world
+            .objects
+            .get_component::<Inventory>(&7901)
+            .unwrap()
+            .items()
+            .iter()
+            .filter(|item| item.item_id == SHORT_SWORD)
+            .count()
+    };
+    assert_eq!(give(&mut world, "admin_give_item_target 1 11"), 0);
+    assert_eq!(give(&mut world, "admin_give_item_to_all 1 11"), 0);
+    assert_eq!(give(&mut world, "admin_create_item 1 11"), 0);
+    assert_eq!(give(&mut world, "admin_give_item_target 1 10"), 10);
+}

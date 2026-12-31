@@ -21,6 +21,25 @@ pub(super) fn admin_create_item(world: &mut World, client_id: u32, object_id: i3
     super::menu::show_admin_html(world, client_id, "itemcreation.htm");
 }
 
+/// Items that do not stack take a slot each, so at most 10 are created at once. More of
+/// them are usually an id and a count in the wrong order.
+fn refuse_many_unstackable(world: &World, gm_client: u32, item_id: i32, count: i64) -> bool {
+    let is_refused = count > 10
+        && world
+            .data
+            .item_data
+            .get(item_id)
+            .is_some_and(|template| !template.is_stackable);
+    if is_refused {
+        send_message(
+            world,
+            gm_client,
+            "This item does not stack - Creation aborted.",
+        );
+    }
+    is_refused
+}
+
 /// Gives an item to the target and tells both players.
 fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: i32, num: i64) {
     let Some(template) = world.data.item_data.get(id) else {
@@ -28,12 +47,7 @@ fn create_item(world: &mut World, gm_client: u32, gm_oid: i32, target: i32, id: 
         return;
     };
     let name = template.name.clone();
-    if num > 10 && !template.is_stackable {
-        send_message(
-            world,
-            gm_client,
-            "This item does not stack - Creation aborted.",
-        );
+    if refuse_many_unstackable(world, gm_client, id, num) {
         return;
     }
     if inventory::add_inventory_item(world, target, id, num).is_none() {
@@ -91,6 +105,9 @@ pub(super) fn admin_give_item_target(
         );
         return;
     }
+    if refuse_many_unstackable(world, client_id, item_id, count) {
+        return;
+    }
     let target = target::current_player(world, object_id).unwrap_or(object_id);
     let Some(tcid) = super::helpers::client_for_player(world, target) else {
         return;
@@ -110,6 +127,9 @@ pub(super) fn admin_give_item_to_all(world: &mut World, client_id: u32, args: &[
             client_id,
             &format!("Item id {item_id} does not exist."),
         );
+        return;
+    }
+    if refuse_many_unstackable(world, client_id, item_id, count) {
         return;
     }
     let recipients: Vec<(u32, i32)> = world.in_game_clients().collect();

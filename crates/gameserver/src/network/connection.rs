@@ -320,32 +320,19 @@ async fn handle(
                         // They must be encrypted in the order of the queue, because the key
                         // changes with each one.
                         out_batch.clear();
-                        let mut body = first;
-                        let mut batched: u64 = 1;
-                        loop {
-                            // Several connections share the same packet, so it is copied
-                            // before it is encrypted. This happens here and not on the game
-                            // thread.
-                            let header_at = out_batch.len();
-                            out_batch.extend_from_slice(&[0, 0]);
-                            let body_at = out_batch.len();
-                            out_batch.extend_from_slice(&body);
-                            client.encrypt(&mut out_batch[body_at..]);
-                            let total = (body.len() + HEADER_SIZE) as u16;
-                            out_batch[header_at..body_at]
-                                .copy_from_slice(&total.to_le_bytes());
+                        let mut batched: u64 = 0;
+                        let mut waiting = Some(first);
+                        while let Some(body) = waiting {
+                            batched += 1;
+                            append_packet(&mut client, &mut out_batch, &body);
                             // Sends what is there and continues, so that the buffer cannot
                             // grow without limit.
                             if out_batch.len() >= OUT_BATCH_SOFT_LIMIT {
                                 break;
                             }
-                            match out_rx.try_recv() {
-                                Ok(next) => {
-                                    out_depth.fetch_sub(1, Ordering::Relaxed);
-                                    body = next;
-                                    batched += 1;
-                                }
-                                Err(_) => break,
+                            waiting = out_rx.try_recv().ok();
+                            if waiting.is_some() {
+                                out_depth.fetch_sub(1, Ordering::Relaxed);
                             }
                         }
                         if let Err(e) = write.write_all(&out_batch).await {
@@ -372,6 +359,27 @@ async fn handle(
 
     let _ = net_tx.send(NetEvent::Disconnected { client_id });
     result
+}
+
+/// Encrypts a packet and adds it with its length to `out_batch`. The packet itself is not
+/// changed, because several connections share it. This happens here and not on the game
+/// thread.
+///
+/// A packet that is too long for the 16-bit length is left out. With a wrong length the
+/// client could not read anything that follows.
+fn append_packet(client: &mut GameClient, out_batch: &mut Vec<u8>, body: &[u8]) {
+    let Ok(total) = u16::try_from(body.len() + HEADER_SIZE) else {
+        warn!(
+            "GameServer: dropped a packet of {} bytes, opcode {:#04x}",
+            body.len(),
+            body[0]
+        );
+        return;
+    };
+    out_batch.extend_from_slice(&total.to_le_bytes());
+    let body_at = out_batch.len();
+    out_batch.extend_from_slice(body);
+    client.encrypt(&mut out_batch[body_at..]);
 }
 
 /// Handles one decrypted packet. Only the first packets of a connection are handled here,
@@ -598,5 +606,16 @@ mod tests {
             !rl.is_over_limit(t + Duration::from_secs(1)),
             "a new window starts clean"
         );
+    }
+
+    #[test]
+    fn a_packet_that_is_too_long_is_left_out() {
+        let mut client = GameClient::new(1, false);
+        let mut out_batch = Vec::new();
+        append_packet(&mut client, &mut out_batch, &[0x1b; 70_000]);
+        assert!(out_batch.is_empty());
+        append_packet(&mut client, &mut out_batch, &[0x1b, 1, 2]);
+        assert_eq!(out_batch.len(), 3 + HEADER_SIZE);
+        assert_eq!(out_batch[..2], 5u16.to_le_bytes());
     }
 }
