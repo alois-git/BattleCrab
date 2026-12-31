@@ -13,6 +13,7 @@ use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::moderation::punishment;
 use crate::game_loop::net::broadcast;
 use crate::game_loop::party::{self, command_channel};
+use crate::game_loop::skills::abnormal;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::space::position::region_cell_of;
 use crate::game_loop::stats::weight;
@@ -557,21 +558,34 @@ fn check_player_is_free_to_drop(world: &World, player_oid: i32) -> Result<(), Dr
             "You cannot drop items in Jail.".to_string(),
         ));
     }
-    // The item may be for sale in the store.
-    if player.is_some_and(|p| p.store_type != 0) {
-        return Err(DropRefusal::Message(
-            sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM,
-        ));
-    }
-    if crate::game_loop::activities::fishing::is_fishing(world, player_oid) {
-        return Err(DropRefusal::Message(
-            sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2,
-        ));
-    }
     if player.is_some_and(|p| p.is_flying()) {
         return Err(DropRefusal::Silent);
     }
+    if is_too_busy_to_discard(world, player_oid) {
+        return Err(discard_refusal_message(world, player_oid)
+            .map_or(DropRefusal::Silent, DropRefusal::Message));
+    }
     Ok(())
+}
+
+/// Whether the player has an open store, is fishing, is dead, or is stunned or in fear. They
+/// can neither drop nor destroy anything then.
+pub(super) fn is_too_busy_to_discard(world: &World, player_oid: i32) -> bool {
+    discard_refusal_message(world, player_oid).is_some()
+        || is_dead(world, player_oid)
+        || abnormal::is_blocked_from_actions(world, player_oid)
+        || abnormal::is_control_blocked(world, player_oid)
+}
+
+/// The message for a player with an open store or a fishing rod in the water. The other
+/// refusals are silent.
+pub(super) fn discard_refusal_message(world: &World, player_oid: i32) -> Option<i16> {
+    // The item may be for sale in the store.
+    if player(world, player_oid).is_some_and(|p| p.store_type != 0) {
+        return Some(sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
+    }
+    crate::game_loop::activities::fishing::is_fishing(world, player_oid)
+        .then_some(sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_2)
 }
 
 /// Nothing can be dropped during a cast. This prevents cheating.

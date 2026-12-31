@@ -140,7 +140,7 @@ fn a_pet_survives_an_unsummon_round_trip() {
 #[test]
 fn destroying_the_collar_drops_the_saved_pet() {
     let (mut world, _db, _l) = servitor_world();
-    let _rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
     let collar = give_collar(&mut world);
     park_collar(&mut world, collar);
     let _ = summon_pet(&mut world, OWNER).unwrap();
@@ -157,12 +157,19 @@ fn destroying_the_collar_drops_the_saved_pet() {
     let mut body = Vec::new();
     body.extend_from_slice(&collar.to_le_bytes());
     body.extend_from_slice(&1i64.to_le_bytes());
+    drain(&mut rx);
     items::handle_request_destroy_item(&mut world, CID, &body);
-
     assert!(
-        pet_of(&world, OWNER).is_none(),
-        "the summoned pet is unsummoned with its collar"
+        pet_of(&world, OWNER).is_some(),
+        "the collar of a summoned pet cannot be destroyed"
     );
+    assert!(has_sm(
+        &drain(&mut rx),
+        server_packets::sm_ids::YOUR_PET_HAS_BEEN_SUMMONED_AND_MAY_NOT_BE_DESTROYED
+    ));
+
+    crate::game_loop::servitor::unsummon_servitor(&mut world, OWNER);
+    items::handle_request_destroy_item(&mut world, CID, &body);
     assert!(
         !world
             .objects

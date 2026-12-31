@@ -198,6 +198,19 @@ fn food_transfers_to_the_pet_and_back() {
     let mut body = Vec::new();
     body.extend_from_slice(&food_oid.to_le_bytes());
     body.extend_from_slice(&3i64.to_le_bytes());
+    let pet_oid = pet_of(&world, OWNER).unwrap();
+    let move_pet_by = |world: &mut World, distance: i32| {
+        let position = world.objects.get_component_mut::<Position>(&pet_oid);
+        position.unwrap().x += distance;
+    };
+    move_pet_by(&mut world, 1000);
+    crate::game_loop::servitor::handle_give_item_to_pet(&mut world, CID, &body);
+    let pet_food = |world: &World| {
+        let bag = world.objects.get_component::<PetInventory>(&OWNER);
+        bag.map_or(0, |bag| bag.0.count_of(WOLF_FOOD))
+    };
+    assert_eq!(pet_food(&world), 0, "the pet is too far away");
+    move_pet_by(&mut world, -1000);
     crate::game_loop::servitor::handle_give_item_to_pet(&mut world, CID, &body);
 
     assert_eq!(

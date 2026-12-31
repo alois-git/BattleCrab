@@ -43,6 +43,24 @@ fn destroy_item_removes_from_inventory() {
     on_packet(&mut world, 1, destroy(0x7fff_ffff, 1));
     assert_eq!(inv(&world), 600, "unchanged");
 
+    // More than there is, with an open store, and while dead.
+    on_packet(&mut world, 1, destroy(adena_oid, 601));
+    let set_store = |world: &mut World, store_type: u8| {
+        let player = world.objects.get_component_mut::<Player>(&9100);
+        player.unwrap().store_type = store_type;
+    };
+    set_store(&mut world, 1);
+    on_packet(&mut world, 1, destroy(adena_oid, 600));
+    set_store(&mut world, 0);
+    let set_dead = |world: &mut World, is_dead: bool| {
+        let vitals = world.objects.get_component_mut::<Vitals>(&9100);
+        vitals.unwrap().dead = is_dead;
+    };
+    set_dead(&mut world, true);
+    on_packet(&mut world, 1, destroy(adena_oid, 600));
+    set_dead(&mut world, false);
+    assert_eq!(inv(&world), 600, "all refused");
+
     // Destroy the rest.
     on_packet(&mut world, 1, destroy(adena_oid, 600));
     assert_eq!(inv(&world), 0, "all adena gone");

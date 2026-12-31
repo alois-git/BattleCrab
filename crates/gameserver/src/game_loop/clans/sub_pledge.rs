@@ -371,6 +371,7 @@ pub(crate) fn handle_assign_subpledge_leader(
         return;
     }
     let sub_pledge_id = sub_pledge.id;
+    let unit_name = sub_pledge.name.clone();
     let Some(member) = clan.eligible_subunit_captain(member_name).cloned() else {
         let sm = if sub_pledge_id >= SUBUNIT_KNIGHT1 {
             sm_ids::THE_CAPTAIN_OF_THE_ORDER_OF_KNIGHTS_CANNOT_BE_APPOINTED
@@ -389,7 +390,7 @@ pub(crate) fn handle_assign_subpledge_leader(
     let _ = world.db.send(DbCommand::UpdateSubPledge {
         clan_id,
         pledge_type: sub_pledge_id,
-        name: unit_name.to_string(),
+        name: unit_name.clone(),
         leader_id: member.char_id,
     });
 
@@ -405,10 +406,7 @@ pub(crate) fn handle_assign_subpledge_leader(
     broadcast_clan_status(world, clan_id);
     let sm = server_packets::system_message_with(
         sm_ids::S1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2,
-        &[
-            SmParam::Text(member.name.clone()),
-            SmParam::Text(unit_name.to_string()),
-        ],
+        &[SmParam::Text(member.name.clone()), SmParam::Text(unit_name)],
     );
     broadcast_to_clan(world, clan_id, &sm);
 }

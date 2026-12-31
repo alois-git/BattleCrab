@@ -3,6 +3,7 @@
 
 use super::cursed_weapon_blocks_equip;
 use super::finish_equip_change;
+use super::ground_items::{discard_refusal_message, is_too_busy_to_discard};
 use super::unequip_if_worn;
 use super::use_equipable_item;
 use crate::game_loop::character::inventory;
@@ -54,8 +55,8 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    if crate::game_loop::abnormal::is_blocked_from_actions(world, object_id)
-        || crate::game_loop::abnormal::is_control_blocked(world, object_id)
+    if crate::game_loop::skills::abnormal::is_blocked_from_actions(world, object_id)
+        || crate::game_loop::skills::abnormal::is_control_blocked(world, object_id)
     {
         send_action_failed(world, client_id);
         return;
@@ -122,8 +123,8 @@ pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, bo
         .has_component::<crate::model::components::combat::Casting>(&object_id);
     if is_casting
         || crate::game_loop::helpers::is_dead(world, object_id)
-        || crate::game_loop::abnormal::is_blocked_from_actions(world, object_id)
-        || crate::game_loop::abnormal::is_control_blocked(world, object_id)
+        || crate::game_loop::skills::abnormal::is_blocked_from_actions(world, object_id)
+        || crate::game_loop::skills::abnormal::is_control_blocked(world, object_id)
     {
         send_action_failed(world, client_id);
         return;
@@ -133,6 +134,20 @@ pub(crate) fn handle_request_un_equip_item(world: &mut World, client_id: u32, bo
     };
     let changed = inventory.unequip_slot(body_part);
     finish_equip_change(world, client_id, object_id, &changed);
+}
+
+/// Whether the player has summoned, or rides, the pet of this collar.
+fn is_collar_in_use(world: &World, player_oid: i32, collar_object_id: i32) -> bool {
+    let is_summoned = crate::game_loop::servitor::pet_of(world, player_oid)
+        .and_then(|pet| {
+            world
+                .objects
+                .get_component::<crate::model::components::summons::PetOf>(&pet)
+        })
+        .is_some_and(|pet| pet.collar_object_id == collar_object_id);
+    is_summoned
+        || crate::game_loop::helpers::player(world, player_oid)
+            .is_some_and(|p| p.mount_collar_object_id == collar_object_id)
 }
 
 /// `RequestDestroyItem`: destroys an item. A worn item is taken off first.
@@ -150,6 +165,12 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
             sm_ids::YOU_CANNOT_DISCARD_OR_DESTROY_AN_ITEM_WHILE_TRADING_AT_A_PRIVATE_STORE,
             &[],
         );
+        return;
+    }
+    if is_too_busy_to_discard(world, object_id) {
+        if let Some(message_id) = discard_refusal_message(world, object_id) {
+            crate::game_loop::helpers::send_sm_bare_to_client(world, client_id, message_id);
+        }
         return;
     }
     // A negative count is a forged request.
@@ -186,7 +207,6 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
             )
         })
     else {
-        send_item_message(world, client_id, "This item cannot be destroyed.");
         return;
     };
     // `DestroyAllItems` allows destroying everything. Without it, game masters may destroy
@@ -199,7 +219,12 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
                 p.can_override_cond(crate::game_loop::admin::DESTROY_ALL_ITEMS_ORDINAL)
             });
         if (undestroyable && !overrides) || super::cursed_weapon::is_cursed_item(world, item_id) {
-            send_item_message(world, client_id, "This item cannot be destroyed.");
+            let message_id = if crate::game_loop::items::is_hero_item(item_id) {
+                sm_ids::HERO_WEAPONS_CANNOT_BE_DESTROYED
+            } else {
+                sm_ids::THIS_ITEM_CANNOT_BE_DISCARDED
+            };
+            crate::game_loop::helpers::send_sm_bare_to_client(world, client_id, message_id);
             return;
         }
     }
@@ -215,23 +240,29 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
         );
         return;
     }
-    let count = pkt.count.min(held);
+    let count = pkt.count;
+    if count > held {
+        crate::game_loop::helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::YOU_CANNOT_DESTROY_IT_BECAUSE_THE_NUMBER_IS_INCORRECT,
+        );
+        return;
+    }
+    if is_collar_in_use(world, object_id, pkt.object_id) {
+        crate::game_loop::helpers::send_sm_bare_to_client(
+            world,
+            client_id,
+            sm_ids::YOUR_PET_HAS_BEEN_SUMMONED_AND_MAY_NOT_BE_DESTROYED,
+        );
+        return;
+    }
 
     unequip_if_worn(world, client_id, object_id, pkt.object_id);
 
     // Destroying the collar also deletes the pet. Object ids are used again later, so an
     // old row could give the pet to another item.
     if world.data.pet_data.is_pet_collar(item_id) {
-        if let Some(pet_oid) = crate::game_loop::servitor::pet_of(world, object_id) {
-            let bound = world
-                .objects
-                .get_component::<crate::model::components::summons::PetOf>(&pet_oid)
-                .map(|p| p.collar_object_id);
-            if bound == Some(pkt.object_id) {
-                crate::game_loop::servitor::sync_pet_row(world, object_id);
-                crate::game_loop::servitor::unsummon_servitor(world, object_id);
-            }
-        }
         world
             .objects
             .get_component_mut::<crate::model::components::summons::PlayerPets>(&object_id)
@@ -288,7 +319,10 @@ pub(crate) fn handle_request_crystallize_item(world: &mut World, client_id: u32,
         );
         return;
     }
-    if crate::game_loop::helpers::is_dead(world, player_oid) {
+    if crate::game_loop::helpers::is_dead(world, player_oid)
+        || crate::game_loop::skills::abnormal::is_blocked_from_actions(world, player_oid)
+        || crate::game_loop::skills::abnormal::is_control_blocked(world, player_oid)
+    {
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }

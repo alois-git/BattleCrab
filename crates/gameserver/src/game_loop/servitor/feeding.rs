@@ -7,6 +7,7 @@ use super::notify_owner;
 use super::pet_of;
 use super::send_pet_info;
 use crate::game_loop::character::inventory;
+use crate::game_loop::combat::target::INTERACTION_DISTANCE;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::helpers::send_to_player;
 use crate::game_loop::npc::npc_id_of;
@@ -307,11 +308,14 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         .get_component::<crate::model::Player>(&owner)
         .is_some_and(|p| p.store_type != 0)
     {
-        crate::game_loop::helpers::send_message(
+        send_sm(
             world,
-            client_id,
-            "You cannot give items while trading.",
+            owner,
+            sm_ids::YOU_CANNOT_PICK_UP_OR_USE_ITEMS_WHILE_TRADING,
         );
+        return;
+    }
+    if refuse_during_trade(world, owner) {
         return;
     }
     let Some(item) = world
@@ -362,6 +366,10 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         );
         return;
     }
+    if !crate::geo::distance::within_3d(world, owner, pet_oid, INTERACTION_DISTANCE) {
+        send_sm(world, owner, sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE);
+        return;
+    }
     if !super::pet::pet_inventory_has_room(world, owner, item.item_id) {
         send_sm(
             world,
@@ -401,6 +409,19 @@ pub(super) fn can_pet_carry_weight_of(
     let unit_weight = world.data.item_data.get(item_id).map_or(0, |t| t.weight);
     load + count.saturating_mul(i64::from(unit_weight))
         <= i64::from(weight::max_load(world, pet_oid))
+}
+
+/// Returns true if the player is trading, and tells them.
+fn refuse_during_trade(world: &World, player_oid: i32) -> bool {
+    let is_trading = crate::game_loop::commerce::trade::is_trading(world, player_oid);
+    if is_trading {
+        send_sm(
+            world,
+            player_oid,
+            sm_ids::YOU_ARE_ALREADY_TRADING_WITH_SOMEONE,
+        );
+    }
+    is_trading
 }
 
 /// Whether a pet can carry the item. Hero items, arrows, shots and items that cannot be
@@ -478,7 +499,7 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
     if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
         return;
     }
-    if is_dead(world, pet_oid) {
+    if refuse_during_trade(world, owner) || is_dead(world, owner) || is_dead(world, pet_oid) {
         return;
     }
     let Some((item_id, held, worn)) = world
