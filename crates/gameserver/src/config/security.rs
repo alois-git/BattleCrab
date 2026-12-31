@@ -55,7 +55,7 @@ impl Default for SecurityConfig {
     fn default() -> Self {
         Self {
             enable_connection_flood_protection: true,
-            max_connections_per_ip: 50,
+            max_connections_per_ip: 100,
             fast_connection_limit: 15,
             normal_connection_time: 700,
             fast_connection_time: 350,
@@ -131,7 +131,7 @@ mod tests {
         let cfg = SecurityConfig::from_parser(&parser(""));
         assert!(cfg.enable_connection_flood_protection);
         assert!(cfg.enable_packet_rate_limit);
-        assert_eq!(cfg.max_connections_per_ip, 50);
+        assert_eq!(cfg.max_connections_per_ip, 100);
         assert_eq!(cfg.fast_connection_limit, 15);
         assert_eq!(cfg.normal_connection_time, 700);
         assert_eq!(cfg.fast_connection_time, 350);
