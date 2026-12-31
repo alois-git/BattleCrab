@@ -302,6 +302,7 @@ pub const EX_RESTART_CLIENT: i16 = 0x47;
 pub const EX_REQUEST_HACK_SHIELD: i16 = 0x48;
 pub const EX_USE_SHARED_GROUP_ITEM: i16 = 0x49;
 pub const EX_MPCC_SHOW_PARTY_MEMBER_INFO: i16 = 0x4A;
+pub const EX_MPCC_PARTY_INFO_UPDATE: i16 = 0x5A;
 /// Asks a player for a duel.
 pub const EX_DUEL_ASK_START: i16 = 0x4B;
 pub const EX_DUEL_READY: i16 = 0x4C;

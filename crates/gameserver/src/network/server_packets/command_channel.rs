@@ -39,6 +39,21 @@ pub fn ex_mpcc_show_party_member_info(members: &[PartyMemberInfoView]) -> Vec<u8
     w.into_bytes()
 }
 
+/// A party has joined or left the command channel (0xFE 0x5A).
+pub fn ex_mpcc_party_info_update(
+    leader_name: &str,
+    leader_oid: i32,
+    member_count: i32,
+    has_joined: bool,
+) -> Vec<u8> {
+    let mut w = ex(opcodes::EX_MPCC_PARTY_INFO_UPDATE);
+    w.write_string(leader_name);
+    w.write_i32(leader_oid);
+    w.write_i32(member_count);
+    w.write_i32(i32::from(has_joined));
+    w.into_bytes()
+}
+
 /// The window of `/channelinfo` (0xFE 0x30): the leader, the number of members, and for
 /// each party the leader and the number of members. The loot rule is always 0.
 pub fn ex_multi_party_command_channel_info(

@@ -227,6 +227,7 @@ pub enum ItemHandler {
     BlessedSpiritShot,
     /// Opens the enchant window for the scroll.
     EnchantScrolls,
+    StrategyGuide,
     /// Adds the recipe to the player's recipe book.
     Recipes,
     /// The shots of a pet or servitor, used by hand or automatically when it attacks or

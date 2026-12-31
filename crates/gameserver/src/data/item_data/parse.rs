@@ -367,6 +367,7 @@ fn item_handler(name: Option<&str>) -> ItemHandler {
         Some("BlessedSpiritShot") => ItemHandler::BlessedSpiritShot,
         Some("EnchantScrolls") => ItemHandler::EnchantScrolls,
         Some("Recipes") => ItemHandler::Recipes,
+        Some("StrategyGuide") => ItemHandler::StrategyGuide,
         Some("BeastSoulShot") => ItemHandler::BeastSoulShot,
         Some("BeastSpiritShot") => ItemHandler::BeastSpiritShot,
         Some("FishShots") => ItemHandler::FishShots,

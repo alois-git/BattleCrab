@@ -1480,6 +1480,12 @@ Brought in line with CT_0:
 
 A dye is drawn or removed only next to the symbol maker the player talked to last, as in aCis.
 
+## Command channels
+
+As in aCis. The leader of a party forms a channel with the skill Clan Imperium, or by using a
+Strategy Guide on a member of the other party. The guide is used up when the other party
+accepts. C4 asks for a clan of level 5 instead. A channel has at most 50 parties.
+
 ## Destroying items
 
 Nobody can destroy or drop items while dead, stunned, in fear or fishing, with an open

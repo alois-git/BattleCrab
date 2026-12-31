@@ -62,6 +62,9 @@ pub(super) fn use_etc_item(world: &mut World, client_id: u32, object_id: i32, it
         ItemHandler::EnchantScrolls => {
             crate::game_loop::items::enchant::open(world, client_id, object_id, item_object_id)
         }
+        ItemHandler::StrategyGuide => {
+            crate::game_loop::party::command_channel::use_strategy_guide(world, object_id)
+        }
         ItemHandler::Recipes => crate::game_loop::commerce::crafting::learn_recipe(
             world,
             client_id,

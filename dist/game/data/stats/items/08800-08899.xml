@@ -1952,6 +1952,7 @@
 		<!-- This book contains information about the methods and strategies used to lead a Command Channel. Use it to create a Command Channel. -->
 		<set name="icon" val="icon.etc_paper_black_i00" />
 		<set name="default_action" val="CREATE_MPCC" />
+		<set name="handler" val="StrategyGuide" />
 		<set name="immediate_effect" val="true" />
 		<set name="material" val="LEATHER" />
 		<set name="weight" val="20" />

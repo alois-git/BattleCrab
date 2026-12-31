@@ -61,8 +61,8 @@ pub use combat::{
     ex_duel_start, ex_duel_update_user_info, ex_get_boss_record, revive, social_action, wait_type,
 };
 pub use command_channel::{
-    PartyMemberInfoView, ex_ask_join_mpcc, ex_close_mpcc, ex_mpcc_show_party_member_info,
-    ex_multi_party_command_channel_info, ex_open_mpcc,
+    PartyMemberInfoView, ex_ask_join_mpcc, ex_close_mpcc, ex_mpcc_party_info_update,
+    ex_mpcc_show_party_member_info, ex_multi_party_command_channel_info, ex_open_mpcc,
 };
 pub use community_board::{radar_control, show_board, show_board_hide};
 pub use door::{door_info, door_status_update, show_town_map, static_object_info};

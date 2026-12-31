@@ -42,18 +42,39 @@ fn two_parties(world: &mut World) -> Vec<UnboundedReceiver<bytes::Bytes>> {
     rxs
 }
 
+fn learn_clan_imperium(world: &mut World, player: i32) {
+    const CLAN_IMPERIUM: i32 = 391;
+    world
+        .objects
+        .get_component_mut::<SkillBook>(&player)
+        .unwrap()
+        .0
+        .insert(CLAN_IMPERIUM, 1);
+}
+
+/// The player 3001 invites the party of the named player.
+fn invite_to_channel(world: &mut World, name: &str) {
+    let invitation = ex_packet(cp::ex_opcodes::REQUEST_EX_ASK_JOIN_MPCC, &name_body(name));
+    on_packet(world, 1, invitation);
+}
+
+fn answer_invitation(world: &mut World, response: i32) {
+    let answer = ex_packet(
+        cp::ex_opcodes::REQUEST_EX_ACCEPT_JOIN_MPCC,
+        &i32_body(response),
+    );
+    on_packet(world, 3, answer);
+}
+
+fn channel_messages(rx: &mut UnboundedReceiver<bytes::Bytes>) -> Vec<i16> {
+    ids_after_opcode(&drain(rx), opcodes::SYSTEM_MESSAGE)
+}
+
 /// Invite B (via its member P3004 — the dialog must land on leader P3003) and
 /// accept, forming a channel led by 3001.
 fn form_channel(world: &mut World) {
-    inventory::add_inventory_item(world, 3001, STRATEGY_GUIDE, 1);
-    on_packet(
-        world,
-        1,
-        ex_packet(
-            cp::ex_opcodes::REQUEST_EX_ASK_JOIN_MPCC,
-            &name_body("P3004"),
-        ),
-    );
+    learn_clan_imperium(world, 3001);
+    invite_to_channel(world, "P3004");
     on_packet(
         world,
         3,
@@ -66,7 +87,7 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
     let (mut world, ..) = test_world();
     let mut rxs = two_parties(&mut world);
 
-    // Without the forming right: SM 1574, no invite lands.
+    // Without the skill Clan Imperium no invitation is sent.
     on_packet(
         &mut world,
         1,
@@ -75,9 +96,10 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
             &name_body("P3003"),
         ),
     );
-    assert!(ids_after_opcode(&drain(&mut rxs[0]), opcodes::SYSTEM_MESSAGE).contains(
-        &sm_ids::COMMAND_CHANNELS_CAN_ONLY_BE_FORMED_BY_A_PARTY_LEADER_WHO_IS_ALSO_THE_LEADER_OF_A_LEVEL_5_CLAN
-    ));
+    assert!(
+        ids_after_opcode(&drain(&mut rxs[0]), opcodes::SYSTEM_MESSAGE)
+            .contains(&sm_ids::YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL)
+    );
     assert!(drain(&mut rxs[2]).is_empty());
 
     // A non-leader inviter: SM 1593.
@@ -94,9 +116,8 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
             .contains(&sm_ids::YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL)
     );
 
-    // With the Strategy Guide, inviting through *member* P3004: the dialog
-    // goes to B's leader P3003.
-    inventory::add_inventory_item(&mut world, 3001, STRATEGY_GUIDE, 1);
+    // With the skill, inviting through *member* P3004: the dialog goes to B's leader P3003.
+    learn_clan_imperium(&mut world, 3001);
     on_packet(
         &mut world,
         1,
@@ -111,10 +132,6 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
             .iter()
             .any(|p| is_ex(p, opcodes::EX_ASK_JOIN_MPCC)),
         "ExAskJoinMPCC lands on the target party's leader"
-    );
-    assert!(
-        ids_after_opcode(&leader_pkts, opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::S1_HAS_INVITED_YOU_TO_JOIN_A_COMMAND_CHANNEL_DO_YOU_WISH_TO_ACCEPT)
     );
     assert!(
         drain(&mut rxs[3]).is_empty(),
@@ -162,6 +179,61 @@ fn ask_accept_forms_a_channel_with_the_right_packets() {
 }
 
 #[test]
+fn a_strategy_guide_is_used_up_when_the_channel_is_formed() {
+    let (mut world, ..) = test_world();
+    let mut rxs = two_parties(&mut world);
+    inventory::add_inventory_item(&mut world, 3001, STRATEGY_GUIDE, 1);
+    let guide_count = |world: &World| {
+        let inventory = world
+            .objects
+            .get_component::<crate::model::inventory::Inventory>(&3001);
+        inventory.unwrap().count_of(STRATEGY_GUIDE)
+    };
+
+    invite_to_channel(&mut world, "P3003");
+    answer_invitation(&mut world, 1);
+    assert!(
+        world.command_channels.is_empty(),
+        "owning the guide is not enough"
+    );
+
+    crate::game_loop::combat::target::set_target(&mut world, 1, 3001, Some(3004));
+    command_channel::use_strategy_guide(&mut world, 3001);
+    drain(&mut rxs[0]);
+    answer_invitation(&mut world, 0);
+    assert!(
+        channel_messages(&mut rxs[0]).contains(&sm_ids::S1_HAS_DECLINED_THE_CHANNEL_INVITATION)
+    );
+    assert_eq!(guide_count(&world), 1);
+
+    command_channel::use_strategy_guide(&mut world, 3001);
+    answer_invitation(&mut world, 1);
+    assert_eq!(world.command_channels.len(), 1);
+    assert_eq!(guide_count(&world), 0);
+}
+
+#[test]
+fn an_unanswered_channel_invitation_is_reported() {
+    let (mut world, ..) = test_world();
+    let mut rxs = two_parties(&mut world);
+    learn_clan_imperium(&mut world, 3001);
+    invite_to_channel(&mut world, "P3003");
+    invite_to_channel(&mut world, "P3003");
+    assert!(channel_messages(&mut rxs[0]).contains(&sm_ids::WAITING_FOR_ANOTHER_REPLY));
+    advance_ticks(&mut world, party::REQUEST_TIMEOUT_TICKS + 1);
+    assert!(
+        channel_messages(&mut rxs[0])
+            .contains(&sm_ids::SINCE_S1_DID_NOT_RESPOND_YOUR_CHANNEL_INVITATION_HAS_FAILED)
+    );
+    answer_invitation(&mut world, 1);
+    assert!(
+        channel_messages(&mut rxs[2])
+            .contains(&sm_ids::NO_USER_HAS_BEEN_INVITED_TO_THE_COMMAND_CHANNEL)
+    );
+    assert!(world.command_channels.is_empty());
+}
+
+#[test]
 fn ousting_the_second_party_disbands_the_channel() {
     let (mut world, ..) = test_world();
     let mut rxs = two_parties(&mut world);
@@ -170,7 +242,7 @@ fn ousting_the_second_party_disbands_the_channel() {
         drain(rx);
     }
 
-    // A non-CC-leader oust: SM 50.
+    // Only the leader of the channel can dismiss a party.
     on_packet(
         &mut world,
         3,
@@ -181,7 +253,7 @@ fn ousting_the_second_party_disbands_the_channel() {
     );
     assert!(
         ids_after_opcode(&drain(&mut rxs[2]), opcodes::SYSTEM_MESSAGE)
-            .contains(&sm_ids::YOUR_TARGET_CANNOT_BE_FOUND)
+            .contains(&sm_ids::ONLY_THE_CREATOR_OF_A_CHANNEL_CAN_USE_THE_CHANNEL_DISMISS_COMMAND)
     );
     assert_eq!(world.command_channels.len(), 1);
 

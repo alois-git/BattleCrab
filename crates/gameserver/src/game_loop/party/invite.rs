@@ -103,6 +103,11 @@ pub(crate) fn handle_request_timeout(world: &mut World, object_id: i32, seq: u64
     let Some(req) = take_request(world, object_id) else {
         return;
     };
+    if !req.answerer && matches!(req.kind, RequestKind::CommandChannelInvite { .. }) {
+        let name = SmParam::Text(player_name_or_empty(world, req.other));
+        let message_id = sm_ids::SINCE_S1_DID_NOT_RESPOND_YOUR_CHANNEL_INVITATION_HAS_FAILED;
+        send_sm_to_player(world, object_id, message_id, &[name]);
+    }
     // Nobody answered, so the party that was made for this invitation is deleted.
     if req.answerer
         && let RequestKind::PartyInvite { party_id } = req.kind

@@ -1,8 +1,13 @@
 //! Command channels: several parties that act together. Their leaders invite each other,
 //! and the leader of the first party leads the channel.
 
+use crate::game_loop::character::inventory;
+use crate::game_loop::combat::pvp::is_invisible_gm;
+use crate::game_loop::helpers::player;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::helpers::send_to_player;
+use crate::game_loop::skills::cast::known_skill_level;
+use crate::game_loop::social::chat::block_list;
 use crate::model::Player;
 use crate::model::command_channel::CommandChannel;
 use crate::model::components::social::{PartyRef, PendingRequest, RequestKind};
@@ -14,21 +19,11 @@ use crate::world::World;
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::party::{REQUEST_TIMEOUT_TICKS, broadcast_to_party, install_request};
 
-/// One of these gives a party leader the right to form a channel. See
-/// [`has_forming_right`].
 const STRATEGY_GUIDE_ITEM_ID: i32 = 8871;
 const CLAN_IMPERIUM_SKILL_ID: i32 = 391;
-const FORMING_CLAN_LEVEL: i32 = 5;
-const FORMING_PLEDGE_CLASS: u8 = 5;
-
-fn send_text(world: &World, object_id: i32, text: &str) {
-    send_sm(
-        world,
-        object_id,
-        sm_ids::S1_2,
-        &[SmParam::Text(text.to_string())],
-    );
-}
+const MAX_PARTIES: usize = 50;
+const ONLY_CLAN_LEADERS_CAN_FORM_A_CHANNEL: i16 =
+    sm_ids::COMMAND_CHANNELS_CAN_ONLY_BE_FORMED_BY_A_PARTY_LEADER_WHO_IS_ALSO_THE_LEADER_OF_A_LEVEL_5_CLAN;
 
 pub(crate) fn party_id_of(world: &World, object_id: i32) -> Option<u32> {
     world
@@ -105,35 +100,8 @@ pub(crate) fn party_level(world: &World, party_id: u32) -> i32 {
         .unwrap_or(0)
 }
 
-/// Whether the player may form a command channel: as the leader of a clan of level 5, with
-/// a Strategy Guide, or as a Baron or higher with the skill Clan Imperium.
-fn has_forming_right(world: &World, object_id: i32) -> bool {
-    let Some(player) = world.objects.get_component::<Player>(&object_id) else {
-        return false;
-    };
-    if let Some(clan) = world.clans.get(&player.clan_id) {
-        if clan.leader_id == object_id && clan.level >= FORMING_CLAN_LEVEL {
-            return true;
-        }
-        if player.pledge_class >= FORMING_PLEDGE_CLASS
-            && crate::game_loop::skills::cast::known_skill_level(
-                world,
-                object_id,
-                CLAN_IMPERIUM_SKILL_ID,
-            )
-            .is_some()
-        {
-            return true;
-        }
-    }
-    world
-        .objects
-        .get_component::<crate::model::inventory::Inventory>(&object_id)
-        .is_some_and(|inv| {
-            inv.items()
-                .iter()
-                .any(|i| i.item_id == STRATEGY_GUIDE_ITEM_ID)
-        })
+fn has_clan_imperium(world: &World, player_oid: i32) -> bool {
+    known_skill_level(world, player_oid, CLAN_IMPERIUM_SKILL_ID).is_some()
 }
 
 pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32, body: &[u8]) {
@@ -143,120 +111,122 @@ pub(crate) fn handle_request_ex_ask_join_mpcc(world: &mut World, client_id: u32,
     let Some(requestor) = world.player_oid(client_id) else {
         return;
     };
-    let Some((_, target)) = crate::game_loop::party::find_player_by_name(world, &pkt.name) else {
+    let target = crate::game_loop::party::find_player_by_name(world, &pkt.name).map(|(_, oid)| oid);
+    invite(world, requestor, target, false);
+}
+
+/// Invites the party of the target. The guide stands in for the skill Clan Imperium and is
+/// used up when the channel is formed.
+pub(crate) fn use_strategy_guide(world: &mut World, player_oid: i32) {
+    let Some(target) = crate::game_loop::combat::target::current_player(world, player_oid) else {
         return;
     };
+    let leads_channel = channel_of(world, player_oid)
+        .and_then(|id| world.command_channels.get(&id))
+        .is_some_and(|channel| channel.is_leader(player_oid));
+    if !leads_channel {
+        invite(world, player_oid, Some(target), true);
+    }
+}
 
-    // Without a party the player gets no answer at all.
-    let Some(req_party) = party_id_of(world, requestor) else {
-        return;
+fn invite(world: &mut World, requestor: i32, target: Option<i32>, uses_guide: bool) {
+    let target_leader = match find_invited_leader(world, requestor, target, uses_guide) {
+        Ok(target_leader) => target_leader,
+        Err(refusal) => {
+            if let Some((message_id, params)) = refusal {
+                send_sm(world, requestor, message_id, &params);
+            }
+            return;
+        }
     };
-    if party_id_of(world, target) == Some(req_party) {
-        return; // own party
-    }
-    let leads_party = world
-        .parties
-        .get(&req_party)
-        .is_some_and(|p| p.is_leader(requestor));
-    let cc_id = cc_id_of_party(world, req_party);
-    let leads_channel = cc_id.is_none()
-        || cc_id.is_some_and(|id| {
-            world
-                .command_channels
-                .get(&id)
-                .is_some_and(|cc| cc.is_leader(requestor))
-        });
-    if !leads_party || !leads_channel {
-        send_sm(
-            world,
-            requestor,
-            sm_ids::YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL,
-            &[],
-        );
-        return;
-    }
-
-    // Target-side checks.
-    let Some(target_party) = party_id_of(world, target) else {
-        send_text(
-            world,
-            requestor,
-            &format!(
-                "{} doesn't have party and cannot be invited to Command Channel.",
-                player_name_or_empty(world, target)
-            ),
-        );
-        return;
-    };
-    if cc_id_of_party(world, target_party).is_some() {
-        send_sm(
-            world,
-            requestor,
-            sm_ids::S1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL,
-            &[SmParam::PlayerName(player_name_or_empty(world, target))],
-        );
-        return;
-    }
-
-    if !has_forming_right(world, requestor) {
-        send_sm(
-            world,
-            requestor,
-            sm_ids::COMMAND_CHANNELS_CAN_ONLY_BE_FORMED_BY_A_PARTY_LEADER_WHO_IS_ALSO_THE_LEADER_OF_A_LEVEL_5_CLAN,
-            &[],
-        );
-        return;
-    }
-
-    // The dialog always goes to the target *party's leader*, not the clicked
-    // player.
-    let Some(target_leader) = world.parties.get(&target_party).map(|p| p.leader()) else {
-        return;
-    };
-    if world
-        .objects
-        .get_component::<PendingRequest>(&target_leader)
-        .is_some()
-    {
-        send_sm(
-            world,
-            requestor,
-            sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
-            &[SmParam::PlayerName(player_name_or_empty(
-                world,
-                target_leader,
-            ))],
-        );
-        return;
-    }
-
     install_request(
         world,
         requestor,
         target_leader,
-        RequestKind::CommandChannelInvite,
+        RequestKind::CommandChannelInvite { uses_guide },
         REQUEST_TIMEOUT_TICKS,
     );
     let requestor_name = player_name_or_empty(world, requestor);
-    send_sm(
-        world,
-        target_leader,
-        sm_ids::S1_HAS_INVITED_YOU_TO_JOIN_A_COMMAND_CHANNEL_DO_YOU_WISH_TO_ACCEPT,
-        &[SmParam::PlayerName(requestor_name.clone())],
-    );
     send_to_player(
         world,
         target_leader,
         server_packets::ex_ask_join_mpcc(&requestor_name),
     );
-    send_text(
-        world,
-        requestor,
-        &format!(
-            "You invited {} to your Command Channel.",
-            player_name_or_empty(world, target_leader)
-        ),
-    );
+}
+
+/// The message for the player whose invitation is refused. `None` refuses without a message.
+type InviteRefusal = Option<(i16, Vec<SmParam>)>;
+
+/// The leader of the target's party if the requestor can invite that party, or why not. The
+/// checks and their order are those of aCis (`CommandChannel.invite`).
+fn find_invited_leader(
+    world: &World,
+    requestor: i32,
+    target: Option<i32>,
+    uses_guide: bool,
+) -> Result<i32, InviteRefusal> {
+    let refuse = |message_id: i16| Err(Some((message_id, vec![])));
+    let refuse_with_name = |message_id: i16, oid: i32| {
+        let name = SmParam::Text(player_name_or_empty(world, oid));
+        Err(Some((message_id, vec![name])))
+    };
+
+    let Some(target) = target else {
+        return refuse(sm_ids::YOU_HAVE_INVITED_THE_WRONG_TARGET);
+    };
+    if block_list::is_blocking_everyone(world, target) {
+        return refuse_with_name(sm_ids::S1_IS_BLOCKING_EVERYTHING, target);
+    }
+    if block_list::is_in_block_list(world, target, requestor) {
+        return refuse_with_name(sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST_2, target);
+    }
+    if is_invisible_gm(world, target)
+        || has_cursed_weapon(world, target)
+        || has_cursed_weapon(world, requestor)
+    {
+        return Err(None);
+    }
+    let own_party_id = party_id_of(world, requestor);
+    let target_party_id = party_id_of(world, target).filter(|&id| own_party_id != Some(id));
+    let Some(target_party_id) = target_party_id else {
+        return refuse(sm_ids::YOU_HAVE_INVITED_THE_WRONG_TARGET);
+    };
+    let own_channel = channel_of(world, requestor).and_then(|id| world.command_channels.get(&id));
+    let may_invite = leads_own_party(world, requestor)
+        && match own_channel {
+            Some(channel) => channel.is_leader(requestor),
+            None => uses_guide || has_clan_imperium(world, requestor),
+        };
+    if !may_invite {
+        return refuse(sm_ids::YOU_DO_NOT_HAVE_AUTHORITY_TO_INVITE_SOMEONE_TO_THE_COMMAND_CHANNEL);
+    }
+    let Some(target_leader) = world.parties.get(&target_party_id).map(|p| p.leader()) else {
+        return Err(None);
+    };
+    if cc_id_of_party(world, target_party_id).is_some() {
+        return refuse_with_name(
+            sm_ids::S1_S_PARTY_IS_ALREADY_A_MEMBER_OF_THE_COMMAND_CHANNEL,
+            target_leader,
+        );
+    }
+    let is_busy = |oid: i32| world.objects.has_component::<PendingRequest>(&oid);
+    if is_busy(requestor) {
+        return refuse(sm_ids::WAITING_FOR_ANOTHER_REPLY);
+    }
+    if is_busy(target_leader) {
+        return refuse_with_name(sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER, target_leader);
+    }
+    Ok(target_leader)
+}
+
+fn has_cursed_weapon(world: &World, player_oid: i32) -> bool {
+    player(world, player_oid).is_some_and(|p| p.cursed_weapon_equipped_id != 0)
+}
+
+fn leads_own_party(world: &World, player_oid: i32) -> bool {
+    party_id_of(world, player_oid)
+        .and_then(|id| world.parties.get(&id))
+        .is_some_and(|party| party.is_leader(player_oid))
 }
 
 /// Forms a channel with the party of `leader`. Returns its id.
@@ -267,27 +237,25 @@ pub(crate) fn create_channel(world: &mut World, leader: i32, leader_party: u32) 
     world
         .command_channels
         .insert(cc_id, CommandChannel::new(leader, leader_party, level));
-    broadcast_to_party(
+    send_sm(
         world,
-        leader_party,
-        &server_packets::system_message_with(sm_ids::THE_COMMAND_CHANNEL_HAS_BEEN_FORMED, &[]),
-        None,
+        leader,
+        sm_ids::THE_COMMAND_CHANNEL_HAS_BEEN_FORMED,
+        &[],
     );
     broadcast_to_party(world, leader_party, &server_packets::ex_open_mpcc(), None);
     cc_id
 }
 
-/// Adds a party. The others are told first, so the new party does not get the message about
-/// itself.
+/// Adds a party. The parties already in the channel see it in their window.
 pub(crate) fn add_party_to_channel(world: &mut World, cc_id: u32, party_id: u32) {
     let level = party_level(world, party_id);
+    show_party_change(world, cc_id, party_id, true);
     let Some(cc) = world.command_channels.get_mut(&cc_id) else {
         return;
     };
     cc.parties.push(party_id);
-    if level > cc.level {
-        cc.level = level;
-    }
+    cc.level = cc.level.max(level);
     broadcast_to_party(
         world,
         party_id,
@@ -297,6 +265,22 @@ pub(crate) fn add_party_to_channel(world: &mut World, cc_id: u32, party_id: u32)
     broadcast_to_party(world, party_id, &server_packets::ex_open_mpcc(), None);
 }
 
+/// Tells everyone in the channel that a party joins or has left.
+fn show_party_change(world: &World, cc_id: u32, party_id: u32, has_joined: bool) {
+    let Some(party) = world.parties.get(&party_id) else {
+        return;
+    };
+    let leader_name = player_name_or_empty(world, party.leader());
+    let member_count = party.members.len() as i32;
+    let update = server_packets::ex_mpcc_party_info_update(
+        &leader_name,
+        party.leader(),
+        member_count,
+        has_joined,
+    );
+    broadcast_to_cc(world, cc_id, &update);
+}
+
 pub(crate) fn handle_request_ex_accept_join_mpcc(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(pkt) = cp::party::RequestExAcceptJoinMpcc::read(body) else {
         return;
@@ -304,64 +288,90 @@ pub(crate) fn handle_request_ex_accept_join_mpcc(world: &mut World, client_id: u
     let Some(answerer) = world.player_oid(client_id) else {
         return;
     };
-    let Some(req) = world
+    let request = world
         .objects
         .get_component::<PendingRequest>(&answerer)
         .copied()
-        .filter(|r| r.answerer && r.kind == RequestKind::CommandChannelInvite)
+        .filter(|request| request.answerer);
+    let Some(PendingRequest {
+        kind: RequestKind::CommandChannelInvite { uses_guide },
+        other: requestor,
+        ..
+    }) = request
     else {
+        let message_id = sm_ids::NO_USER_HAS_BEEN_INVITED_TO_THE_COMMAND_CHANNEL;
+        send_sm(world, answerer, message_id, &[]);
         return;
     };
     crate::game_loop::party::clear_linked_request(world, answerer);
-    let requestor = req.other;
-
-    if pkt.response != 1 {
-        send_text(
-            world,
-            requestor,
-            "The player declined to join your Command Channel.",
-        );
+    if has_cursed_weapon(world, answerer) || has_cursed_weapon(world, requestor) {
         return;
     }
-
-    // The parties may have changed since the invitation.
-    let Some(req_party) = party_id_of(world, requestor) else {
-        return;
-    };
-    let Some(ans_party) = party_id_of(world, answerer) else {
-        return;
-    };
-    if cc_id_of_party(world, ans_party).is_some() {
-        return;
+    if pkt.response == 1 {
+        accept_invitation(world, requestor, answerer, uses_guide);
+    } else {
+        let name = SmParam::Text(player_name_or_empty(world, answerer));
+        let message_id = sm_ids::S1_HAS_DECLINED_THE_CHANNEL_INVITATION;
+        send_sm(world, requestor, message_id, &[name]);
     }
+}
 
-    let mut new_cc = false;
-    let cc_id = match cc_id_of_party(world, req_party) {
-        Some(id) => id,
-        None => {
-            new_cc = true;
-            create_channel(world, requestor, req_party)
+/// Lets the party of `answerer` join the channel of `requestor`, which is formed if there is
+/// none. Both parties may have changed since the invitation.
+fn accept_invitation(world: &mut World, requestor: i32, answerer: i32, uses_guide: bool) {
+    let requestor_party_id = party_id_of(world, requestor);
+    let joining_party_id = party_id_of(world, answerer).filter(|&id| {
+        requestor_party_id != Some(id)
+            && leads_own_party(world, answerer)
+            && cc_id_of_party(world, id).is_none()
+    });
+
+    let own_channel_id = channel_of(world, requestor);
+    let own_channel = own_channel_id.and_then(|id| world.command_channels.get(&id));
+    if let (Some(channel_id), Some(channel)) = (own_channel_id, own_channel)
+        && requestor_party_id == channel.parties.first().copied()
+    {
+        let is_full = channel.parties.len() >= MAX_PARTIES;
+        let Some(joining_party_id) = joining_party_id else {
+            return;
+        };
+        if is_full {
+            send_sm(world, requestor, sm_ids::THE_COMMAND_CHANNEL_IS_FULL, &[]);
+            send_sm(world, answerer, sm_ids::THE_COMMAND_CHANNEL_IS_FULL, &[]);
+            return;
         }
+        add_party_to_channel(world, channel_id, joining_party_id);
+        return;
+    }
+
+    let founding_party_id = requestor_party_id.filter(|_| leads_own_party(world, requestor));
+    let Some(founding_party_id) = founding_party_id else {
+        send_sm(world, requestor, ONLY_CLAN_LEADERS_CAN_FORM_A_CHANNEL, &[]);
+        return;
     };
-    if new_cc {
-        // The player who invited gets this message twice, once with everyone else.
-        send_sm(
-            world,
-            requestor,
-            sm_ids::THE_COMMAND_CHANNEL_HAS_BEEN_FORMED,
-            &[],
-        );
+    if own_channel_id.is_some() {
+        let message_id = sm_ids::YOU_HAVE_JOINED_A_CHANNEL_THAT_WAS_ALREADY_OPEN;
+        send_sm(world, requestor, message_id, &[]);
+        return;
     }
-    add_party_to_channel(world, cc_id, ans_party);
-    if !new_cc {
-        // Same duplicate on the join side (`addParty` already told the party).
-        send_sm(
-            world,
-            answerer,
-            sm_ids::YOU_HAVE_JOINED_THE_COMMAND_CHANNEL,
-            &[],
-        );
+    if !uses_guide && !has_clan_imperium(world, requestor) {
+        send_sm(world, requestor, ONLY_CLAN_LEADERS_CAN_FORM_A_CHANNEL, &[]);
+        return;
     }
+    let Some(joining_party_id) = joining_party_id else {
+        return;
+    };
+    if uses_guide {
+        let Some(client_id) = crate::game_loop::helpers::client_for_player(world, requestor) else {
+            return;
+        };
+        if !inventory::take_items(world, client_id, requestor, STRATEGY_GUIDE_ITEM_ID, 1) {
+            return;
+        }
+        inventory::tell_items_are_gone(world, requestor, STRATEGY_GUIDE_ITEM_ID, 1);
+    }
+    let channel_id = create_channel(world, requestor, founding_party_id);
+    add_party_to_channel(world, channel_id, joining_party_id);
 }
 
 /// Closes the channel and its window for all parties. The caller sends the message about
@@ -393,6 +403,7 @@ pub(crate) fn remove_party_from_channel(world: &mut World, cc_id: u32, party_id:
         cc.level = level;
     }
     broadcast_to_party(world, party_id, &server_packets::ex_close_mpcc(), None);
+    show_party_change(world, cc_id, party_id, false);
     if remaining.len() < 2 {
         broadcast_sm_to_cc(
             world,
@@ -412,31 +423,22 @@ pub(crate) fn handle_request_ex_oust_from_mpcc(world: &mut World, client_id: u32
         return;
     };
 
-    let target = crate::game_loop::party::find_player_by_name(world, &pkt.name).map(|(_, oid)| oid);
-    let target_party = target.and_then(|t| party_id_of(world, t));
-    let player_party = party_id_of(world, player);
-    let player_cc = player_party.and_then(|p| cc_id_of_party(world, p));
-    let target_cc = target_party.and_then(|p| cc_id_of_party(world, p));
-    let is_cc_leader = player_cc.is_some_and(|id| {
-        world
-            .command_channels
-            .get(&id)
-            .is_some_and(|cc| cc.is_leader(player))
-    });
-    if target.is_none()
-        || target_party.is_none()
-        || player_party.is_none()
-        || player_cc.is_none()
-        || target_cc != player_cc
-        || !is_cc_leader
-    {
-        send_sm(world, player, sm_ids::YOUR_TARGET_CANNOT_BE_FOUND, &[]);
+    let target_party = crate::game_loop::party::find_player_by_name(world, &pkt.name)
+        .and_then(|(_, target)| party_id_of(world, target));
+    let Some(target_party) = target_party else {
+        return;
+    };
+    let own_channel = channel_of(world, player)
+        .and_then(|id| Some((id, world.command_channels.get(&id)?)))
+        .filter(|(_, channel)| channel.is_leader(player));
+    let Some((cc_id, channel)) = own_channel else {
+        let message_id = sm_ids::ONLY_THE_CREATOR_OF_A_CHANNEL_CAN_USE_THE_CHANNEL_DISMISS_COMMAND;
+        send_sm(world, player, message_id, &[]);
+        return;
+    };
+    if party_id_of(world, player) == Some(target_party) || !channel.contains_party(target_party) {
         return;
     }
-    if target == Some(player) {
-        return;
-    }
-    let (cc_id, target_party) = (player_cc.unwrap(), target_party.unwrap());
     let ousted_leader_name = world
         .parties
         .get(&target_party)
@@ -453,15 +455,9 @@ pub(crate) fn handle_request_ex_oust_from_mpcc(world: &mut World, client_id: u32
         ),
         None,
     );
-    // Only when the channel survived the removal.
-    if world.command_channels.contains_key(&cc_id) {
-        broadcast_sm_to_cc(
-            world,
-            cc_id,
-            sm_ids::S1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL,
-            &[SmParam::PlayerName(ousted_leader_name)],
-        );
-    }
+    let name = SmParam::Text(ousted_leader_name);
+    let message_id = sm_ids::S1_S_PARTY_HAS_BEEN_DISMISSED_FROM_THE_COMMAND_CHANNEL;
+    send_sm(world, player, message_id, &[name]);
 }
 
 pub(crate) fn handle_request_ex_mpcc_show_party_members_info(

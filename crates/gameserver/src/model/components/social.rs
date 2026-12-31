@@ -23,8 +23,9 @@ pub enum RequestKind {
     /// The target is asked to join the inviter's party room.
     PartyRoomInvite { room_id: i32 },
     /// The target's party is asked to join the command channel of the inviter. If there is
-    /// none yet, it is created on accept.
-    CommandChannelInvite,
+    /// none yet, it is created on accept, and uses up the Strategy Guide of the inviter if
+    /// that was used for the invitation.
+    CommandChannelInvite { uses_guide: bool },
 }
 
 /// Marks a player who is in a party room, for the packets that show the player. The rooms
