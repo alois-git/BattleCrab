@@ -9,7 +9,9 @@ use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::sit_stand;
 use crate::game_loop::helpers::send_to_client;
-use crate::game_loop::helpers::{player_of, send_sm_bare_to_client};
+use crate::game_loop::helpers::{
+    player_name_or_empty, player_of, send_sm_bare_to_client, send_sm_to_player,
+};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::model::components::commerce::{PrivateStore, StoreItem};
@@ -393,10 +395,16 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
     }
     // The buyer only pays for what was really moved.
     let mut paid: i64 = 0;
-    for &(obj_id, _item_id, n, price) in &buys {
+    for &(obj_id, item_id, n, price) in &buys {
+        let enchant = world
+            .objects
+            .get_component::<Inventory>(&seller)
+            .and_then(|inv| inv.by_object_id(obj_id))
+            .map_or(0, |it| it.enchant_level);
         if !inventory::transfer_item(world, seller, buyer, obj_id, n) {
             continue;
         }
+        tell_sale(world, buyer, seller, (item_id, enchant, n));
         paid += price * n;
         if let Some(store) = world.objects.get_component_mut::<PrivateStore>(&seller) {
             if let Some(line) = store.items.iter_mut().find(|s| s.object_id == obj_id) {
@@ -428,6 +436,60 @@ pub(crate) fn handle_buy(world: &mut World, client_id: u32, body: &[u8]) {
 }
 
 // --- helpers ---
+
+/// Tells both players what changed hands: the item id, its enchantment and the count.
+fn tell_sale(world: &World, buyer: i32, seller: i32, sold: (i32, i32, i64)) {
+    use sp::{SmParam, sm_ids};
+    let (item_id, enchant, count) = sold;
+    let item = SmParam::ItemName(item_id);
+    let is_stackable = world
+        .data
+        .item_data
+        .get(item_id)
+        .is_some_and(|t| t.is_stackable);
+    let (to_buyer, to_seller, params) = if is_stackable {
+        (
+            sm_ids::YOU_HAVE_PURCHASED_S3_S2_S_FROM_S1,
+            sm_ids::S1_PURCHASED_S3_S2_S,
+            vec![item, SmParam::Int(count.min(MAX_ADENA) as i32)],
+        )
+    } else if enchant > 0 {
+        (
+            sm_ids::YOU_HAVE_PURCHASED_S2_S3_FROM_S1,
+            sm_ids::S1_PURCHASED_S2_S3,
+            vec![SmParam::Int(enchant), item],
+        )
+    } else {
+        (
+            sm_ids::YOU_HAVE_PURCHASED_S2_FROM_S1,
+            sm_ids::S1_PURCHASED_S2,
+            vec![item],
+        )
+    };
+    for (reader, partner, message) in [(buyer, seller, to_buyer), (seller, buyer, to_seller)] {
+        let mut all = vec![SmParam::Text(player_name_or_empty(world, partner))];
+        all.extend(params.iter().cloned());
+        send_sm_to_player(world, reader, message, &all);
+    }
+}
+
+/// Why the player cannot take the items: too heavy or no free slot.
+fn cannot_carry_message(world: &World, player: i32, item_id: i32, count: i64) -> Option<i16> {
+    use crate::game_loop::stats::weight;
+    let item_weight = world
+        .data
+        .item_data
+        .get(item_id)
+        .map_or(0, |t| i64::from(t.weight));
+    let slots = weight::slots_needed(world, player, item_id, count);
+    if !weight::validate_weight(world, player, count.saturating_mul(item_weight)) {
+        Some(sp::sm_ids::YOU_HAVE_EXCEEDED_THE_WEIGHT_LIMIT)
+    } else if !weight::validate_capacity(world, player, slots) {
+        Some(sp::sm_ids::YOUR_INVENTORY_IS_FULL)
+    } else {
+        None
+    }
+}
 
 /// Build the store's item lines (instance + template + price) for a packet.
 fn store_lines(world: &World, owner: i32) -> Vec<StoreLine<'_>> {
@@ -626,6 +688,7 @@ pub(crate) fn handle_set_list_buy(world: &mut World, client_id: u32, body: &[u8]
         }
         items.push(WantedItem {
             item_id: line.item_id,
+            enchant: line.enchant,
             count: line.count,
             price: line.price,
         });
@@ -730,6 +793,7 @@ pub(crate) fn open_seller_view(world: &mut World, client_id: u32, viewer: i32, o
                         .iter()
                         .find(|it| {
                             it.item_id == line.item.item_id
+                                && it.enchant_level == line.item.enchant_level
                                 && inv.paperdoll_slot_of(it.object_id).is_none()
                         })
                         .copied()
@@ -737,7 +801,6 @@ pub(crate) fn open_seller_view(world: &mut World, client_id: u32, viewer: i32, o
             match held {
                 Some(it) => {
                     line.item.object_id = it.object_id;
-                    line.item.enchant_level = it.enchant_level;
                     line.item.count = wanted.min(it.count);
                 }
                 None => line.item.count = 0,
@@ -782,16 +845,14 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
 
     // Each line is handled on its own, and the owner only pays for what was sold.
     let mut paid: i64 = 0;
+    let is_wanted_line = |w: &WantedItem, line: &cp::commerce::StoreSellLine| {
+        w.item_id == line.item_id && w.price == line.price && w.enchant == line.enchant
+    };
     for line in &pkt.items {
         let Some(wanted_count) = world
             .objects
             .get_component::<PrivateBuyStore>(&owner)
-            .and_then(|store| {
-                store
-                    .items
-                    .iter()
-                    .find(|w| w.item_id == line.item_id && w.price == line.price)
-            })
+            .and_then(|store| store.items.iter().find(|w| is_wanted_line(w, line)))
             .map(|w| w.count)
         else {
             continue;
@@ -825,23 +886,21 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
             );
             continue;
         }
-        let Some(object_id) = sellable_instance(world, seller, line.object_id, line.item_id, n)
-        else {
+        let Some(object_id) = sellable_instance(world, seller, line, n) else {
             continue;
         };
-        // The owner receives the seller's own instance, enchant and all; the
-        // enchant a client claims for a wanted line plays no part.
+        if let Some(message) = cannot_carry_message(world, owner, line.item_id, n) {
+            send_sm_bare_to_client(world, client_id, message);
+            continue;
+        }
         if !inventory::transfer_item(world, seller, owner, object_id, n) {
             continue;
         }
+        tell_sale(world, owner, seller, (line.item_id, line.enchant, n));
         paid = paid_after;
         if let Some(store) = world.objects.get_component_mut::<PrivateBuyStore>(&owner) {
-            // By price too, as above: a store may want one item at two prices.
-            if let Some(w) = store
-                .items
-                .iter_mut()
-                .find(|w| w.item_id == line.item_id && w.price == line.price)
-            {
+            // A store may want one item at two prices.
+            if let Some(w) = store.items.iter_mut().find(|w| is_wanted_line(w, line)) {
                 w.count -= n;
             }
             store.items.retain(|w| w.count > 0);
@@ -877,18 +936,18 @@ pub(crate) fn handle_store_sell(world: &mut World, client_id: u32, body: &[u8]) 
 fn sellable_instance(
     world: &World,
     seller: i32,
-    named_object_id: i32,
-    item_id: i32,
+    line: &cp::commerce::StoreSellLine,
     count: i64,
 ) -> Option<i32> {
     let inv = world.objects.get_component::<Inventory>(&seller)?;
     let can_sell = |it: &&ItemInstance| {
-        it.item_id == item_id
+        it.item_id == line.item_id
+            && it.enchant_level == line.enchant
             && it.count >= count
             && inv.paperdoll_slot_of(it.object_id).is_none()
             && crate::game_loop::items::augment_trade_allowed(world, it)
     };
-    inv.by_object_id(named_object_id)
+    inv.by_object_id(line.object_id)
         .filter(can_sell)
         .or_else(|| inv.items().iter().find(can_sell))
         .map(|it| it.object_id)
@@ -916,7 +975,7 @@ fn wanted_lines(world: &World, owner: i32) -> Vec<StoreLine<'_>> {
                 .filter_map(|w| {
                     let t = world.data.item_data.get(w.item_id)?;
                     Some(StoreLine {
-                        item: instance(0, w.item_id, w.count, 0),
+                        item: instance(0, w.item_id, w.count, w.enchant),
                         template: t,
                         price: w.price,
                     })

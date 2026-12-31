@@ -232,10 +232,12 @@ pub(crate) fn store_trader(world: &World, object_id: i32) {
             };
             (
                 store.title.clone(),
-                // For a buy store the row has the item id, because there is no item yet.
+                // For a buy store the row has the item id, because there is no item yet. It
+                // has no enchantment, so enchanted items are not wanted after a restart.
                 store
                     .items
                     .iter()
+                    .filter(|i| i.enchant == 0)
                     .map(|i| (i.item_id, i.count, i.price))
                     .collect(),
             )
@@ -482,6 +484,7 @@ fn restore_one(world: &mut World, row: db::OfflineTraderRow, store_type: u8) -> 
                 .map(
                     |&(item_id, count, price)| crate::model::components::commerce::WantedItem {
                         item_id,
+                        enchant: 0,
                         count,
                         price,
                     },

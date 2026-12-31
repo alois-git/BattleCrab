@@ -1422,6 +1422,12 @@ rule is used instead.
   nothing moves. C4 does not need this, because it takes the item out of the
   inventory when it is offered. CT_0 checks the count only, and leaves the two
   trade windows open when the check fails.
+- **A buying store takes only the wanted enchantment**, as in aCis. The owner must also have
+  the weight and a slot for the item. CT_0 takes any enchantment for the price. An offline
+  buying store that is restored after a restart no longer asks for its enchanted items,
+  because the database has no place for the enchantment.
+- **Private stores tell both players** what changed hands (messages 378 to 380 and 559 to
+  561), as in aCis.
 - **A package is refused during a trade**, as in CT_0. C4 has no such check.
 - **A workshop price that changed is refused** with C4's message 1404, whether it
   went up or down. CT_0 charges the new price. As in C4 and aCis, the recipe window

@@ -40,11 +40,11 @@ impl StoreLine<'_> {
     }
 
     /// The buy-side row head shared by `PrivateStoreManageListBuy`'s two
-    /// sections: item id, `0` (enchant), count, reference price, `0`, body
+    /// sections: item id, enchant, count, reference price, `0`, body
     /// part, type2.
     fn write_buy_manage_head(&self, w: &mut PacketWriter) {
         w.write_i32(self.item.item_id);
-        w.write_i16(0);
+        w.write_i16(self.item.enchant_level as i16);
         w.write_i32(int(self.item.count));
         w.write_i32(self.reference_price());
         w.write_i16(0);

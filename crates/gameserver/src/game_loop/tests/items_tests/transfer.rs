@@ -81,6 +81,10 @@ fn set_buy_list(lines: &[(i32, i16, i32, i32)]) -> Vec<u8> {
 }
 
 fn store_sell(owner: i32, lines: &[(i32, i32, i32, i32)]) -> Vec<u8> {
+    store_sell_enchanted(owner, 0, lines)
+}
+
+fn store_sell_enchanted(owner: i32, enchant: i16, lines: &[(i32, i32, i32, i32)]) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(cop::REQUEST_PRIVATE_STORE_SELL);
     w.write_i32(owner);
@@ -88,7 +92,7 @@ fn store_sell(owner: i32, lines: &[(i32, i32, i32, i32)]) -> Vec<u8> {
     for &(object_id, item_id, count, price) in lines {
         w.write_i32(object_id);
         w.write_i32(item_id);
-        w.write_i16(0);
+        w.write_i16(enchant);
         w.write_i16(0);
         w.write_i32(count);
         w.write_i32(price);
@@ -145,30 +149,33 @@ fn a_store_cannot_be_bought_from_afar() {
     assert_eq!(count_of(&world, 9601, 57), 1_000);
 }
 
-/// The owner gets the sword of the seller, whatever enchant level the client claims.
+/// Whoever wants a +7 sword pays for a +7 sword only, whatever the seller's client claims.
 #[test]
-fn a_buy_store_owner_receives_the_real_instance() {
+fn a_buy_store_takes_only_the_wanted_enchantment() {
+    use server_packets::sm_ids;
     let mut world = commerce_world();
-    let _owner_rx = ingame_player_access(&mut world, 1, 9610, 0);
-    let _seller_rx = ingame_player_access(&mut world, 2, 9611, 0);
+    let mut owner_rx = ingame_player_access(&mut world, 1, 9610, 0);
+    let mut seller_rx = ingame_player_access(&mut world, 2, 9611, 0);
     inventory::add_inventory_item(&mut world, 9610, 57, 1_000).unwrap();
     let sword = inventory::add_inventory_item(&mut world, 9611, SHORT_SWORD, 1).unwrap()[0];
+    on_packet(&mut world, 1, set_buy_list(&[(SHORT_SWORD, 7, 1, 100)]));
+
+    let offer = [(sword, SHORT_SWORD, 1, 100)];
+    on_packet(&mut world, 2, store_sell(9610, &offer));
+    on_packet(&mut world, 2, store_sell_enchanted(9610, 7, &offer));
+    assert_eq!(count_of(&world, 9610, SHORT_SWORD), 0, "it is only +0");
+
     set_enchant(&mut world, 9611, sword, 7);
-    on_packet(&mut world, 1, set_buy_list(&[(SHORT_SWORD, 16, 1, 100)]));
-
-    on_packet(
-        &mut world,
-        2,
-        store_sell(9610, &[(sword, SHORT_SWORD, 1, 100)]),
-    );
-
-    assert_eq!(count_of(&world, 9610, SHORT_SWORD), 1);
-    assert_eq!(
-        enchant_of(&world, 9610, SHORT_SWORD),
-        Some(7),
-        "the real +7"
-    );
+    drain(&mut owner_rx);
+    drain(&mut seller_rx);
+    on_packet(&mut world, 2, store_sell_enchanted(9610, 7, &offer));
+    assert_eq!(enchant_of(&world, 9610, SHORT_SWORD), Some(7));
     assert_eq!(count_of(&world, 9611, 57), 100);
+    assert!(has_sm(
+        &drain(&mut owner_rx),
+        sm_ids::YOU_HAVE_PURCHASED_S2_S3_FROM_S1
+    ));
+    assert!(has_sm(&drain(&mut seller_rx), sm_ids::S1_PURCHASED_S2_S3));
 }
 
 /// Two lines of 5 crystals from a seller who has only 5 must cost the price of 5.

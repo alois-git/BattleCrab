@@ -51,11 +51,12 @@ pub struct PrivateStore {
     pub packaged: bool,
 }
 
-/// An item that a private store wants to buy. Any enchantment is accepted, and the buyer
-/// gets exactly the item that the seller hands over.
+/// An item that a private store wants to buy. Only an item with exactly this enchantment is
+/// accepted.
 #[derive(Debug, Clone, Copy)]
 pub struct WantedItem {
     pub item_id: i32,
+    pub enchant: i32,
     pub count: i64,
     pub price: i64,
 }

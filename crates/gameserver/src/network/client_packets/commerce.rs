@@ -76,6 +76,7 @@ impl AddTradeItem {
 pub struct StoreSellLine {
     pub object_id: i32,
     pub item_id: i32,
+    pub enchant: i32,
     pub count: i64,
     pub price: i64,
 }
@@ -89,6 +90,7 @@ pub struct StoreSellRequest {
 /// One line of a buy store's wanted list (`SetPrivateStoreListBuy`).
 pub struct WantedLine {
     pub item_id: i32,
+    pub enchant: i32,
     pub count: i64,
     pub price: i64,
 }
@@ -118,8 +120,7 @@ impl PrivateStoreItemList {
     }
 
     /// Reads the items that a player wants to buy (0x91). They are given by item id,
-    /// because the player does not have them yet. The first of the two unused shorts is the
-    /// enchant level.
+    /// because the player does not have them yet.
     pub fn read_set_list_buy(body_after_opcode: &[u8]) -> Option<Vec<WantedLine>> {
         let mut r = PacketReader::new(body_after_opcode);
         let count = r.read_i32()?;
@@ -129,7 +130,7 @@ impl PrivateStoreItemList {
         let mut items = Vec::with_capacity(count as usize);
         for _ in 0..count {
             let item_id = r.read_i32()?;
-            let _enchant = r.read_i16()?;
+            let enchant = i32::from(r.read_i16()?);
             let _unknown = r.read_i16()?;
             let cnt = i64::from(r.read_i32()?);
             let price = i64::from(r.read_i32()?);
@@ -138,6 +139,7 @@ impl PrivateStoreItemList {
             }
             items.push(WantedLine {
                 item_id,
+                enchant,
                 count: cnt,
                 price,
             });
@@ -158,7 +160,7 @@ impl PrivateStoreItemList {
         for _ in 0..count {
             let object_id = r.read_i32()?;
             let item_id = r.read_i32()?;
-            let _enchant = r.read_i16()?;
+            let enchant = i32::from(r.read_i16()?);
             let _unknown = r.read_i16()?;
             let cnt = i64::from(r.read_i32()?);
             let price = i64::from(r.read_i32()?);
@@ -168,6 +170,7 @@ impl PrivateStoreItemList {
             items.push(StoreSellLine {
                 object_id,
                 item_id,
+                enchant,
                 count: cnt,
                 price,
             });
