@@ -46,8 +46,8 @@ pub(crate) fn player_do_die(world: &mut World, player_oid: i32, killer_oid: i32)
         world
             .objects
             .remove_component::<crate::model::components::combat::QueuedAction>(&player_oid);
-        crate::game_loop::combat::target::set_ref(world, player_oid, None);
     }
+    crate::game_loop::combat::target::drop_target_notify(world, player_oid);
     // C4 `User::Die` closes the trade before anything is dropped.
     crate::game_loop::commerce::trade::cancel_open_trade(world, player_oid);
     crate::game_loop::skills::cast::abort_cast(world, player_oid);

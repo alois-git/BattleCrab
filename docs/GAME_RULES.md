@@ -492,6 +492,7 @@ C4 is the source unless a line names aCis.
   refilled by it. WIT adds at most 20 points. 70 % HP when the skill names no
   share. A second offer replaces the first when it gives back at least as much.
 - A death forgets the exp lost in an earlier one, and the force charges.
+- A death also takes the target away, and the client is told (aCis).
 - **Pets** lose exp by CT_0's formula, which aCis shares, and none in an arena.
   The loss can cost a level (aCis), which comes back with the exp.
 - **Raid charms** — Fortune of Noblesse (1325) and Raid Blessing (2168) stop the

@@ -130,6 +130,30 @@ fn death_without_noblesse_strips_all_buffs() {
     );
 }
 
+/// Without the packet the client still shows the target after the resurrection, and every
+/// skill on it is refused.
+#[test]
+fn a_death_takes_the_target_away_on_the_client_too() {
+    let (mut world, _db, _l) = death_buff_world();
+    let mut victim_rx = ingame_caster(&mut world, VICTIM_CID, VICTIM, 0, 0);
+    let _killer_rx = ingame_caster(&mut world, KILLER_CID, KILLER, 50, 0);
+    crate::game_loop::combat::target::set_target(&mut world, VICTIM_CID, VICTIM, Some(KILLER));
+    while victim_rx.try_recv().is_ok() {}
+
+    death::player_do_die(&mut world, VICTIM, KILLER);
+
+    assert_eq!(
+        crate::game_loop::combat::target::current(&world, VICTIM),
+        None
+    );
+    let packets: Vec<_> = std::iter::from_fn(|| victim_rx.try_recv().ok()).collect();
+    assert!(
+        packets
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::TARGET_UNSELECTED)
+    );
+}
+
 /// Noblesse Blessing up: every other buff rides through death, and the
 /// blessing itself is the one casualty (`Playable.doDie`).
 #[test]
