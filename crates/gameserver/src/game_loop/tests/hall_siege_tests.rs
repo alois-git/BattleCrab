@@ -659,6 +659,28 @@ fn the_attacking_nurka_marches_into_the_fortress() {
     assert_eq!(march_at(61, generation), Some((44525, 108867)));
 }
 
+/// Another hall's siege ends without touching Nurka. When his own siege ends, he leaves
+/// together with his followers.
+#[test]
+fn nurka_leaves_only_with_his_own_siege_and_takes_his_followers_along() {
+    const COURT_GUARD: i32 = 35377;
+    let mut halls = Halls::new();
+    halls.world.data.npc_data = dist::npcs_owned();
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
+    hurt(&mut halls.world, ATTACKER_LEADER, boss, 300.0);
+    kill(&mut halls.world, ATTACKER_LEADER, boss);
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    assert_eq!(npc_count(&mut halls.world, COURT_GUARD), 8);
+
+    hall_siege::end_siege(&mut halls.world, DEVASTATED_CASTLE);
+    nurka(&mut halls.world, ATTACKING_NURKA);
+
+    hall_siege::end_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    assert_eq!(npc_count(&mut halls.world, ATTACKING_NURKA), 0);
+    assert_eq!(npc_count(&mut halls.world, COURT_GUARD), 0);
+}
+
 #[test]
 fn the_damage_of_an_old_battle_does_not_count() {
     let mut halls = Halls::new();

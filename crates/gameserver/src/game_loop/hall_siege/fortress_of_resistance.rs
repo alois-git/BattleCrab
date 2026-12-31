@@ -59,6 +59,7 @@ pub(super) fn start_siege(world: &mut World) {
     siege.zone_active = true;
     siege.status = HallSiegeStatus::Running;
     let length_ms = siege.siege_length_ms;
+    let started_ms = siege.next_siege_ms;
     if has_owner {
         spawn_attacking_nurka(world);
     } else {
@@ -67,7 +68,8 @@ pub(super) fn start_siege(world: &mut World) {
     }
     super::schedule_step(world, FORTRESS_OF_RESISTANCE, HallSiegeStep::End, length_ms);
     if has_owner {
-        schedule_march(world, FIRST_MARCH_MS);
+        let until_first_march_ms = started_ms + FIRST_MARCH_MS - commons::util::now_millis();
+        schedule_march(world, until_first_march_ms.max(0));
     }
 }
 
@@ -192,6 +194,7 @@ pub(super) fn remove_nurka(world: &mut World) {
     let siege = world.hall_sieges.get_mut(&FORTRESS_OF_RESISTANCE);
     let bosses = siege.map(|s| std::mem::take(&mut s.boss_oids));
     for nurka in bosses.unwrap_or_default() {
+        crate::game_loop::npc::minions::despawn_pack(world, nurka);
         despawn_npc_by_oid(world, nurka);
     }
 }

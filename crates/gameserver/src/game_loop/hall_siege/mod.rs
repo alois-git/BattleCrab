@@ -493,7 +493,9 @@ pub(crate) fn end_siege(world: &mut World, hall_id: i32) {
     schedule_prepare_owner(world, hall_id, commons::util::now_millis());
     set_status(world, hall_id, HallSiegeStatus::Registering);
     despawn_guards(world, hall_id);
-    fortress_of_resistance::remove_nurka(world);
+    if hall_id == FORTRESS_OF_RESISTANCE {
+        fortress_of_resistance::remove_nurka(world);
+    }
     remove_flags(world, hall_id);
 }
 

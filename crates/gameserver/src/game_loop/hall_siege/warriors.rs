@@ -248,7 +248,9 @@ fn end_of_new_flight(world: &mut World, warrior: i32) -> u64 {
     let hp_share = world
         .objects
         .get_component::<Vitals>(&warrior)
-        .map_or(1.0, |vitals| vitals.cur_hp / f64::from(vitals.max_hp.max(1)));
+        .map_or(1.0, |vitals| {
+            vitals.cur_hp / f64::from(vitals.max_hp.max(1))
+        });
     if hp_share <= FLIGHT_FOR_GOOD_BELOW_HP {
         u64::MAX
     } else if hp_share <= FLIGHT_BELOW_HP && world.roll(100) < FLIGHT_CHANCE {

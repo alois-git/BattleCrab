@@ -309,6 +309,12 @@ fn registration_refusals_follow_ct0() {
         war.ask(BANDIT_STRONGHOLD, OWNER_LEADER, "Register wFee"),
         "35437-06.htm"
     );
+    war.ask(BANDIT_STRONGHOLD, OWNER_LEADER, "RegisterMember");
+    assert_eq!(
+        war.ask(BANDIT_STRONGHOLD, OWNER_LEADER, "Register wFee"),
+        "35437-06.htm",
+        "the owner is on the list, but gets the page for owners"
+    );
     // Bandit Stronghold's trophy needs Q504 at its last step.
     assert_eq!(
         war.ask(BANDIT_STRONGHOLD, RED_LEADER, "Register wQuest"),

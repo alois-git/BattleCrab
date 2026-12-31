@@ -9,6 +9,7 @@
 
 use crate::data::npc_data::MinionHolder;
 use crate::game_loop;
+use crate::game_loop::hall_siege::fortress_of_resistance::ATTACKING_NURKA;
 use crate::game_loop::helpers::is_dead;
 use crate::game_loop::npc::ai::set_attack_intention;
 use crate::game_loop::npc::is_raid_npc;
@@ -213,7 +214,7 @@ pub(crate) fn make_raid_minion(world: &mut World, minion_oid: i32) {
 
 /// Plans the return of a dead minion. `CustomMinionsRespawnTime` comes first, and 0 there
 /// means never. Otherwise a raid boss has one time for all, and the minion of an ordinary
-/// leader has its own, as in C4 `party_leader`.
+/// leader or of the attacking Nurka has its own, as in C4 `party_leader`.
 pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
     let Some(master_oid) = world
         .objects
@@ -242,7 +243,9 @@ pub(crate) fn on_minion_die(world: &mut World, minion_oid: i32) {
         None if master_is_raid => {
             raid_minion_delay_ms(world, master_oid, minion_npc_id).unwrap_or(0)
         }
-        None if is_ordinary_monster(world, master_oid) => {
+        None if is_ordinary_monster(world, master_oid)
+            || npc_id_of(world, master_oid) == Some(ATTACKING_NURKA) =>
+        {
             escort_entry(world, master_oid, minion_npc_id).map_or(0, |entry| entry.respawn_secs)
                 * 1000
         }
@@ -346,6 +349,13 @@ pub(crate) fn on_master_die(world: &mut World, master_oid: i32) {
         } else if is_ordinary_monster(world, minion) {
             schedule_orphan_check(world, minion);
         }
+    }
+}
+
+/// Removes the minions of this leader at once, even if they are fighting.
+pub(crate) fn despawn_pack(world: &mut World, leader_oid: i32) {
+    for minion in live_pack(world, leader_oid) {
+        game_loop::npc::despawn_npc_by_oid(world, minion);
     }
 }
 

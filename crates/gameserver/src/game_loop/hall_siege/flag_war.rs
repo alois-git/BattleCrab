@@ -1134,7 +1134,13 @@ fn challenger_refusal(
             hall_date_page(world, hall_id, h, asker)
         });
     }
-    if clan_id == 0 || !asker.is_leader {
+    if clan_id == 0 {
+        return Some(Reply::Page(page(h, "03")));
+    }
+    if super::owner_of(world, hall_id) == clan_id {
+        return Some(Reply::Page(page(h, "06")));
+    }
+    if !asker.is_leader {
         return Some(Reply::Page(page(h, "03")));
     }
     if challengers(world, hall_id) >= MAX_CHALLENGERS {
@@ -1151,9 +1157,6 @@ fn challenger_refusal(
     }
     if siege.is_some_and(|s| s.is_attacker(clan_id)) {
         return Some(Reply::Page(page(h, "05")));
-    }
-    if super::owner_of(world, hall_id) == clan_id {
-        return Some(Reply::Page(page(h, "06")));
     }
     let [low_level, _, has_residence, ..] = h.pages.check_quest;
     if owns_castle_or_hall(world, clan_id) {
