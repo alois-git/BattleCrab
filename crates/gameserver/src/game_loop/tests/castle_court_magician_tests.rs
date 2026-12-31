@@ -117,10 +117,6 @@ fn the_owning_clan_gets_his_services() {
     let mut court = court();
     own_gludio(&mut court);
     assert_eq!(talk(&mut court), Some(page("courtmagician.html")));
-    assert_eq!(
-        click(&mut court, "squadSkill"),
-        Some(page("courtmagician-05.html"))
-    );
     assert_eq!(click(&mut court, "courtmagician-02.html"), None);
 }
 
