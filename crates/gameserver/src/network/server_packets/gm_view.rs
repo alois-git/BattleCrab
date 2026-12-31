@@ -160,7 +160,6 @@ pub struct GmSkillRow {
     pub level: i32,
     pub passive: bool,
     pub clan_skill: bool,
-    pub enchantable: bool,
 }
 
 /// Shows a GM the skills of a player (0x91). With `clan_disabled` the clan skills are gray,
@@ -175,7 +174,6 @@ pub fn gm_view_skill_info(name: &str, skills: &[GmSkillRow], clan_disabled: bool
         w.write_i32(s.level);
         w.write_i32(s.id);
         w.write_u8(u8::from(clan_disabled && s.clan_skill));
-        w.write_u8(u8::from(s.enchantable));
     }
     w.into_bytes()
 }

@@ -30,8 +30,8 @@ fn write_warehouse_row(w: &mut PacketWriter, item: &ItemInstance, template: &Ite
     w.write_i16(item.custom_type1 as i16);
     w.write_i32(template.body_part);
     w.write_i16(item.enchant_level as i16);
-    w.write_i16(0);
     w.write_i16(item.custom_type2 as i16);
+    w.write_i16(0);
     w.write_i32(item.object_id);
     let augmentation = item_augmentation_id(item);
     if augmentation != 0 {

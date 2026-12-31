@@ -88,6 +88,7 @@ pub struct CropSettingEntry {
     pub reward2_item_id: i32,
     /// How many crops the owner can buy at most.
     pub crop_limit: i32,
+    pub crop_reference_price: i32,
     pub crop_min_price: i32,
     pub crop_max_price: i32,
     pub current: Option<(i32, i32, u8)>,
@@ -109,7 +110,7 @@ pub fn ex_show_crop_setting(manor_id: i32, crops: &[CropSettingEntry]) -> Vec<u8
         w.write_u8(1);
         w.write_i32(c.reward2_item_id);
         w.write_i32(c.crop_limit);
-        w.write_i32(0);
+        w.write_i32(c.crop_reference_price);
         w.write_i32(c.crop_min_price);
         w.write_i32(c.crop_max_price);
         let (cur_buy, cur_price, cur_reward) = c.current.unwrap_or((0, 0, 0));

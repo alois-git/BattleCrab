@@ -156,10 +156,12 @@ pub(crate) fn handle_attacker_list(world: &World, client_id: u32, hall_id: i32) 
         .iter()
         .filter_map(|&clan_id| crate::game_loop::siege::attacker_entry(world, clan_id))
         .collect();
+    let can_manage =
+        crate::game_loop::siege::leads_clan(world, client_id, owner_of(world, hall_id));
     send_to_client(
         world,
         client_id,
-        server_packets::siege_attacker_list(hall_id, &entries),
+        server_packets::siege_attacker_list(hall_id, can_manage, &entries),
     );
 }
 

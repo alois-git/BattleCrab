@@ -319,6 +319,12 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
     send_siege_info(world, client_id, castle_id, clan_id, player, now);
 }
 
+/// Only the leader of the owning clan may change the lists of a siege.
+pub(crate) fn leads_clan(world: &World, client_id: u32, clan_id: i32) -> bool {
+    let clan = world.clans.get(&clan_id);
+    clan.is_some_and(|c| world.player_oid(client_id) == Some(c.leader_id))
+}
+
 /// Lists the owner first, then the approved defenders, then those who wait for approval.
 fn send_defender_list(world: &World, client_id: u32, castle_id: i32) {
     let owner_id = owner_clan_id_opt(world, castle_id).unwrap_or(0);
@@ -347,7 +353,8 @@ fn send_defender_list(world: &World, client_id: u32, castle_id: i32) {
         }
     }
 
-    let pkt = server_packets::siege_defender_list(castle_id, &entries);
+    let can_manage = leads_clan(world, client_id, owner_id);
+    let pkt = server_packets::siege_defender_list(castle_id, can_manage, &entries);
     send_to_client(world, client_id, pkt);
 }
 
@@ -373,7 +380,9 @@ pub(crate) fn handle_request_siege_attacker_list(world: &mut World, client_id: u
             }
         }
     }
-    let pkt = server_packets::siege_attacker_list(castle_id, &entries);
+    let owner_id = owner_clan_id_opt(world, castle_id).unwrap_or(0);
+    let can_manage = leads_clan(world, client_id, owner_id);
+    let pkt = server_packets::siege_attacker_list(castle_id, can_manage, &entries);
     send_to_client(world, client_id, pkt);
 }
 

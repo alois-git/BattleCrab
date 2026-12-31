@@ -50,7 +50,6 @@ pub fn friend_add_request(requestor_name: &str) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::ASK_JOIN_FRIEND);
     w.write_string(requestor_name);
-    w.write_i32(0);
     w.into_bytes()
 }
 

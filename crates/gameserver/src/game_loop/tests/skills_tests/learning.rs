@@ -505,7 +505,7 @@ fn acquire_skill_info_carries_the_required_book() {
     assert_eq!(int_at(&info, 1), 1003);
     assert_eq!(int_at(&info, 17), 1, "one required item");
     assert_eq!(int_at(&info, 25), BOOK);
-    assert_eq!(i64::from_le_bytes(info[29..37].try_into().unwrap()), 2);
+    assert_eq!(int_at(&info, 29), 2);
 }
 
 /// With `DivineInspirationSpBookNeeded` off, Divine Inspiration (1405) needs neither the

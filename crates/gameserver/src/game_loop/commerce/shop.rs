@@ -675,10 +675,18 @@ pub(crate) fn handle_request_preview_item(world: &mut World, client_id: u32, bod
     if outfit.is_empty() {
         return;
     }
+    let two_handed_weapon = outfit
+        .values()
+        .copied()
+        .find(|&item_id| {
+            let template = world.data.item_data.get(item_id);
+            template.is_some_and(|t| t.body_part == crate::data::item_data::SLOT_LR_HAND)
+        })
+        .unwrap_or(0);
     helpers::send_to_client(
         world,
         client_id,
-        crate::network::server_packets::shop_preview_info(&outfit),
+        crate::network::server_packets::shop_preview_info(&outfit, two_handed_weapon),
     );
     let delay =
         (world.cfg.general.wear_delay.max(0) as u64) * crate::game_loop::time::TICKS_PER_SECOND;

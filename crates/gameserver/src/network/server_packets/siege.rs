@@ -64,11 +64,15 @@ pub struct AttackerEntry {
 }
 
 /// The clans that attack a castle (0xCA).
-pub fn siege_attacker_list(castle_id: i32, attackers: &[AttackerEntry]) -> Vec<u8> {
+pub fn siege_attacker_list(
+    residence_id: i32,
+    can_manage: bool,
+    attackers: &[AttackerEntry],
+) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SIEGE_ATTACKER_LIST);
-    w.write_i32(castle_id);
-    w.write_i32(0);
+    w.write_i32(residence_id);
+    w.write_i32(i32::from(can_manage));
     w.write_i32(1);
     w.write_i32(0);
     w.write_i32(attackers.len() as i32);
@@ -102,11 +106,15 @@ pub struct DefenderEntry {
 
 /// The clans that defend a castle (0xCB): the owner, the accepted ones and those still
 /// waiting. The name of the alliance's leader is always empty.
-pub fn siege_defender_list(castle_id: i32, defenders: &[DefenderEntry]) -> Vec<u8> {
+pub fn siege_defender_list(
+    residence_id: i32,
+    can_manage: bool,
+    defenders: &[DefenderEntry],
+) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SIEGE_DEFENDER_LIST);
-    w.write_i32(castle_id);
-    w.write_i32(0);
+    w.write_i32(residence_id);
+    w.write_i32(i32::from(can_manage));
     w.write_i32(1);
     w.write_i32(0);
     w.write_i32(defenders.len() as i32);

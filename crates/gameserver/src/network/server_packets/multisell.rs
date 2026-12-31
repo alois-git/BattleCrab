@@ -71,7 +71,11 @@ pub fn multi_sell_list(
         w.write_i32(row.entry_id(list.maintain_enchantment));
         w.write_i32(0); // C6
         w.write_i32(0); // C6
-        w.write_u8(1);
+        let is_stackable = entry
+            .products
+            .iter()
+            .all(|p| items.get(p.id).is_some_and(|t| t.is_stackable));
+        w.write_u8(u8::from(is_stackable));
         w.write_i16(entry.products.len() as i16);
         w.write_i16(entry.ingredients.len() as i16);
 

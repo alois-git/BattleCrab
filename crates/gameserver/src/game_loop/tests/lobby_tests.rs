@@ -128,7 +128,7 @@ fn wrong_session_key_closes_connection() {
     let _ = link_rx.try_recv(); // PlayerAuthRequest
 
     handle_player_auth_response(&mut world, "bob".to_string(), false);
-    assert_eq!(out_rx.try_recv().unwrap(), server_packets::login_fail(0, 1));
+    assert_eq!(out_rx.try_recv().unwrap(), server_packets::login_fail(1));
     assert!(world.clients.get(&1).is_none());
     assert!(!world.login.accounts_in_gameserver.contains_key("bob"));
     assert!(matches!(

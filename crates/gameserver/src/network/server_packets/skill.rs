@@ -158,7 +158,7 @@ pub fn acquire_skill_info(
     for &(item_id, count) in required_items {
         w.write_i32(99);
         w.write_i32(item_id);
-        w.write_i64(count);
+        w.write_i32(count.clamp(0, i64::from(i32::MAX)) as i32);
         w.write_i32(50);
     }
     w.into_bytes()

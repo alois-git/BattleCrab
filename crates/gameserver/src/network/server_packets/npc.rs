@@ -692,15 +692,18 @@ pub fn nickname_changed(object_id: i32, title: &str) -> Vec<u8> {
 /// the item id for each slot, and the client shows the character's own item for a missing
 /// one.
 ///
-/// The packet starts with the number 17, but only 16 items follow. The right hand appears
-/// twice, the second time for two-handed weapons.
-pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) -> Vec<u8> {
+/// `two_handed_weapon` is 0, or the item id of the weapon if it needs both hands. Then it
+/// appears twice.
+pub fn shop_preview_info(
+    slots: &std::collections::HashMap<PaperdollSlot, i32>,
+    two_handed_weapon: i32,
+) -> Vec<u8> {
     use PaperdollSlot as P;
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::SHOP_PREVIEW_INFO);
-    w.write_i32(17);
     let at = |s: PaperdollSlot| slots.get(&s).copied().unwrap_or(0);
     for slot in [
+        P::Under,
         P::REar,
         P::LEar,
         P::Neck,
@@ -714,12 +717,11 @@ pub fn shop_preview_info(slots: &std::collections::HashMap<PaperdollSlot, i32>) 
         P::Legs,
         P::Feet,
         P::Cloak,
-        P::RHand,
-        P::Hair,
-        P::Under,
     ] {
         w.write_i32(at(slot));
     }
+    w.write_i32(two_handed_weapon);
+    w.write_i32(at(P::Hair));
     w.into_bytes()
 }
 

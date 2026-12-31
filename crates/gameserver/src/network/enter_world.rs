@@ -269,12 +269,17 @@ pub fn etc_status_update(
     w.into_bytes()
 }
 
-/// The quests that the player has started, with their progress (0x80).
+/// One bit for each quest id from 0 to 1023.
+const COMPLETED_QUESTS_BYTES: usize = 128;
+
+/// The quests that the player has started, with their progress (0x80), and a bit for each
+/// completed quest.
 pub fn quest_list(
     quests: &crate::model::components::social::Quests,
     registry: &crate::game_loop::quests::QuestRegistry,
 ) -> Vec<u8> {
     let mut active: Vec<(i32, i32)> = Vec::new();
+    let mut completed = [0u8; COMPLETED_QUESTS_BYTES];
     for (name, qs) in &quests.0 {
         let Some(quest_id) = registry.quest_id(name) else {
             continue;
@@ -284,6 +289,10 @@ pub fn quest_list(
         }
         if qs.is_started() {
             active.push((quest_id, qs.cond_bit_set()));
+        } else if qs.is_completed()
+            && let Some(byte) = completed.get_mut(quest_id as usize / 8)
+        {
+            *byte |= 1 << (quest_id % 8);
         }
     }
     let mut w = PacketWriter::new();
@@ -293,6 +302,7 @@ pub fn quest_list(
         w.write_i32(id);
         w.write_i32(cond);
     }
+    w.write_bytes(&completed);
     w.into_bytes()
 }
 

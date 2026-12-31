@@ -25,7 +25,12 @@ fn write_clan_status(w: &mut PacketWriter, clan: &Clan, extras: ClanExtras) {
     w.write_i32(extras.hideout_id);
     w.write_i32(extras.rank);
     w.write_i32(clan.reputation_score);
-    w.write_i32(0);
+    // The client shows that the clan is being dissolved.
+    w.write_i32(if clan.dissolving_expiry_time > 0 {
+        3
+    } else {
+        0
+    });
     w.write_i32(0);
     w.write_i32(clan.ally_id);
     w.write_string(&clan.ally_name);
@@ -260,7 +265,7 @@ pub fn gm_view_pledge_info(
         w.write_i32(m.sex);
         w.write_i32(m.race);
         w.write_i32(if online { m.char_id } else { 0 });
-        w.write_i32(i32::from(m.sponsor != 0));
+        w.write_i32(0); // which unit of the clan
     }
     w.into_bytes()
 }

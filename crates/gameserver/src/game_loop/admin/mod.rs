@@ -1179,7 +1179,6 @@ fn send_skill_info(world: &mut World, client_id: u32, target: i32, name: &str) {
                 level,
                 passive,
                 clan_skill: clan_ids.contains(&id),
-                enchantable: !world.data.skill_data.enchant_routes(id, level).is_empty(),
             }
         })
         .collect();

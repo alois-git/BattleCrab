@@ -32,11 +32,10 @@ pub fn key_packet(
     w.into_bytes()
 }
 
-/// The result of `AuthLogin` (0x14). `(-1, 0)` means that it worked.
-pub fn login_fail(success: i32, reason: i32) -> Vec<u8> {
+/// Why the player cannot log in (0x14), as a number of the client's list of reasons.
+pub fn login_fail(reason: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::LOGIN_FAIL);
-    w.write_i32(success);
     w.write_i32(reason);
     w.into_bytes()
 }

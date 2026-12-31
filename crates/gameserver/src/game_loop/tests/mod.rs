@@ -186,6 +186,7 @@ mod orfen_tests;
 mod others_scripts_tests;
 mod overhit_tests;
 mod packet_gap_tests;
+mod packet_layout_tests;
 mod party_room_tests;
 mod peace_zone_combat_tests;
 mod periodic_tests;

@@ -57,7 +57,7 @@ pub(crate) use doors::{
 pub(crate) use packets::{
     attacker_entry, handle_request_confirm_siege_waiting_list, handle_request_join_siege,
     handle_request_set_castle_siege_time, handle_request_siege_attacker_list,
-    handle_request_siege_defender_list, list_register_clan, send_register_outcome,
+    handle_request_siege_defender_list, leads_clan, list_register_clan, send_register_outcome,
 };
 #[cfg(test)]
 pub(crate) use registration::check_can_register;
