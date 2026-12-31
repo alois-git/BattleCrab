@@ -6,7 +6,9 @@ use super::*;
 use std::collections::HashMap;
 
 use crate::game_loop::hall_siege;
-use crate::game_loop::hall_siege::fortress_of_resistance::{ATTACKING_NURKA, DEFENDING_NURKA};
+use crate::game_loop::hall_siege::fortress_of_resistance::{
+    self, ATTACKING_NURKA, DEFENDING_NURKA,
+};
 use crate::model::clan::Clan;
 use crate::model::hall_siege::{
     DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallSiegeStatus,
@@ -621,6 +623,40 @@ fn nurka_defends_the_free_fortress_and_attacks_its_owner() {
     assert_eq!(owner(&halls), 0);
     assert_eq!(reputation(&halls, ATTACKER_CLAN), 0, "300 points lost");
     assert_eq!(npc_count(&mut halls.world, ATTACKING_NURKA), 0);
+}
+
+/// The attacking Nurka waits half an hour, marches to the fortress, and goes into the hall
+/// one hour after the start.
+#[test]
+fn the_attacking_nurka_marches_into_the_fortress() {
+    const MINUTE_MS: i64 = 60_000;
+    let mut halls = Halls::new();
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
+    hurt(&mut halls.world, ATTACKER_LEADER, boss, 300.0);
+    kill(&mut halls.world, ATTACKER_LEADER, boss);
+    hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
+    let boss = nurka(&mut halls.world, ATTACKING_NURKA);
+    let generation = halls.world.hall_sieges[&FORTRESS_OF_RESISTANCE].timer_generation;
+
+    let mut march_at = |minutes: i64, generation: u64| {
+        halls.world.objects.remove_component::<Movement>(&boss);
+        halls
+            .world
+            .hall_sieges
+            .get_mut(&FORTRESS_OF_RESISTANCE)
+            .unwrap()
+            .next_siege_ms = commons::util::now_millis() - minutes * MINUTE_MS;
+        fortress_of_resistance::march(&mut halls.world, generation);
+        halls
+            .world
+            .objects
+            .get_component::<Movement>(&boss)
+            .map(|walk| (walk.0.dest_x, walk.0.dest_y))
+    };
+    assert_eq!(march_at(31, generation + 1), None, "an old battle");
+    assert_eq!(march_at(31, generation), Some((45802, 109981)));
+    assert_eq!(march_at(61, generation), Some((44525, 108867)));
 }
 
 #[test]

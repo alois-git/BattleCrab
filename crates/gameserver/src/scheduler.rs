@@ -573,6 +573,11 @@ pub enum ScheduledTask {
         hall_id: i32,
         warrior_oid: i32,
     },
+    /// The attacking Nurka goes on to the Fortress of Resistance; stale once the siege moved
+    /// on.
+    NurkaMarch {
+        generation: u64,
+    },
     /// A flag-war hall teleporter can be used again.
     HallTeleporterReady {
         hall_id: i32,

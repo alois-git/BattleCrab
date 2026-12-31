@@ -951,7 +951,9 @@ Rules of aCis:
 - Only Devastated Castle and Fortress of the Dead have a siege window, siege camps
   and doors to break.
 - **Fortress of Resistance**: the clan that kills Nurka gets the hall. Outside of the
-  siege another Nurka stands there and comes back three hours after its death.
+  siege another Nurka stands there and comes back three hours after its death. If a clan owns
+  the hall, Nurka attacks it: he marches to the fortress after 30 minutes and into the hall
+  after 60 (C4, aCis). In CT_0 he stays where he appeared. His followers attack on sight.
 - **Flag wars**: the doors are open for five minutes while a countdown runs, the
   flags mark the posts, and the warriors come when the battle begins. A beaten
   clan's members leave the battlefield. Both halls let the players in one group at
