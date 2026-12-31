@@ -551,8 +551,9 @@ fn a_leader_keeps_its_special_attack_for_the_end() {
     }
     assert!(field.casts_within(leader, 3 * SECOND).is_empty());
     field.set_hp_fraction(leader, 0.15);
-    for _ in 0..30 {
-        field.hit(leader, PLAYER, 10.0);
+    // Every hit is one more roll, so that it hardly ever fails by bad luck.
+    for _ in 0..200 {
+        field.hit(leader, PLAYER, 0.1);
     }
     assert_eq!(field.casts_within(leader, 3 * SECOND).len(), 1);
 }
