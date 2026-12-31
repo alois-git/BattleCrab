@@ -2,10 +2,14 @@
 //! Until then they stay with their owners.
 
 use crate::game_loop::character::inventory;
+use crate::game_loop::combat::pvp::is_invisible_gm;
+use crate::game_loop::helpers::is_gm;
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::helpers::send_to_client;
 use crate::game_loop::helpers::{player_of, send_to_player as send};
+use crate::game_loop::social::chat::block_list;
 use crate::model::components::commerce::{PendingTrade, StoreItem, Trade};
+use crate::model::components::social::PendingRequest;
 use crate::model::inventory::{Inventory, ItemInstance};
 use crate::network::client_packets as cp;
 use crate::network::server_packets as sp;
@@ -62,76 +66,9 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(target) = PacketReader::new(body).read_i32() else {
         return;
     };
-    if target == from
-        || !world.objects.has_component::<crate::model::Player>(&target)
-        || busy(world, target)
-        || busy(world, from)
-    {
+    if let Some(refusal) = request_refusal(world, from, target) {
+        send(world, from, refusal);
         send_to_client(world, client_id, sp::action_failed());
-        return;
-    }
-    if [from, target]
-        .into_iter()
-        .any(|oid| crate::game_loop::olympiad::in_match(world, oid))
-    {
-        crate::game_loop::helpers::send_message_to_player(
-            world,
-            from,
-            "You cannot trade during Olympiad.",
-        );
-        return;
-    }
-    if !world.cfg.character.alt_karma_player_can_trade
-        && [from, target].into_iter().any(|oid| {
-            world
-                .objects
-                .get_component::<crate::model::Player>(&oid)
-                .is_some_and(|p| p.karma > 0)
-        })
-    {
-        crate::game_loop::helpers::send_message_to_player(
-            world,
-            from,
-            "You cannot trade in a chaotic state.",
-        );
-        return;
-    }
-    // The other player refuses all trades (`//tradeoff`).
-    if world
-        .objects
-        .get_component::<crate::model::Player>(&target)
-        .is_some_and(|p| p.trade_refusal)
-    {
-        send(
-            world,
-            from,
-            sp::system_message_with(
-                sp::sm_ids::S1_2,
-                &[sp::SmParam::Text(
-                    "That person is in trade refusal mode.".to_string(),
-                )],
-            ),
-        );
-        return;
-    }
-    if crate::game_loop::social::chat::block_list::is_blocked(world, target, from) {
-        let partner_name = player_name_or_empty(world, target);
-        send(
-            world,
-            from,
-            sp::system_message_with(
-                sp::sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
-                &[sp::SmParam::Text(partner_name)],
-            ),
-        );
-        return;
-    }
-    if !within_trade_range(world, from, target) {
-        send(
-            world,
-            from,
-            sp::system_message_with(sp::sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE, &[]),
-        );
         return;
     }
     let expires_at_tick = world.tick + crate::game_loop::party::REQUEST_TIMEOUT_TICKS;
@@ -151,6 +88,66 @@ pub(crate) fn handle_request(world: &mut World, client_id: u32, body: &[u8]) {
             &[sp::SmParam::PlayerName(player_name_or_empty(world, target))],
         ),
     );
+}
+
+/// The message if the player cannot ask the target for a trade, or `None` if they can. The
+/// checks and their order are those of aCis (`TradeRequest`), except for the distance and
+/// `//tradeoff`, which aCis does not have.
+fn request_refusal(world: &World, from: i32, target: i32) -> Option<Vec<u8>> {
+    use crate::game_loop::helpers::player;
+    use sp::sm_ids;
+    let message = |message_id: i16| Some(sp::system_message_with(message_id, &[]));
+    let naming_target = |message_id: i16| {
+        let name = sp::SmParam::Text(player_name_or_empty(world, target));
+        Some(sp::system_message_with(message_id, &[name]))
+    };
+    let text = |text: &str| {
+        let text = sp::SmParam::Text(text.to_string());
+        Some(sp::system_message_with(sm_ids::S1_2, &[text]))
+    };
+    let is_either = |is_so: &dyn Fn(i32) -> bool| is_so(from) || is_so(target);
+    let is_busy = |oid: i32| {
+        is_trading(world, oid)
+            || has_pending_trade(world, oid)
+            || world.objects.has_component::<PendingRequest>(&oid)
+    };
+
+    let is_hidden = is_invisible_gm(world, target) && !is_gm(world, from);
+    if target == from || player(world, target).is_none() || is_hidden {
+        return message(sm_ids::THAT_IS_THE_INCORRECT_TARGET);
+    }
+    if is_either(&|oid| crate::game_loop::olympiad::in_match(world, oid)) {
+        return text("You cannot trade during Olympiad.");
+    }
+    let has_karma = |oid: i32| player(world, oid).is_some_and(|p| p.karma > 0);
+    if !world.cfg.character.alt_karma_player_can_trade && is_either(&has_karma) {
+        return text("You cannot trade in a chaotic state.");
+    }
+    if is_either(&|oid| player(world, oid).is_some_and(|p| p.store_type != 0)) {
+        return message(sm_ids::WHILE_OPERATING_A_PRIVATE_STORE_OR_WORKSHOP_YOU_CANNOT_DISCARD_DESTROY_OR_TRADE_AN_ITEM);
+    }
+    if crate::game_loop::activities::fishing::is_fishing(world, from) {
+        return message(sm_ids::YOU_CANNOT_DO_THAT_WHILE_FISHING_3);
+    }
+    if is_busy(from) {
+        return message(sm_ids::YOU_ARE_ALREADY_TRADING_WITH_SOMEONE);
+    }
+    if is_busy(target) {
+        return naming_target(sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER);
+    }
+    if player(world, target).is_some_and(|p| p.trade_refusal) {
+        return text("That person is in trade refusal mode.");
+    }
+    if block_list::is_blocking_everyone(world, target) {
+        return naming_target(sm_ids::S1_IS_BLOCKING_EVERYTHING);
+    }
+    if block_list::is_in_block_list(world, target, from) {
+        return naming_target(sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST);
+    }
+    if !within_trade_range(world, from, target) {
+        return message(sm_ids::YOUR_TARGET_IS_OUT_OF_RANGE);
+    }
+    None
 }
 
 /// `AnswerTradeRequest`: accept (1) or decline the pending request.

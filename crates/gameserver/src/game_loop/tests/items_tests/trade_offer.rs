@@ -410,3 +410,39 @@ fn packages_withdrawals_and_fittings_are_refused_during_a_trade() {
         );
     }
 }
+
+#[test]
+fn a_second_trade_request_does_not_replace_the_first_one() {
+    use server_packets::sm_ids;
+    let (mut world, ..) = test_world();
+    let mut first_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let mut target_rx = ingame_player(&mut world, 2, 3002, 20, 0, 0);
+    let mut second_rx = ingame_player(&mut world, 3, 3003, 40, 0, 0);
+    let ask = |world: &mut World, client_id: u32, target: i32| {
+        on_packet(world, client_id, ints(cop::TRADE_REQUEST, &[target]));
+    };
+    drain(&mut first_rx);
+    ask(&mut world, 1, 3001);
+    assert!(has_system_message(
+        &drain(&mut first_rx),
+        sm_ids::THAT_IS_THE_INCORRECT_TARGET
+    ));
+
+    ask(&mut world, 1, 3002);
+    drain(&mut second_rx);
+    ask(&mut world, 3, 3002);
+    assert!(has_system_message(
+        &drain(&mut second_rx),
+        sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER
+    ));
+    drain(&mut target_rx);
+    ask(&mut world, 2, 3003);
+    assert!(has_system_message(
+        &drain(&mut target_rx),
+        sm_ids::YOU_ARE_ALREADY_TRADING_WITH_SOMEONE
+    ));
+
+    on_packet(&mut world, 2, ints(cop::ANSWER_TRADE_REQUEST, &[1]));
+    assert!(is_trading(&world, 3001) && is_trading(&world, 3002));
+    assert!(!is_trading(&world, 3003));
+}
