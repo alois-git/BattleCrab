@@ -189,7 +189,7 @@ pub enum ScheduledTask {
     PetFeedTick {
         pet_oid: i32,
     },
-    /// Runs every 5 seconds for a Baby Buffalo, Kookaburra or Cougar, which may then heal
+    /// Runs every second for a Baby Buffalo, Kookaburra or Cougar, which may then heal
     /// its owner. Ends when the pet is gone.
     BabyPetHealTick {
         pet_oid: i32,

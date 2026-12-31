@@ -1,6 +1,6 @@
 //! Baby Buffalos, Kookaburras and Cougars heal their owner without being asked.
 //!
-//! Every 5 seconds the pet has a 25 % chance to cast Heal Trick if the owner is below 80 %
+//! Every second (aCis) the pet has a 25 % chance to cast Heal Trick if the owner is below 80 %
 //! HP, and a 75 % chance to cast Greater Heal Trick if the owner is below 15 %. The skill
 //! levels follow the pet's level. The timer belongs to the pet and ends when the pet is
 //! gone.
@@ -16,7 +16,7 @@ pub(crate) const BABY_PETS: &[i32] = &[12780, 12781, 12782];
 const HEAL_TRICK: i32 = 4717;
 const GREATER_HEAL_TRICK: i32 = 4718;
 
-const HEAL_PERIOD_SECS: u64 = 5;
+const HEAL_PERIOD_SECS: u64 = 1;
 
 /// The skill level for a pet of this level, from 1 to 12.
 fn heal_level(pet_level: i32) -> i32 {
@@ -86,7 +86,11 @@ fn cast_heal(
     level: i32,
     max_hp_percent: f64,
 ) {
-    if crate::game_loop::helpers::is_dead(world, owner_oid) {
+    // A new cast would replace the running one, so neither would ever end.
+    let is_casting = world
+        .objects
+        .has_component::<crate::model::components::combat::Casting>(&pet_oid);
+    if is_casting || crate::game_loop::helpers::is_dead(world, owner_oid) {
         return;
     }
     let Some(vitals) = world.objects.get_component::<Vitals>(&owner_oid) else {
@@ -107,7 +111,9 @@ fn cast_heal(
         return;
     };
     // Cast like a skill that the owner ordered, so MP, reuse delay and mute apply.
-    crate::game_loop::npc::cast::cast_checked(world, pet_oid, owner_oid, &skill);
+    if !crate::game_loop::npc::cast::cast_checked(world, pet_oid, owner_oid, &skill) {
+        return;
+    }
     crate::game_loop::helpers::send_sm_to_player(
         world,
         owner_oid,

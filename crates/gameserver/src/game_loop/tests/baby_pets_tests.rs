@@ -113,8 +113,8 @@ fn a_baby_pet_heals_its_wounded_owner() {
     let pet = summon_baby(&mut world);
     give_pet_magic_attack(&mut world, pet);
     set_owner_hp(&mut world, 100.0); // 10 % — under both thresholds
-    // Both rolls succeed (`<= 25` and `<= 75`).
-    world.force_rolls([0, 0]);
+    // Heal Trick's roll fails (> 25), Greater Heal Trick's succeeds (<= 75).
+    world.force_rolls([90, 0]);
 
     baby_pets::handle_heal_tick(&mut world, pet);
 
@@ -122,8 +122,6 @@ fn a_baby_pet_heals_its_wounded_owner() {
         .objects
         .get_component::<Casting>(&pet)
         .expect("the pet started a heal");
-    // At 10 % both fire; the second overwrites the first, so the live cast is
-    // Greater Heal Trick — the emergency one.
     assert_eq!(cast.0.skill_id, 4718, "Greater Heal Trick");
     assert_eq!(cast.0.target_object_id, OWNER, "aimed at the owner");
     assert_eq!(cast.0.skill_level, 5, "scaled off the pet's level");
@@ -147,6 +145,29 @@ fn the_ordered_heal_restores_hp_when_it_lands() {
         "the owner was healed, got {}",
         owner_hp(&world)
     );
+}
+
+/// The timer runs every second, but a heal takes four.
+#[test]
+fn a_running_heal_is_not_interrupted_by_the_next_one() {
+    let (mut world, mut rx) = baby_pet_world();
+    let pet = summon_baby(&mut world);
+    give_pet_magic_attack(&mut world, pet);
+    set_owner_hp(&mut world, 100.0);
+    drain(&mut rx);
+
+    for _ in 0..2 {
+        world.force_rolls([0, 0]);
+        baby_pets::handle_heal_tick(&mut world, pet);
+    }
+
+    let cast = world.objects.get_component::<Casting>(&pet).unwrap();
+    assert_eq!(cast.0.skill_id, 4717, "still the first one");
+    let announced = ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
+        .into_iter()
+        .filter(|&id: &i16| id == server_packets::sm_ids::YOUR_PET_USES_S1)
+        .count();
+    assert_eq!(announced, 1);
 }
 
 /// Heal Trick works below 80 % HP and Greater Heal Trick below 15 %. At 50 % only the first

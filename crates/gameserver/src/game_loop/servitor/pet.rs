@@ -231,7 +231,7 @@ pub(crate) fn summon_pet(world: &mut World, owner_oid: i32) -> Option<i32> {
     send_pet_item_list(world, owner_oid);
     // The Sin Eater talks.
     crate::scripts::sin_eater::on_spawn(world, pet_oid);
-    // The baby pets heal their owner every five seconds.
+    // The baby pets heal their owner.
     crate::scripts::baby_pets::on_summon_spawn(world, pet_oid);
     Some(pet_oid)
 }
