@@ -219,10 +219,23 @@ fn surrender_ends_the_duel() {
 
     assert!(world.duels.is_empty(), "the duel is over");
     assert!(!duel::is_in_duel(&world, A) && !duel::is_in_duel(&world, B));
-    assert!(has_sm(
-        &drain(&mut oa),
-        server_packets::sm_ids::S1_HAS_WON_THE_DUEL
-    ));
+    let packets = drain(&mut oa);
+    for message in [
+        server_packets::sm_ids::SINCE_S1_WITHDREW_FROM_THE_DUEL_S2_HAS_WON,
+        server_packets::sm_ids::S1_HAS_WON_THE_DUEL,
+    ] {
+        assert!(has_sm(&packets, message));
+    }
+    let bows: Vec<_> = packets
+        .iter()
+        .filter(|p| p[0] == server_packets::opcodes::SOCIAL_ACTION)
+        .map(|p| p.to_vec())
+        .collect();
+    assert_eq!(
+        bows,
+        [server_packets::social_action(B, 7)],
+        "only the loser"
+    );
 }
 
 /// Nobody goes on hitting after the duel.

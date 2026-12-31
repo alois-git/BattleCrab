@@ -208,7 +208,6 @@ fn a_summons_blow_cannot_kill_a_duel_opponent() {
             player_b: foe_player,
             countdown: 0,
             ends_at_tick: u64::MAX,
-            surrender: 0,
             party: false,
             team_a: Vec::new(),
             team_b: Vec::new(),

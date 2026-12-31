@@ -44,8 +44,6 @@ pub struct Duel {
     pub countdown: i32,
     /// The duel ends without a winner at this tick.
     pub ends_at_tick: u64,
-    /// 0 for nobody, 1 when A gave up, 2 when B did.
-    pub surrender: u8,
     /// The HP, MP and CP of both players before the duel. They get them back at the end.
     pub snapshot: [(f64, f64, f64); 2],
     /// Whether this is a party duel. The fields below are empty otherwise.
@@ -94,8 +92,15 @@ impl Duel {
 /// How a duel ended.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DuelResult {
-    /// The loser was beaten or gave up.
-    Win { winner: i32, loser: i32 },
+    Win {
+        winner: i32,
+        loser: i32,
+    },
+    /// The loser gave up.
+    Surrender {
+        winner: i32,
+        loser: i32,
+    },
     /// No winner: the time is over, the two are too far apart, or one has left.
     Canceled,
 }
@@ -166,10 +171,7 @@ pub(crate) fn is_running_duel_opponent(world: &World, attacker: i32, target: i32
             .get_component::<DuelRef>(&target)
             .and_then(|duel_ref| world.duels.get(&duel_ref.0))
             .is_some_and(|duel| {
-                duel.ends_at_tick > 0
-                    && duel.surrender == 0
-                    && duel.winner_team == 0
-                    && !duel.defeated.contains(&target)
+                duel.ends_at_tick > 0 && duel.winner_team == 0 && !duel.defeated.contains(&target)
             })
 }
 
@@ -433,11 +435,11 @@ pub(crate) fn handle_request_duel_surrender(world: &mut World, client_id: u32) {
             2 => (duel.player_a, duel.player_b),
             _ => return,
         };
-        end_duel(world, duel_id, DuelResult::Win { winner, loser });
+        end_duel(world, duel_id, DuelResult::Surrender { winner, loser });
         return;
     }
     let winner = duel.other(oid);
-    end_duel(world, duel_id, DuelResult::Win { winner, loser: oid });
+    end_duel(world, duel_id, DuelResult::Surrender { winner, loser: oid });
 }
 
 fn start_countdown(
@@ -473,7 +475,6 @@ fn start_countdown(
             player_b: b,
             countdown: COUNTDOWN_START,
             ends_at_tick: 0,
-            surrender: 0,
             snapshot,
             party,
             team_a,
@@ -729,6 +730,42 @@ fn stop_to_fight(world: &mut World, oid: i32) {
     }
 }
 
+fn losers_bow(world: &World, duel: &Duel, loser: i32) {
+    const BOW: i32 = 7;
+    let losers = match duel.team_of(loser) {
+        1 => duel.team_a.clone(),
+        2 => duel.team_b.clone(),
+        _ => vec![loser],
+    };
+    for oid in losers {
+        if !helpers::is_dead(world, oid) {
+            let bow = server_packets::social_action(oid, BOW);
+            crate::game_loop::net::broadcast::broadcast_including_self(world, oid, &bow);
+        }
+    }
+}
+
+fn won_message(world: &World, duel: &Duel, winner: i32) -> Vec<u8> {
+    let id = if duel.party {
+        sm_ids::S1_S_PARTY_HAS_WON_THE_DUEL
+    } else {
+        sm_ids::S1_HAS_WON_THE_DUEL
+    };
+    let name = SmParam::PlayerName(helpers::player_name_or_empty(world, winner));
+    server_packets::system_message_with(id, &[name])
+}
+
+fn withdrew_message(world: &World, duel: &Duel, winner: i32, loser: i32) -> Vec<u8> {
+    let id = if duel.party {
+        sm_ids::SINCE_S1_S_PARTY_WITHDREW_FROM_THE_DUEL_S2_S_PARTY_HAS_WON
+    } else {
+        sm_ids::SINCE_S1_WITHDREW_FROM_THE_DUEL_S2_HAS_WON
+    };
+    let names =
+        [loser, winner].map(|oid| SmParam::PlayerName(helpers::player_name_or_empty(world, oid)));
+    server_packets::system_message_with(id, &names)
+}
+
 /// Announces the result, ends the duel and gives everybody their HP, MP and CP back.
 pub(crate) fn end_duel(world: &mut World, duel_id: u32, result: DuelResult) {
     let Some(duel) = world.duels.remove(&duel_id) else {
@@ -745,24 +782,28 @@ pub(crate) fn end_duel(world: &mut World, duel_id: u32, result: DuelResult) {
         helpers::send_to_player(world, oid, server_packets::ex_duel_end(flag));
     }
 
-    match result {
+    let result_messages = match result {
         DuelResult::Win { winner, loser } => {
-            // A party duel announces "C1's party has won"; a 1v1 "C1 has won".
-            let sm = if duel.party {
-                sm_ids::S1_S_PARTY_HAS_WON_THE_DUEL
-            } else {
-                sm_ids::S1_HAS_WON_THE_DUEL
-            };
-            let wname = helpers::player_name_or_empty(world, winner);
-            for &oid in &everyone {
-                helpers::send_sm_to_player(world, oid, sm, &[SmParam::PlayerName(wname.clone())]);
-            }
-            let _ = loser;
+            losers_bow(world, &duel, loser);
+            vec![won_message(world, &duel, winner)]
+        }
+        DuelResult::Surrender { winner, loser } => {
+            losers_bow(world, &duel, loser);
+            vec![
+                withdrew_message(world, &duel, winner, loser),
+                won_message(world, &duel, winner),
+            ]
         }
         DuelResult::Canceled => {
-            for &oid in &everyone {
-                helpers::send_sm_to_player(world, oid, sm_ids::THE_DUEL_HAS_ENDED_IN_A_TIE, &[]);
-            }
+            vec![server_packets::system_message_with(
+                sm_ids::THE_DUEL_HAS_ENDED_IN_A_TIE,
+                &[],
+            )]
+        }
+    };
+    for &oid in &everyone {
+        for message in &result_messages {
+            helpers::send_to_player(world, oid, message.clone());
         }
     }
 
