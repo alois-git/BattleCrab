@@ -4,9 +4,11 @@
 use super::QuestCtx;
 use super::add_quest_exp_and_sp;
 use crate::data::item_data::ADENA_ID;
+use crate::game_loop::character::inventory::count_of;
 use crate::game_loop::character::inventory::give_item_with_earned_message;
 use crate::game_loop::character::inventory::take_exactly;
 use crate::game_loop::character::inventory::take_items;
+use crate::game_loop::character::inventory::tell_items_are_gone;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets;
 use crate::network::server_packets::quest_sounds;
@@ -236,7 +238,11 @@ impl<'w> QuestCtx<'w> {
         if self.simulated {
             return false;
         }
-        take_items(self.world, self.client_id, self.player, item_id, count)
+        let before = count_of(self.world, self.player, item_id);
+        let is_taken = take_items(self.world, self.client_id, self.player, item_id, count);
+        let taken = before - count_of(self.world, self.player, item_id);
+        tell_items_are_gone(self.world, self.player, item_id, taken);
+        is_taken
     }
 
     /// Takes exactly `count` items, or nothing if the player has fewer. Returns whether it
@@ -247,7 +253,11 @@ impl<'w> QuestCtx<'w> {
         if self.simulated {
             return false;
         }
-        take_exactly(self.world, self.client_id, self.player, item_id, count)
+        let is_paid = take_exactly(self.world, self.client_id, self.player, item_id, count);
+        if is_paid {
+            tell_items_are_gone(self.world, self.player, item_id, count);
+        }
+        is_paid
     }
 
     /// Quest XP and SP, multiplied by `RateQuestRewardXP` and `RateQuestRewardSP`.

@@ -250,6 +250,7 @@ pub(crate) fn handle_request_destroy_item(world: &mut World, client_id: u32, bod
     // `drain_item_audit` turns it into a record on the next tick. Recording it
     // here as well would double-count exactly the destroys people look at most.
     inventory::send_inventory_update(world, object_id, vec![change]);
+    inventory::tell_items_are_gone(world, object_id, item_id, count);
 }
 
 /// The `Crystallize` common skill (`CommonSkill.CRYSTALLIZE`).

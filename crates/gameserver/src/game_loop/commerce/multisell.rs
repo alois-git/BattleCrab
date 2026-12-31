@@ -448,11 +448,11 @@ fn take_needed_items(
 ) -> Option<Vec<i32>> {
     let mut inherited_augmentations = Vec::new();
     for line in needed.iter().filter(|line| line.is_consumed) {
-        let inv = world
-            .objects
-            .get_component_mut::<Inventory>(&exchange.player)?;
         let mut remaining = line.total;
         while remaining > 0 {
+            let inv = world
+                .objects
+                .get_component_mut::<Inventory>(&exchange.player)?;
             let Some(copy) = line
                 .usable_copies(inv, exchange.no_augmented)
                 .min_by_key(|item| item.enchant_level)
@@ -466,6 +466,7 @@ fn take_needed_items(
             let taken = copy.count.min(remaining);
             inv.remove_by_object_id(copy.object_id, taken);
             remaining -= taken;
+            inventory::tell_items_are_gone(world, exchange.player, line.item_id, taken);
         }
     }
     Some(inherited_augmentations)

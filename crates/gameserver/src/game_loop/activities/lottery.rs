@@ -482,6 +482,7 @@ fn buy_ticket(world: &mut World, client_id: u32, player: i32) -> Option<()> {
         .objects
         .get_component_mut::<Inventory>(&player)?
         .remove_item(ADENA_ID, price);
+    inventory::tell_items_are_gone(world, player, ADENA_ID, price);
     increase_prize(world, price);
 
     let ticket_oid = *inventory::add_inventory_item(world, player, TICKET_ITEM, 1)?

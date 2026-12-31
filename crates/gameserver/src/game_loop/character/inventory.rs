@@ -507,6 +507,35 @@ pub(crate) fn take_exactly(
         && take_items(world, client_id, player, item_id, count)
 }
 
+/// Takes the price like [`take_exactly`] and tells the player how much adena is gone.
+pub(crate) fn pay_adena(world: &mut World, client_id: u32, player: i32, price: i64) -> bool {
+    let is_paid = take_exactly(world, client_id, player, ADENA_ID, price);
+    if is_paid {
+        tell_items_are_gone(world, player, ADENA_ID, price);
+    }
+    is_paid
+}
+
+/// "S1 adena disappeared" or "S1 has disappeared". Does nothing if `count` is 0.
+pub(crate) fn tell_items_are_gone(world: &World, player: i32, item_id: i32, count: i64) {
+    let message = match (item_id, count) {
+        (_, ..=0) => return,
+        (ADENA_ID, _) => server_packets::system_message_with(
+            sm_ids::S1_ADENA_DISAPPEARED,
+            &[SmParam::Long(count)],
+        ),
+        (_, 1) => server_packets::system_message_with(
+            sm_ids::S1_HAS_DISAPPEARED,
+            &[SmParam::ItemName(item_id)],
+        ),
+        _ => server_packets::system_message_with(
+            sm_ids::S2_S1_HAS_DISAPPEARED,
+            &[SmParam::ItemName(item_id), SmParam::Long(count)],
+        ),
+    };
+    send_to_player(world, player, message);
+}
+
 /// Stops inventory updates to the player for 1.5 seconds. This happens when a shop, a
 /// warehouse or the try-on window opens.
 pub(crate) fn block_inventory(world: &mut World, object_id: i32) {

@@ -7,7 +7,6 @@
 use super::hall_auction::take_clan_adena;
 use super::hall_ownership::schedule_hall_timer;
 use crate::data::clan_hall_deco_data::HallFunctionPrice;
-use crate::data::item_data::ADENA_ID;
 use crate::db::DbCommand;
 use crate::game_loop::character::inventory;
 use crate::game_loop::time::MILLIS_PER_DAY;
@@ -58,7 +57,7 @@ pub(crate) fn buy_function(
     let Some(price) = price_of(world, function, level) else {
         return false;
     };
-    if !inventory::take_exactly(world, client_id, player, ADENA_ID, price.adena) {
+    if !inventory::pay_adena(world, client_id, player, price.adena) {
         return false;
     }
     let expiration = commons::util::now_millis() + price.days * MILLIS_PER_DAY;

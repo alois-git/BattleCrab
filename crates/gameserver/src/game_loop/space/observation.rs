@@ -196,5 +196,6 @@ fn reduce_adena(world: &mut World, player_oid: i32, count: i64) -> bool {
     if let Some(inv) = world.objects.get_component_mut::<Inventory>(&player_oid) {
         inv.remove_item(ADENA_ID, count);
     }
+    crate::game_loop::character::inventory::tell_items_are_gone(world, player_oid, ADENA_ID, count);
     true
 }

@@ -323,6 +323,7 @@ pub(crate) fn do_teleport(
             }
             return;
         }
+        inventory::tell_items_are_gone(world, object_id, loc.fee_id, fee);
     }
 
     let dead = is_dead(world, object_id);

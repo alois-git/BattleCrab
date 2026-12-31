@@ -432,6 +432,7 @@ fn buy_ticket(world: &mut World, client_id: u32, player: i32, npc_oid: i32, comm
             .get_component_mut::<Inventory>(&player)
             .map(|inv| inv.remove_item(ADENA_ID, price))
             .unwrap_or_default();
+        inventory::tell_items_are_gone(world, player, ADENA_ID, price);
         // Mint the ticket (enchant = race number, custom_type1 = lane,
         // custom_type2 = price / 100).
         if let Some(oids) = inventory::add_inventory_item(world, player, RACE_TICKET_ITEM, 1) {

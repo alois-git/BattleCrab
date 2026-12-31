@@ -220,6 +220,8 @@ pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
         inv.remove_item(henna.dye_item_id, henna.wear_count);
         inv.remove_item(ADENA_ID, henna.wear_fee);
     }
+    inventory::tell_items_are_gone(world, oid, ADENA_ID, henna.wear_fee);
+    inventory::tell_items_are_gone(world, oid, henna.dye_item_id, henna.wear_count);
 
     apply_henna_change(world, client_id, oid);
     send_inventory_item_list(world, oid);
@@ -267,6 +269,7 @@ pub(crate) fn handle_remove(world: &mut World, client_id: u32, symbol_id: i32) {
     {
         inv.remove_item(ADENA_ID, henna.cancel_fee);
     }
+    inventory::tell_items_are_gone(world, oid, ADENA_ID, henna.cancel_fee);
     if henna.cancel_count > 0 {
         inventory::add_inventory_item(world, oid, henna.dye_item_id, henna.cancel_count);
         send(

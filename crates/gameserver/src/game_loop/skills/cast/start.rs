@@ -42,13 +42,10 @@ pub(crate) fn has_skill_reagent(world: &World, object_id: i32, skill: &Skill) ->
 /// nothing is paid twice.
 pub(crate) fn take_skill_reagent(world: &mut World, client_id: u32, object_id: i32, skill: &Skill) {
     if skill.item_consume_id > 0 && skill.item_consume_count > 0 {
-        inventory::take_items(
-            world,
-            client_id,
-            object_id,
-            skill.item_consume_id,
-            i64::from(skill.item_consume_count),
-        );
+        let count = i64::from(skill.item_consume_count);
+        if inventory::take_items(world, client_id, object_id, skill.item_consume_id, count) {
+            inventory::tell_items_are_gone(world, object_id, skill.item_consume_id, count);
+        }
     }
 }
 

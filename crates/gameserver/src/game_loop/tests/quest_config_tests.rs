@@ -122,3 +122,36 @@ fn alt_dev_no_quests_registers_nothing() {
     // changes, which is what makes it safe as a dev switch.
     assert!(empty.by_name(full.names()[0]).is_none());
 }
+
+/// The player is told about everything a quest takes, but not about what it could not take.
+#[test]
+fn the_player_is_told_what_a_quest_takes() {
+    use crate::game_loop::character::inventory;
+    use crate::network::server_packets::sm_ids;
+    const PLAYER: i32 = 4301;
+    const ANIMAL_BONE: i32 = 1872;
+    let (mut world, ..) = test_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
+    let mut rx = ingame_player(&mut world, 1, PLAYER, 0, 0, 0);
+    inventory::add_inventory_item(&mut world, PLAYER, 57, 1000);
+    inventory::add_inventory_item(&mut world, PLAYER, ANIMAL_BONE, 5);
+    let script = world.quests.by_name("ClanMaster").expect("any script");
+    let mut told = |world: &mut World, item_id: i32, count: i64| {
+        drain(&mut rx);
+        crate::game_loop::quests::QuestCtx::new_for_test(world, 1, PLAYER, 0, script.clone())
+            .take_items(item_id, count);
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE)
+    };
+
+    assert_eq!(told(&mut world, 57, 600), [sm_ids::S1_ADENA_DISAPPEARED]);
+    assert_eq!(
+        told(&mut world, ANIMAL_BONE, 1),
+        [sm_ids::S1_HAS_DISAPPEARED]
+    );
+    assert_eq!(
+        told(&mut world, ANIMAL_BONE, -1),
+        [sm_ids::S2_S1_HAS_DISAPPEARED]
+    );
+    assert_eq!(told(&mut world, ANIMAL_BONE, 1), [0i16; 0]);
+}

@@ -1541,6 +1541,9 @@ From aCis:
 
 ## Smaller rules
 
+- **Taken items are reported** (aCis): "S1 adena disappeared" or "S1 has disappeared" for
+  everything a quest, an exchange, a skill, a gatekeeper or another paid service takes, and
+  for destroyed items. A merchant's price is not reported.
 - **Advanced headquarters** take half damage. CT_0 gives them one and a half times the
   damage by mistake.
 - **Death Penalty** — a death can raise it by one level, up to 15. The chance is
