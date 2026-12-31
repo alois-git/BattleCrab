@@ -56,7 +56,8 @@ pub(crate) fn on_packet(world: &mut World, client_id: u32, data: Vec<u8>) {
     if !opcode_allowed(world.clients.get(&client_id), opcode) {
         return;
     }
-    if is_refused_to_spectators(opcode) && is_spectator(world, client_id) {
+    let is_refused_walk = opcode == cop::MOVE_TO_LOCATION && is_tower_spectator(world, client_id);
+    if is_refused_walk || is_refused_to_spectators(opcode) && is_spectator(world, client_id) {
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
@@ -841,10 +842,17 @@ fn opcode_allowed(session: Option<&ClientSession>, opcode: u8) -> bool {
 
 /// A spectator of an Olympiad match, or at a Broadcasting Tower.
 fn is_spectator(world: &World, client_id: u32) -> bool {
-    world.player_oid(client_id).is_some_and(|player| {
-        super::super::olympiad::is_observing(world, player)
-            || super::super::space::observation::is_observing(world, player)
-    })
+    is_tower_spectator(world, client_id)
+        || world
+            .player_oid(client_id)
+            .is_some_and(|player| super::super::olympiad::is_observing(world, player))
+}
+
+/// Someone at a Broadcasting Tower cannot walk, but a spectator of the Olympiad can.
+fn is_tower_spectator(world: &World, client_id: u32) -> bool {
+    world
+        .player_oid(client_id)
+        .is_some_and(|player| super::super::space::observation::is_observing(world, player))
 }
 
 /// A spectator can look around, chat, leave the observer mode and log out. aCis

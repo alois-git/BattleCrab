@@ -217,3 +217,25 @@ fn a_spectator_cannot_click_anything() {
         "the same click works when not observing"
     );
 }
+
+#[test]
+fn a_spectator_at_a_tower_cannot_walk() {
+    let (mut world, mut rx) = tower_world();
+    inventory::add_inventory_item(&mut world, PLAYER, 57, 1000).unwrap();
+    observe(&mut world, "18");
+    let (x, y, z) = pos_of(&world);
+    let mut walk = vec![crate::network::client_packets::opcodes::MOVE_TO_LOCATION];
+    for value in [x + 200, y, z, x, y, z, 1] {
+        walk.extend_from_slice(&value.to_le_bytes());
+    }
+    drain(&mut rx);
+    crate::game_loop::client::dispatch::on_packet(&mut world, CID, walk);
+    let packets = drain(&mut rx);
+    assert!(has_opcode(&packets, server_packets::opcodes::ACTION_FAIL));
+    assert!(!has_opcode(
+        &packets,
+        server_packets::opcodes::CHAR_MOVE_TO_LOCATION
+    ));
+    advance_world(&mut world, 20);
+    assert_eq!(pos_of(&world), (x, y, z));
+}
