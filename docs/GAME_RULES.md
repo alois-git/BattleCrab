@@ -447,6 +447,11 @@ C4 is the source unless a line names aCis.
 - The flag lasts 40 s after an attack on a clean player and 20 s after any other
   act, and it stays long until it ends (`PvPVsNormalTime` 40000, `PvPVsPvPTime`
   20000). It blinks for the last 6 s.
+- **NPCs refuse red players** (C4) — merchants, fishermen, gatekeepers and warehouse
+  keepers with a page `<id>-pk.htm`. Those without one serve everybody: the ones in
+  Floran (C4 `merchant_for_chaotic`, `warehouse_keeper_for_chaotic`), in clan halls, in
+  castles and in the camps of Ketra and Varka. aCis lets red players use every warehouse.
+  Quest dialogs stay open.
 - A red player is never flagged, and gaining karma ends the flag. Leaving a
   siege battlefield flags, unless into a peace zone; leaving an arena does not
   (aCis). Helping the pet or

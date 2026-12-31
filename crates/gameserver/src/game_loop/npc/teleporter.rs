@@ -246,12 +246,11 @@ pub(crate) fn do_teleport(
     list_name: &str,
     loc_id: Option<usize>,
 ) {
-    let (Some(level), Some(karma)) = ({
-        let p = world
-            .objects
-            .get_component::<crate::model::Player>(&object_id);
-        (p.map(|p| p.level), p.map(|p| p.karma))
-    }) else {
+    let Some(level) = world
+        .objects
+        .get_component::<crate::model::Player>(&object_id)
+        .map(|p| p.level)
+    else {
         return;
     };
     let Some(holder) = holder(world, npc_object_id, list_name) else {
@@ -294,10 +293,6 @@ pub(crate) fn do_teleport(
             && npc_castle.is_some_and(|id| any_siege_in_progress(world, &[id]))
         {
             send_teleporter_html(world, client_id, npc_object_id, "castleteleporter-busy.htm");
-            return;
-        }
-        if !world.cfg.character.alt_karma_player_can_use_gk && karma > 0 {
-            send_message(world, client_id, "Go away, you're not welcome here.");
             return;
         }
     }

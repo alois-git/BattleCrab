@@ -677,6 +677,50 @@ pub(crate) fn interact_with_npc(
     show_chat_window(world, client_id, npc_object_id, 0);
 }
 
+/// Shows the page `<id>-pk.htm` to a player with karma. Returns whether the NPC refuses
+/// the player.
+pub(crate) fn refuse_chaotic_player(world: &World, client_id: u32, npc_object_id: i32) -> bool {
+    let has_karma = world
+        .player_oid(client_id)
+        .and_then(|player| world.objects.get_component::<model::Player>(&player))
+        .is_some_and(|p| p.karma > 0);
+    if !has_karma {
+        return false;
+    }
+    let Some(html) = refusal_page_for_chaotic(world, client_id, npc_object_id) else {
+        return false;
+    };
+    send_npc_html(world, client_id, npc_object_id, &html);
+    helpers::send_action_failed(world, client_id);
+    true
+}
+
+/// The page with which an NPC refuses players with karma. Settings decide which kinds of
+/// NPC refuse them. An NPC without such a page serves everyone, for example the traders in
+/// Floran (C4 `merchant_for_chaotic`).
+pub(crate) fn refusal_page_for_chaotic(
+    world: &World,
+    client_id: u32,
+    npc_object_id: i32,
+) -> Option<String> {
+    let npc = world.objects.get_component::<npc::Npc>(&npc_object_id)?;
+    let template = npc.template(world)?;
+    let cfg = &world.cfg.character;
+    let folder = match template.type_name.as_str() {
+        "Merchant" if !cfg.alt_karma_player_can_shop => "merchant",
+        "Teleporter" if !cfg.alt_karma_player_can_use_gk => "teleporter",
+        "Warehouse" if !cfg.alt_karma_player_can_use_warehouse => "warehouse",
+        "Fisherman" if !cfg.alt_karma_player_can_shop => "fisherman",
+        _ => return None,
+    };
+    let path = format!(
+        "{}data/html/{folder}/{}-pk.htm",
+        world.data.root, template.id
+    );
+    crate::data::htm_cache::read_htm_for_client(world, client_id, path)
+        .map(|html| html.replace("%objectId%", &npc_object_id.to_string()))
+}
+
 /// Shows a page of an NPC. Page 0 is the first one (`<id>.htm`), and page N is
 /// `<id>-<N>.htm`, which the `Chat N` buttons open. Some NPCs refuse players with karma.
 pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id: i32, value: i32) {
@@ -700,33 +744,8 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
     ) {
         return;
     }
-    // Settings decide which kinds of NPC refuse a player with karma.
-    let karma = world
-        .objects
-        .get_component::<model::Player>(&viewer_oid)
-        .map_or(0, |p| p.karma);
-    if karma > 0 {
-        let cfg = &world.cfg.character;
-        let denied_dir = match t.type_name.as_str() {
-            "Merchant" if !cfg.alt_karma_player_can_shop => Some("merchant"),
-            "Teleporter" if !cfg.alt_karma_player_can_use_gk => Some("teleporter"),
-            "Warehouse" if !cfg.alt_karma_player_can_use_warehouse => Some("warehouse"),
-            "Fisherman" if !cfg.alt_karma_player_can_shop => Some("fisherman"),
-            _ => None,
-        };
-        // If there is no page for the refusal, the NPC talks normally.
-        if let Some(dir) = denied_dir
-            && let Some(html) = crate::data::htm_cache::read_htm_for_client(
-                world,
-                client_id,
-                format!("{}data/html/{dir}/{}-pk.htm", world.data.root, t.id),
-            )
-        {
-            let html = html.replace("%objectId%", &npc_object_id.to_string());
-            send_npc_html(world, client_id, npc_object_id, &html);
-            helpers::send_action_failed(world, client_id);
-            return;
-        }
+    if refuse_chaotic_player(world, client_id, npc_object_id) {
+        return;
     }
     if crate::game_loop::npc::doorman::is_doorman(world, npc_object_id) {
         crate::game_loop::npc::doorman::show_chat_window(

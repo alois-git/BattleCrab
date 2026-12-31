@@ -732,21 +732,15 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
     {
         return;
     }
-    let manager_in_range = world
+    let manager = world
         .objects
         .get_component::<crate::model::components::player::LastFolkNpc>(&player_oid)
-        .is_some_and(|&crate::model::components::player::LastFolkNpc(npc)| {
-            crate::game_loop::combat::target::can_interact(world, player_oid, npc)
-        });
-    if !manager_in_range {
+        .map(|&crate::model::components::player::LastFolkNpc(npc)| npc)
+        .filter(|&npc| crate::game_loop::combat::target::can_interact(world, player_oid, npc));
+    let Some(manager) = manager else {
         return;
-    }
-    if !world.cfg.character.alt_karma_player_can_use_warehouse
-        && world
-            .objects
-            .get_component::<Player>(&player_oid)
-            .is_some_and(|p| p.karma > 0)
-    {
+    };
+    if crate::game_loop::combat::target::refuse_chaotic_player(world, client_id, manager) {
         return;
     }
 

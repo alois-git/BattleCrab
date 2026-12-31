@@ -327,6 +327,12 @@ fn npc_bypass(
     }
     let command = &*with_canonical_verb(command);
     let verb = first_word(command);
+    let is_quest = matches!(verb, "Quest" | "Script");
+    if !is_quest
+        && crate::game_loop::combat::target::refuse_chaotic_player(world, client_id, npc_object_id)
+    {
+        return;
+    }
     match verb {
         "Quest" | "Script" => {
             quests::quest_link(world, client_id, object_id, npc_object_id, command);

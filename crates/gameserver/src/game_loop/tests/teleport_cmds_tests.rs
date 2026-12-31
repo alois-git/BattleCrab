@@ -574,6 +574,67 @@ fn town_gatekeeper_is_not_on_castle_ground() {
     );
 }
 
+#[test]
+fn a_criminal_is_refused_by_warehouse_keepers_except_in_floran() {
+    const RANT: i32 = 30054;
+    const BARDER_IN_FLORAN: i32 = 30079;
+    let (mut world, ..) = test_world();
+    world.data.root = TELE_DIST.to_string();
+    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let (rant, barder) = (NPC_OID + 60, NPC_OID + 61);
+    add_test_npc(&mut world, rant, RANT, "Warehouse", 40, 0, 0, 0);
+    add_test_npc(
+        &mut world,
+        barder,
+        BARDER_IN_FLORAN,
+        "Warehouse",
+        40,
+        0,
+        0,
+        0,
+    );
+    let refuses =
+        |world: &World, npc| crate::game_loop::combat::target::refuse_chaotic_player(world, 1, npc);
+    assert!(!refuses(&world, rant), "a clean player is served");
+
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .karma = 240;
+    assert!(refuses(&world, rant));
+    assert!(!refuses(&world, barder));
+}
+
+#[test]
+fn gatekeepers_in_floran_teleport_criminals() {
+    const CLARISSA_IN_GIRAN: i32 = 30080;
+    const SIFF_IN_FLORAN: i32 = 30427;
+    let (mut world, ..) = test_world();
+    world.data.root = TELE_DIST.to_string();
+    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let (clarissa, siff) = (NPC_OID + 60, NPC_OID + 61);
+    add_test_npc(
+        &mut world,
+        clarissa,
+        CLARISSA_IN_GIRAN,
+        "Teleporter",
+        70,
+        0,
+        0,
+        0,
+    );
+    add_test_npc(&mut world, siff, SIFF_IN_FLORAN, "Teleporter", 70, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .karma = 240;
+    let refuses = |npc| crate::game_loop::combat::target::refuse_chaotic_player(&world, 1, npc);
+    assert!(refuses(clarissa));
+    assert!(!refuses(siff));
+}
+
 /// With `AltKarmaPlayerCanShop` off, a player with karma gets the page `<npcId>-pk.htm`
 /// instead of the shop. NPCs without such a page serve them normally.
 #[test]
@@ -611,11 +672,11 @@ fn a_criminal_is_refused_by_merchants_that_have_a_pk_page() {
         .get_component_mut::<Player>(&3001)
         .unwrap()
         .karma = 500;
-    // `AltKarmaPlayerCanShop` is on in our config files.
-    let ct0 = page(&mut world, &mut rx, lector).expect("a page");
+    world.cfg.character.alt_karma_player_can_shop = true;
+    let allowed = page(&mut world, &mut rx, lector).expect("a page");
     assert!(
-        !ct0.contains("scoundrel"),
-        "AltKarmaPlayerCanShop = True serves the criminal: {ct0}"
+        !allowed.contains("scoundrel"),
+        "AltKarmaPlayerCanShop = True serves the criminal: {allowed}"
     );
     world.cfg.character.alt_karma_player_can_shop = false;
     let refused = page(&mut world, &mut rx, lector).expect("a page");
