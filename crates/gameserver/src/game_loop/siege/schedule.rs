@@ -66,8 +66,17 @@ pub(super) fn change_siege_date(world: &mut World, castle_id: i32, siege_date: i
     arm_auto_task(world, castle_id, 0);
 }
 
-/// Also tells everyone.
-fn set_siege_date(world: &mut World, castle_id: i32, siege_date: i64) {
+/// A game master chose another date. Clans can register again if it is far enough ahead.
+pub(crate) fn change_siege_date_silently(world: &mut World, castle_id: i32, siege_date: i64) {
+    save_siege_date(world, castle_id, siege_date);
+    let is_too_late = siege_date <= commons::util::now_millis() + REGISTRATION_CLOSE_BEFORE_MS;
+    if let Some(siege) = world.sieges.get_mut(&castle_id) {
+        siege.is_registration_closed &= is_too_late;
+    }
+    arm_auto_task(world, castle_id, 0);
+}
+
+fn save_siege_date(world: &mut World, castle_id: i32, siege_date: i64) {
     if let Some(castle) = world.castle_mut(castle_id) {
         castle.siege_date = siege_date;
     }
@@ -75,6 +84,11 @@ fn set_siege_date(world: &mut World, castle_id: i32, siege_date: i64) {
         castle_id,
         siege_date,
     });
+}
+
+/// Also tells everyone.
+fn set_siege_date(world: &mut World, castle_id: i32, siege_date: i64) {
+    save_siege_date(world, castle_id, siege_date);
     broadcast_sm(
         world,
         sm_ids::S1_HAS_ANNOUNCED_THE_CASTLE_SIEGE_TIME,

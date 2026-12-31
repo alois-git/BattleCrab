@@ -39,38 +39,38 @@ pub(crate) use battlefield::{
     place_siege_flag, warn_of_attack_on_headquarters,
 };
 use battlefield::{is_defending_clan, spawn_siege_npcs};
+#[cfg(test)]
+pub(crate) use capture::spawn_towers_for_test;
 use capture::{BanishedAttackers, banish_non_defenders, record_castle_taken_for_nobles};
 pub(crate) use capture::{
-    banish_foreigners, capture, move_off_battlefield_at_login, on_clan_destroyed, point_near_flag,
-    random_village_point,
+    banish_foreigners, capture, give_castle, leave_castle_without_owner,
+    move_off_battlefield_at_login, on_clan_destroyed, point_near_flag, random_village_point,
 };
-#[cfg(test)]
-pub(crate) use capture::{leave_castle_without_owner, spawn_towers_for_test};
 use doors::{
     FULL_HP_PERCENT, close_castle_doors, despawn_siege_npcs, repair_castle_doors,
     return_castle_doors_to_normal,
 };
 pub(crate) use doors::{
     announce_engraving_started, attackable_door, can_damage_door, damage_door, engrave,
-    oust_all_players,
+    oust_all_players, restore_castle_doors,
 };
 pub(crate) use packets::{
     attacker_entry, handle_request_confirm_siege_waiting_list, handle_request_join_siege,
     handle_request_set_castle_siege_time, handle_request_siege_attacker_list,
-    handle_request_siege_defender_list, list_register_clan,
+    handle_request_siege_defender_list, list_register_clan, send_register_outcome,
 };
 #[cfg(test)]
 pub(crate) use registration::check_can_register;
 #[cfg(test)]
 pub(crate) use registration::is_registration_over;
 pub(crate) use registration::{
-    RegisterOutcome, approve_defender, cancel_registration, is_registration_open, register,
-    remove_registration, sieges_overlap,
+    RegisterOutcome, approve_all_defenders, approve_defender, cancel_registration,
+    is_registration_open, register, register_by_game_master, remove_registration, sieges_overlap,
 };
 #[cfg(test)]
 pub(crate) use schedule::run_auto_task;
-pub(crate) use schedule::siege_start_millis;
 use schedule::{arm_siege_timer, prepare_next_siege};
+pub(crate) use schedule::{change_siege_date_silently, siege_start_millis};
 pub(crate) use schedule::{
     handle_scheduled_siege_end, handle_scheduled_siege_start, next_siege_millis,
     schedule_all_at_boot,
@@ -109,7 +109,7 @@ fn cancel_siege_without_attackers(world: &mut World, castle_id: i32) {
 }
 
 /// Every clan must register again for the next siege.
-fn clear_siege_rosters(world: &mut World, castle_id: i32) {
+pub(crate) fn clear_siege_rosters(world: &mut World, castle_id: i32) {
     if let Some(siege) = world.sieges.get_mut(&castle_id) {
         siege.clans.clear();
     }

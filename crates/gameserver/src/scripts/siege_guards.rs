@@ -57,7 +57,6 @@ const GUARD_IDS: [i32; GUARD_COUNT] = {
     ids
 };
 
-#[cfg(test)]
 pub(crate) fn is_siege_guard(npc_id: i32) -> bool {
     GUARD_IDS.contains(&npc_id)
 }

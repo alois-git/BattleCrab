@@ -47,7 +47,6 @@ mod rainbow_springs_chateau;
 mod rooney;
 mod siege_guards;
 pub(crate) mod zaken;
-#[cfg(test)]
 pub(crate) use siege_guards::is_siege_guard;
 pub mod abercrombie;
 mod andreas_van_halter;

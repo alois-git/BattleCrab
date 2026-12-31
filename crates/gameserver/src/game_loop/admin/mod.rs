@@ -17,6 +17,7 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::session::ClientSession;
 use crate::world::World;
 
+mod castle;
 mod ch_siege;
 mod character;
 pub(crate) mod cursed_weapons;
@@ -574,6 +575,27 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_sethero" => admin_sethero(world, client_id, object_id),
         "admin_setnoble" => admin_setnoble(world, client_id, object_id),
         "admin_givehero" => admin_givehero(world, client_id, object_id),
+        "admin_siege"
+        | "admin_add_attacker"
+        | "admin_add_defender"
+        | "admin_add_guard"
+        | "admin_list_siege_clans"
+        | "admin_clear_siege_list"
+        | "admin_move_defenders"
+        | "admin_restore_doors"
+        | "admin_startsiege"
+        | "admin_endsiege"
+        | "admin_setsiegetime"
+        | "admin_setcastle"
+        | "admin_removecastle" => castle::admin_castle(world, client_id, object_id, command, &args),
+        "admin_clanhall"
+        | "admin_clanhallset"
+        | "admin_clanhalldel"
+        | "admin_clanhallopendoors"
+        | "admin_clanhallclosedoors"
+        | "admin_clanhallteleportself" => {
+            castle::admin_clan_hall(world, client_id, object_id, command, &args)
+        }
         "admin_chsiege_siegablehall"
         | "admin_chsiege_startsiege"
         | "admin_chsiege_endssiege"
@@ -790,7 +812,6 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_exceptions" => admin_exceptions(world, client_id, object_id),
         "admin_set_exception" => admin_set_exception(world, client_id, object_id, &args),
         "admin_quest_info" => admin_quest_info(world, client_id, &args),
-        "admin_clanhall" => admin_clanhall(world, client_id, object_id, &args),
         "admin_reload" => admin_reload(world, client_id, &args),
         "admin_switch_gm_buffs" => admin_switch_gm_buffs(world, client_id),
 

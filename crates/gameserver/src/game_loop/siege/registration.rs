@@ -204,6 +204,35 @@ pub(crate) fn register(
     if outcome != RegisterOutcome::Approved {
         return outcome;
     }
+    enlist(world, castle_id, clan_id, attacker);
+    RegisterOutcome::Approved
+}
+
+/// A game master registers a clan. Its level, its alliance and the deadline do not matter.
+pub(crate) fn register_by_game_master(
+    world: &mut World,
+    castle_id: i32,
+    clan_id: i32,
+    attacker: bool,
+) -> RegisterOutcome {
+    if !attacker && owner_clan_id_opt(world, castle_id).is_none() {
+        return RegisterOutcome::DefendingNpcCastle;
+    }
+    if world.clans.get(&clan_id).is_some_and(|c| c.castle_id > 0) {
+        return RegisterOutcome::OwnsAnotherCastle;
+    }
+    if world
+        .sieges
+        .get(&castle_id)
+        .is_some_and(|s| s.is_registered(clan_id))
+    {
+        return RegisterOutcome::AlreadyRegistered;
+    }
+    enlist(world, castle_id, clan_id, attacker);
+    RegisterOutcome::Approved
+}
+
+fn enlist(world: &mut World, castle_id: i32, clan_id: i32, attacker: bool) {
     let kind = if attacker {
         SiegeClanType::Attacker
     } else {
@@ -217,7 +246,22 @@ pub(crate) fn register(
         clan_id,
         kind: kind.as_db(),
     });
-    RegisterOutcome::Approved
+}
+
+/// Returns how many clans waited.
+pub(crate) fn approve_all_defenders(world: &mut World, castle_id: i32) -> usize {
+    let waiting: Vec<i32> = world
+        .sieges
+        .get(&castle_id)
+        .into_iter()
+        .flat_map(|siege| &siege.clans)
+        .filter(|c| c.kind == SiegeClanType::DefenderPending)
+        .map(|c| c.clan_id)
+        .collect();
+    for clan_id in &waiting {
+        approve_defender(world, castle_id, *clan_id);
+    }
+    waiting.len()
 }
 
 /// The owner approves a waiting defender. Returns whether that clan was waiting.

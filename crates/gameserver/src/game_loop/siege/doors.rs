@@ -60,6 +60,19 @@ pub(super) fn close_castle_doors(world: &mut World, castle_id: i32) {
     }
 }
 
+/// During a siege all doors are closed, otherwise some of them stand open.
+pub(crate) fn restore_castle_doors(world: &mut World, castle_id: i32) {
+    repair_castle_doors(world, castle_id, FULL_HP_PERCENT);
+    if world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
+        close_castle_doors(world, castle_id);
+    } else {
+        return_castle_doors_to_normal(world, castle_id);
+    }
+    for oid in castle_door_oids(world, castle_id) {
+        crate::game_loop::npc::doors::broadcast_status(world, oid);
+    }
+}
+
 /// Some doors stand open and the others are closed, as when the server started.
 pub(super) fn return_castle_doors_to_normal(world: &mut World, castle_id: i32) {
     for oid in castle_door_oids(world, castle_id) {

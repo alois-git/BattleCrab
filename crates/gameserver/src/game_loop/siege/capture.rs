@@ -122,6 +122,38 @@ pub(crate) fn on_clan_destroyed(world: &mut World, clan_id: i32) {
     }
 }
 
+fn hand_castle_to(world: &mut World, castle_id: i32, clan_id: i32) {
+    if let Some(clan) = world.clans.get_mut(&clan_id) {
+        clan.castle_id = castle_id;
+    }
+    let _ = world
+        .db
+        .send(DbCommand::UpdateClanCastle { clan_id, castle_id });
+    // A new owner starts with its crest hidden.
+    set_show_npc_crest(world, castle_id, false);
+    if let Some(clan_info) = clans::pledge_show_info_update_of(world, clan_id) {
+        clans::broadcast_to_clan(world, clan_id, &clan_info);
+    }
+}
+
+/// A game master gives the castle to a clan. During a siege this is a capture.
+pub(crate) fn give_castle(world: &mut World, castle_id: i32, clan_id: i32) {
+    if world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
+        return capture(world, castle_id, clan_id);
+    }
+    if let Some(old_owner) = owner_clan_id_opt(world, castle_id) {
+        take_castle_from(world, castle_id, old_owner);
+        super::remove_registration(world, castle_id, old_owner);
+        mercenaries::clear_castle(world, castle_id);
+        super::treasury::remove_upgrades(world, castle_id);
+        super::treasury::remove_functions(world, castle_id);
+    }
+    hand_castle_to(world, castle_id, clan_id);
+    // The owner defends without a registration, and cannot attack other castles.
+    super::remove_registration(world, castle_id, clan_id);
+    super::leave_other_sieges(world, castle_id, clan_id);
+}
+
 pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     if !world.sieges.get(&castle_id).is_some_and(|s| s.in_progress) {
         return;
@@ -130,19 +162,7 @@ pub(crate) fn capture(world: &mut World, castle_id: i32, new_clan_id: i32) {
     if let Some(old_owner) = old_owner {
         take_castle_from(world, castle_id, old_owner);
     }
-    if let Some(c) = world.clans.get_mut(&new_clan_id) {
-        c.castle_id = castle_id;
-    }
-    let _ = world.db.send(DbCommand::UpdateClanCastle {
-        clan_id: new_clan_id,
-        castle_id,
-    });
-    // A new owner starts with its crest hidden.
-    set_show_npc_crest(world, castle_id, false);
-
-    if let Some(clan_info) = clans::pledge_show_info_update_of(world, new_clan_id) {
-        clans::broadcast_to_clan(world, new_clan_id, &clan_info);
-    }
+    hand_castle_to(world, castle_id, new_clan_id);
 
     super::announce(
         world,

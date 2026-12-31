@@ -54,7 +54,12 @@ fn outcome_sm(outcome: RegisterOutcome) -> Option<i16> {
     }
 }
 
-fn send_register_outcome(world: &World, client_id: u32, castle_id: i32, outcome: RegisterOutcome) {
+pub(crate) fn send_register_outcome(
+    world: &World,
+    client_id: u32,
+    castle_id: i32,
+    outcome: RegisterOutcome,
+) {
     use RegisterOutcome::*;
     match outcome {
         RegistrationOver => {

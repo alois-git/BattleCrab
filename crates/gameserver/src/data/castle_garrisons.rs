@@ -57,6 +57,35 @@ pub fn load_garrisons(file_path: &str) -> HashMap<i32, Garrison> {
     garrisons
 }
 
+/// Writes a new guard to the garrison of the castle without an owner.
+pub fn save_guard(file_path: &str, castle_id: i32, guard: &SiegeSpawn) -> std::io::Result<()> {
+    let path = format!("{file_path}{GARRISONS_FILE}");
+    let content = std::fs::read_to_string(&path)?;
+    let garrison = format!("<garrison castleId=\"{castle_id}\" owner=\"NPC\">");
+    let end = content
+        .find(&garrison)
+        .and_then(|start| {
+            content[start..]
+                .find("\t</garrison>")
+                .map(|len| start + len)
+        })
+        .ok_or(std::io::ErrorKind::InvalidData)?;
+    let SiegeSpawn {
+        npc_id,
+        x,
+        y,
+        z,
+        heading,
+    } = guard;
+    let line = format!(
+        "\t\t<guard npcId=\"{npc_id}\" x=\"{x}\" y=\"{y}\" z=\"{z}\" heading=\"{heading}\" />\n"
+    );
+    std::fs::write(
+        path,
+        format!("{}{line}{}", &content[..end], &content[end..]),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
