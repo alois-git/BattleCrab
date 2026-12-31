@@ -34,8 +34,8 @@ pub(super) fn boot(world: &mut World) {
     boats::spawn_boats(world);
     // Toma is not in the spawn data. His script puts him into the world and moves him.
     area::spawn_at_boot(world);
-    // Lets the quests set up what they need at boot, such as their own NPCs.
-    crate::game_loop::quests::notify_load(world);
+    // The scripts read saved variables when they load, so they wait for
+    // `DbEvent::GlobalVariablesLoaded`.
     events::schedule_at_boot(world);
     // Checks once a second which creatures came into the sight of an NPC. It reschedules
     // itself.

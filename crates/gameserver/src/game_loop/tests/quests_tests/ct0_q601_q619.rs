@@ -407,6 +407,30 @@ fn q00610_a_failed_summon_does_not_bring_the_totem_back_early() {
     );
 }
 
+/// The saved time comes from the database at the start of the server.
+#[test]
+fn q00610_a_restart_does_not_bring_the_totem_back_early() {
+    const TOTEM: i32 = 31560;
+    let totems_after_restart = |hours_left: i64| {
+        let (mut w, _rx, _) = setup(75, &[], &[]);
+        register_npc(&mut w, TOTEM, "Folk", 75);
+        let back_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64
+            + hours_left * 3_600_000;
+        handle_db_event(
+            &mut w,
+            db::DbEvent::GlobalVariablesLoaded {
+                entries: vec![("Q00610_respawn".into(), back_at.to_string())],
+            },
+        );
+        npcs_of(&mut w, TOTEM).len()
+    };
+    assert_eq!(totems_after_restart(30), 0);
+    assert_eq!(totems_after_restart(-1), 1);
+}
+
 #[test]
 fn q00619_sepulcher_victims_and_statues_give_nothing() {
     const Q: &str = "Q00619_RelicsOfTheOldEmpire";

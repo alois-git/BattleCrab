@@ -64,6 +64,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             // The castle doors were spawned before the upgrades were loaded, so their HP
             // must be set again.
             crate::game_loop::siege::treasury::apply_door_upgrades_at_boot(world);
+            crate::game_loop::quests::notify_load(world);
         }
         DbEvent::GroundItemsLoaded { items } => {
             let n = crate::game_loop::items::ground_items::restore_from_db(world, &items);
