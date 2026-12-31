@@ -166,6 +166,7 @@ fn begin_battle(world: &mut World, castle_id: i32) {
         return;
     };
     siege.in_progress = true;
+    siege.kills_and_deaths.clear();
     siege.last_capture_tick = None;
     siege.first_owner_clan_id = first_owner;
     if first_owner != 0 {

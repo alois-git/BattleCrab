@@ -23,7 +23,10 @@ fn battlefield_world(caster_side: u8, target_side: u8, siege_is_running: bool) -
     world.sieges.insert(CASTLE_ID, siege);
     for (client_id, object_id, side) in [(1, CASTER, caster_side), (2, TARGET, target_side)] {
         let _rx = ingame_player(&mut world, client_id, object_id, 500, 500, 0);
-        let player = world.objects.get_component_mut::<Player>(&object_id).unwrap();
+        let player = world
+            .objects
+            .get_component_mut::<Player>(&object_id)
+            .unwrap();
         player.siege_state = side;
         player.siege_side = if side == 0 { 0 } else { CASTLE_ID };
     }
@@ -71,4 +74,20 @@ fn an_area_skill_hits_an_unregistered_player_on_the_battlefield() {
 fn an_idle_siege_zone_changes_nothing() {
     let world = battlefield_world(ATTACKER_SIDE, DEFENDER_SIDE, false);
     assert!(!area_skill_hits(&world));
+}
+
+#[test]
+fn a_kill_on_the_battlefield_counts_for_both_clans() {
+    let counts_after_kill = |target_side: u8| {
+        let mut world = siege_world(ATTACKER_SIDE, target_side);
+        for (object_id, clan_id) in [(CASTER, 10), (TARGET, 11)] {
+            let player = world.objects.get_component_mut::<Player>(&object_id);
+            player.unwrap().clan_id = clan_id;
+        }
+        crate::game_loop::combat::pvp::on_kill_update_pvp_karma(&mut world, CASTER, TARGET);
+        world.sieges[&CASTLE_ID].kills_and_deaths.clone()
+    };
+    let counts = counts_after_kill(DEFENDER_SIDE);
+    assert_eq!((counts[&10], counts[&11]), ((1, 0), (0, 1)));
+    assert!(counts_after_kill(ATTACKER_SIDE).is_empty());
 }

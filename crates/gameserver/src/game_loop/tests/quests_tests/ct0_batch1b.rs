@@ -462,7 +462,8 @@ fn q00022_ghost_and_soul_leave_also_when_their_caller_gives_the_quest_up() {
     q22_items(&mut world);
     register_npc(&mut world, GHOST, "Folk", 70);
     register_npc(&mut world, SOUL, "Monster", 65);
-    let (tifaren, well) = (NPC_OID, NPC_OID + 1);
+    // Not the id of a ghost that another test has left in the static.
+    let (tifaren, well) = (NPC_OID + 1000, NPC_OID + 1001);
     add_test_npc(&mut world, tifaren, 31334, "Folk", 70, 50, 0, 0);
     add_test_npc(&mut world, well, 31527, "Folk", 70, 50, 20, 0);
     inventory::add_inventory_item(&mut world, PLAYER, 7141, 1).unwrap();

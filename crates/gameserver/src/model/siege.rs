@@ -149,6 +149,8 @@ pub struct Siege {
     pub last_capture_tick: Option<u64>,
     /// Whether everyone was told that the registration for the next siege has ended.
     pub is_registration_closed: bool,
+    /// How many players each clan has killed and lost in this battle, by clan id.
+    pub kills_and_deaths: std::collections::HashMap<i32, (u32, u32)>,
     /// This siege was under way when the server stopped. Only set during the
     /// boot, until the clans are loaded.
     pub interrupted: Option<models::entity::running_castle_sieges::Model>,
@@ -171,6 +173,7 @@ impl Siege {
             battle_ends_at_tick: 0,
             last_capture_tick: None,
             is_registration_closed: false,
+            kills_and_deaths: Default::default(),
             interrupted: None,
         }
     }

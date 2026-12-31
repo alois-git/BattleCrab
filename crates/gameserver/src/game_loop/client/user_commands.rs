@@ -5,6 +5,12 @@ use crate::game_loop::clans::clan_of;
 use crate::game_loop::helpers::{send_message, send_npc_html, send_sm_to_client as send_sm};
 use crate::game_loop::{helpers, npc, skills};
 
+use crate::data::zone_data::ZoneKind;
+use crate::game_loop::space::zones::has_zone_flag;
+use crate::model::clan::{
+    ALLY_PENALTY_TYPE_CLAN_DISMISSED, ALLY_PENALTY_TYPE_CLAN_LEAVED,
+    ALLY_PENALTY_TYPE_DISMISS_CLAN, Clan,
+};
 use crate::model::components::combat::Casting;
 use crate::model::components::space::Position;
 use crate::network::client_packets as cp;
@@ -112,6 +118,8 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
     if crate::game_loop::olympiad::in_match(world, object_id)
         || crate::game_loop::olympiad::is_observing(world, object_id)
         || crate::game_loop::space::observation::is_observing(world, object_id)
+        || helpers::player(world, object_id).is_some_and(|p| p.jailed)
+        || has_zone_flag(world, object_id, ZoneKind::NoRestart)
     {
         helpers::send_sm_bare_to_client(
             world,
@@ -156,6 +164,11 @@ fn unstuck(world: &mut World, client_id: u32, object_id: i32) {
         return;
     };
     if interval == 300 {
+        let sound = server_packets::play_sound("systemmsg_e.809");
+        helpers::send_to_client(world, client_id, sound);
+        let message_id =
+            sm_ids::YOU_ARE_STUCK_YOU_WILL_BE_TRANSPORTED_TO_THE_NEAREST_VILLAGE_IN_FIVE_MINUTES;
+        send_sm(world, client_id, message_id, &[]);
         skills::cast::start_casting(
             world,
             client_id,
@@ -226,27 +239,32 @@ pub(in crate::game_loop) fn time_message(now_millis: i64) -> (i16, String, Strin
     )
 }
 
-/// `/partyinfo`: shows the loot rule and the members of the party.
+/// `/partyinfo`: shows the loot rule, the leader and the number of members.
 fn party_info(world: &World, client_id: u32, object_id: i32) {
     use crate::model::party::LootRule;
 
-    let mut messages = vec![sm_ids::PARTY_INFORMATION];
-    if let Some(rule) = crate::game_loop::party::command_channel::party_id_of(world, object_id)
-        .and_then(|id| world.parties.get(&id))
-        .map(|p| p.distribution)
-    {
-        messages.push(match rule {
-            LootRule::FindersKeepers => sm_ids::LOOTING_METHOD_FINDERS_KEEPERS,
-            LootRule::Random => sm_ids::LOOTING_METHOD_RANDOM,
-            LootRule::RandomIncludingSpoil => sm_ids::LOOTING_METHOD_RANDOM_INCLUDING_SPOIL,
-            LootRule::ByTurn => sm_ids::LOOTING_METHOD_BY_TURN,
-            LootRule::ByTurnIncludingSpoil => sm_ids::LOOTING_METHOD_BY_TURN_INCLUDING_SPOIL,
-        });
-    }
-    messages.push(sm_ids::EMPTY_3);
-    for id in messages {
-        send_sm(world, client_id, id, &[]);
-    }
+    let party = crate::game_loop::party::command_channel::party_id_of(world, object_id)
+        .and_then(|id| world.parties.get(&id));
+    let Some(party) = party else {
+        return;
+    };
+    let loot_rule_message = match party.distribution {
+        LootRule::FindersKeepers => sm_ids::LOOTING_METHOD_FINDERS_KEEPERS,
+        LootRule::Random => sm_ids::LOOTING_METHOD_RANDOM,
+        LootRule::RandomIncludingSpoil => sm_ids::LOOTING_METHOD_RANDOM_INCLUDING_SPOIL,
+        LootRule::ByTurn => sm_ids::LOOTING_METHOD_BY_TURN,
+        LootRule::ByTurnIncludingSpoil => sm_ids::LOOTING_METHOD_BY_TURN_INCLUDING_SPOIL,
+    };
+    let leader_name = helpers::player_name_or_empty(world, party.leader());
+    let member_count = party.members.len();
+    let max_members = world.cfg.character.alt_party_max_members;
+    send_sm(world, client_id, sm_ids::PARTY_INFORMATION, &[]);
+    send_sm(world, client_id, loot_rule_message, &[]);
+    let leader_name = [SmParam::Text(leader_name)];
+    send_sm(world, client_id, sm_ids::PARTY_LEADER_S1, &leader_name);
+    let members = format!("Members: {member_count}/{max_members}");
+    send_message(world, client_id, &members);
+    send_sm(world, client_id, sm_ids::EMPTY_3, &[]);
 }
 
 /// The clan war lists. Each line names the other clan, and its alliance if it has one.
@@ -281,6 +299,19 @@ fn clan_wars_list(world: &World, client_id: u32, object_id: i32, command_id: i32
         })
         .collect();
 
+    if others.is_empty() {
+        let message_id = match command_id {
+            USER_CMD_CLAN_WAR_ATTACK => {
+                sm_ids::THERE_ARE_NO_CLANS_THAT_YOUR_CLAN_HAS_DECLARED_WAR_AGAINST
+            }
+            USER_CMD_CLAN_WAR_UNDER_ATTACK => {
+                sm_ids::ALL_IS_WELL_THERE_ARE_NO_CLANS_THAT_HAVE_DECLARED_WAR_AGAINST_YOUR_CLAN
+            }
+            _ => sm_ids::YOU_ARE_NOT_INVOLVED_IN_A_CLAN_WAR_2,
+        };
+        send_sm(world, client_id, message_id, &[]);
+        return;
+    }
     let header = match command_id {
         USER_CMD_CLAN_WAR_ATTACK => sm_ids::CLANS_YOU_VE_DECLARED_WAR_ON,
         USER_CMD_CLAN_WAR_UNDER_ATTACK => sm_ids::CLANS_THAT_HAVE_DECLARED_WAR_ON_YOU,
@@ -413,49 +444,44 @@ fn leading_channel(world: &World, object_id: i32) -> Option<u32> {
         .map(|_| cc_id)
 }
 
-/// `/siegestatus`: shows a noble clan leader in a siege where the members are. The number
-/// of kills and deaths is always 0, because nothing counts them.
+/// `/siegestatus`: shows a noble clan leader in a siege where the members are, and how many
+/// players the clan has killed and lost.
 fn siege_status(world: &World, client_id: u32, object_id: i32) {
-    let refuse = |world: &World| {
-        send_sm(
-            world,
-            client_id,
-            sm_ids::ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR,
-            &[],
-        );
-    };
-    let Some(player) = world
-        .objects
-        .get_component::<crate::model::Player>(&object_id)
-    else {
+    let Some(player) = helpers::player(world, object_id) else {
         return;
     };
-    let (clan_id, is_noble, is_leader) = (player.clan_id, player.is_noble, player.clan_leader);
-    if !is_noble || !is_leader || clan_id == 0 {
-        refuse(world);
+    let clan_id = player.clan_id;
+    if !player.clan_leader || clan_id == 0 {
+        let message_id = sm_ids::ONLY_THE_CLAN_LEADER_MAY_ISSUE_COMMANDS;
+        send_sm(world, client_id, message_id, &[]);
+        return;
+    }
+    if !player.is_noble {
+        let message_id = sm_ids::ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR;
+        send_sm(world, client_id, message_id, &[]);
         return;
     }
     // The first running siege this clan is registered in, either side.
-    let Some(castle_id) = world
-        .sieges
-        .values()
-        .filter(|s| s.in_progress)
-        .find(|s| {
-            s.clans.iter().any(|c| {
-                c.clan_id == clan_id
-                    && matches!(
-                        c.kind,
-                        crate::model::siege::SiegeClanType::Attacker
-                            | crate::model::siege::SiegeClanType::Defender
-                            | crate::model::siege::SiegeClanType::Owner
-                    )
-            })
+    let Some(siege) = world.sieges.values().filter(|s| s.in_progress).find(|s| {
+        s.clans.iter().any(|c| {
+            c.clan_id == clan_id
+                && matches!(
+                    c.kind,
+                    crate::model::siege::SiegeClanType::Attacker
+                        | crate::model::siege::SiegeClanType::Defender
+                        | crate::model::siege::SiegeClanType::Owner
+                )
         })
-        .map(|s| s.castle_id)
-    else {
-        refuse(world);
+    }) else {
+        let message_id = sm_ids::YOU_CAN_ONLY_USE_THAT_DURING_A_SIEGE_WAR;
+        send_sm(world, client_id, message_id, &[]);
         return;
     };
+    let (kills, deaths) = siege
+        .kills_and_deaths
+        .get(&clan_id)
+        .copied()
+        .unwrap_or_default();
     let Some(page) = crate::data::htm_cache::read_htm_for(
         world,
         object_id,
@@ -464,7 +490,7 @@ fn siege_status(world: &World, client_id: u32, object_id: i32) {
         return;
     };
     let mut rows = String::new();
-    for (name, inside) in online_clan_members(world, clan_id, castle_id) {
+    for (name, inside) in online_clan_members(world, clan_id, siege.castle_id) {
         rows.push_str(&format!(
             "<tr><td width=170>{name}</td><td width=100>{}</td></tr>",
             if inside {
@@ -475,8 +501,8 @@ fn siege_status(world: &World, client_id: u32, object_id: i32) {
         ));
     }
     let page = page
-        .replace("%kill_count%", "0")
-        .replace("%death_count%", "0")
+        .replace("%kill_count%", &kills.to_string())
+        .replace("%death_count%", &deaths.to_string())
         .replace("%member_list%", &rows);
     send_npc_html(world, client_id, 0, &page);
 }
@@ -508,57 +534,72 @@ fn online_clan_members(world: &World, clan_id: i32, castle_id: i32) -> Vec<(Stri
     out
 }
 
-/// `/clanpenalty`: shows how long the player has to wait before joining or creating a clan.
+/// `/clanpenalty`: shows what the player and the clan may not do at the moment, and until
+/// when.
 fn clan_penalty(world: &World, client_id: u32, object_id: i32) {
-    let now = commons::util::now_millis();
-    let Some(player) = world
-        .objects
-        .get_component::<crate::model::Player>(&object_id)
-    else {
+    let Some(player) = helpers::player(world, object_id) else {
         return;
     };
-    let mut rows = String::new();
-    let mut penalty = false;
-    let add = |label: &str, expiry: i64, rows: &mut String| {
-        if expiry > now {
-            rows.push_str(&format!(
-                "<td width=170>{label}</td><td width=100 align=center>{}</td>",
-                commons::util::format_date(crate::game_loop::time::wall_clock(expiry))
-            ));
-            true
-        } else {
-            false
+    let mut penalties = vec![
+        ("Unable to join a clan.", player.clan_join_expiry_time),
+        ("Unable to create a clan.", player.clan_create_expiry_time),
+    ];
+    let clan = world.clans.get(&player.clan_id);
+    if let Some(clan) = clan {
+        penalties.push((
+            "Unable to invite a clan member.",
+            clan.char_penalty_expiry_time,
+        ));
+        let alliance_penalty = match clan.ally_penalty_type {
+            ALLY_PENALTY_TYPE_CLAN_LEAVED | ALLY_PENALTY_TYPE_CLAN_DISMISSED => {
+                "Unable to join an alliance."
+            }
+            ALLY_PENALTY_TYPE_DISMISS_CLAN => "Unable to invite a new alliance member.",
+            _ => "Unable to create an alliance.",
+        };
+        if clan.ally_penalty_type != 0 {
+            penalties.push((alliance_penalty, clan.ally_penalty_expiry_time));
         }
+        penalties.push((
+            "The request to dissolve the clan is currently being processed. (Restrictions are now going to be imposed on the use of clan functions.)",
+            clan.dissolving_expiry_time,
+        ));
+    }
+
+    let row = |penalty: &str, date: &str| {
+        format!("<tr><td width=170>{penalty}</td><td width=100 align=center>{date}</td></tr>")
     };
-    penalty |= add(
-        "Unable to join a clan.",
-        player.clan_join_expiry_time,
-        &mut rows,
-    );
-    penalty |= add(
-        "Unable to create a clan.",
-        player.clan_create_expiry_time,
-        &mut rows,
-    );
-    let clan_penalty_expiry = world
-        .clans
-        .get(&player.clan_id)
-        .map_or(0, |c| c.char_penalty_expiry_time);
-    penalty |= add(
-        "Unable to invite a clan member.",
-        clan_penalty_expiry,
-        &mut rows,
-    );
-    if !penalty {
-        rows.push_str("<td width=170>No penalty is imposed.</td><td width=100 align=center></td>");
+    let now = commons::util::now_millis();
+    let mut rows: String = penalties
+        .iter()
+        .filter(|(_, expiry)| *expiry > now)
+        .map(|&(penalty, expiry)| {
+            let expiry = crate::game_loop::time::wall_clock(expiry);
+            row(penalty, &commons::util::format_date(expiry))
+        })
+        .collect();
+    if clan.is_some_and(|clan| cannot_be_dissolved(world, clan)) {
+        rows.push_str(&row("Unable to dissolve a clan.", ""));
+    }
+    if rows.is_empty() {
+        rows = row("No penalty is imposed.", "");
     }
     let html = format!(
         "<html><body><center><table width=270 border=0 bgcolor=111111><tr>\
 <td width=170>Penalty</td><td width=100 align=center>Expiration Date</td></tr></table>\
-<table width=270 border=0><tr>{rows}</tr></table>\
+<table width=270 border=0>{rows}</table>\
 <img src=\"L2UI.SquareWhite\" width=270 height=1></center></body></html>"
     );
     send_npc_html(world, client_id, 0, &html);
+}
+
+fn cannot_be_dissolved(world: &World, clan: &Clan) -> bool {
+    let extras = crate::game_loop::clans::clan_extras(world, clan.id);
+    clan.ally_id != 0
+        || clan.castle_id != 0
+        || extras.hideout_id != 0
+        || extras.at_war
+        || world.sieges.values().any(|s| s.is_registered(clan.id))
 }
 
 /// `/olympiadstat`: shows a noble's own results of this period.

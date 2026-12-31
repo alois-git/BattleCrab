@@ -690,7 +690,9 @@ pub(crate) fn on_kill_update_pvp_karma(world: &mut World, killer_oid: i32, targe
     if combat::duel::is_in_duel(world, killer_oid) && combat::duel::is_in_duel(world, victim_oid) {
         return;
     }
-    // The clans have no counters for kills in a siege.
+    if target_is_player && is_siege_enemy(world, killer_oid, victim_oid) {
+        count_siege_kill(world, killer_oid, victim_oid);
+    }
     if target_is_player
         && ((active_siege_field(world, killer_oid).is_some()
             && active_siege_field(world, victim_oid).is_some())
@@ -756,6 +758,25 @@ pub(crate) fn noble_damage_factor(world: &World, attacker: i32, target: i32) -> 
     } else {
         1.0
     }
+}
+
+/// For `/siegestatus`. Only kills on the battlefield count.
+fn count_siege_kill(world: &mut World, killer_oid: i32, victim_oid: i32) {
+    let killer_castle = active_siege_field(world, killer_oid);
+    if killer_castle.is_none() || killer_castle != active_siege_field(world, victim_oid) {
+        return;
+    }
+    let clan_id_of = |oid: i32| {
+        let player = world.objects.get_component::<Player>(&oid);
+        player.map_or(0, |p| p.clan_id)
+    };
+    let (killer_clan, victim_clan) = (clan_id_of(killer_oid), clan_id_of(victim_oid));
+    let siege = killer_castle.and_then(|castle_id| world.sieges.get_mut(&castle_id));
+    let Some(siege) = siege else {
+        return;
+    };
+    siege.kills_and_deaths.entry(killer_clan).or_default().0 += 1;
+    siege.kills_and_deaths.entry(victim_clan).or_default().1 += 1;
 }
 
 /// Whether both take part in the same siege on opposite sides.

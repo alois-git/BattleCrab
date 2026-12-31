@@ -82,14 +82,10 @@ fn party_info_reports_the_loot_rule() {
     cmd(&mut world, 1, 81);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![
-            server_packets::sm_ids::PARTY_INFORMATION,
-            server_packets::sm_ids::EMPTY_3
-        ],
-        "solo: header + blank line"
+        Vec::<i16>::new(),
+        "a player without a party sees nothing"
     );
 
-    // In a random-loot party the rule line appears between them.
     let party_id = 7;
     world.parties.insert(
         party_id,
@@ -102,6 +98,8 @@ fn party_info_reports_the_loot_rule() {
         vec![
             server_packets::sm_ids::PARTY_INFORMATION,
             server_packets::sm_ids::LOOTING_METHOD_RANDOM,
+            server_packets::sm_ids::PARTY_LEADER_S1,
+            server_packets::sm_ids::S1_2,
             server_packets::sm_ids::EMPTY_3
         ],
     );
@@ -222,7 +220,7 @@ fn siege_status_needs_a_noble_leader_in_a_siege() {
     cmd(&mut world, 1, 99);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
-        vec![server_packets::sm_ids::ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR],
+        vec![server_packets::sm_ids::ONLY_THE_CLAN_LEADER_MAY_ISSUE_COMMANDS],
         "a plain player is refused"
     );
 
@@ -239,9 +237,10 @@ fn siege_status_needs_a_noble_leader_in_a_siege() {
     {
         let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
         p.clan_id = 10;
+        p.clan_leader = true;
     }
 
-    // In the clan, in the siege — but not a noble leader: still refused.
+    // The leader of a clan in the siege, but not a noble: still refused.
     cmd(&mut world, 1, 99);
     assert_eq!(
         ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
@@ -253,8 +252,9 @@ fn siege_status_needs_a_noble_leader_in_a_siege() {
     {
         let p = world.objects.get_component_mut::<Player>(&3001).unwrap();
         p.is_noble = true;
-        p.clan_leader = true;
     }
+    let counts = &mut world.sieges.get_mut(&1).unwrap().kills_and_deaths;
+    counts.insert(10, (7, 4));
     cmd(&mut world, 1, 99);
     let page = drain(&mut rx)
         .iter()
@@ -262,7 +262,83 @@ fn siege_status_needs_a_noble_leader_in_a_siege() {
         .expect("the siege status page");
     assert!(page.contains("Siege Status Report"), "{page}");
     assert!(
+        page.contains("Kills: 7") && page.contains("Deaths: 4"),
+        "{page}"
+    );
+    assert!(
         page.contains("Not in the siege zone"),
         "the online member is listed, outside the zone: {page}"
+    );
+
+    world.sieges.get_mut(&1).unwrap().in_progress = false;
+    cmd(&mut world, 1, 99);
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        vec![server_packets::sm_ids::YOU_CAN_ONLY_USE_THAT_DURING_A_SIEGE_WAR]
+    );
+}
+
+#[test]
+fn a_clan_without_wars_is_told_so() {
+    let (mut world, ..) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world.clans.insert(10, mk_clan(10, "Mine", 0, ""));
+    let player = world.objects.get_component_mut::<Player>(&3001);
+    player.unwrap().clan_id = 10;
+    for (command, message_id) in [
+        (88, server_packets::sm_ids::THERE_ARE_NO_CLANS_THAT_YOUR_CLAN_HAS_DECLARED_WAR_AGAINST),
+        (89, server_packets::sm_ids::ALL_IS_WELL_THERE_ARE_NO_CLANS_THAT_HAVE_DECLARED_WAR_AGAINST_YOUR_CLAN),
+        (90, server_packets::sm_ids::YOU_ARE_NOT_INVOLVED_IN_A_CLAN_WAR_2),
+    ] {
+        drain(&mut rx);
+        cmd(&mut world, 1, command);
+        assert_eq!(
+            ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+            vec![message_id]
+        );
+    }
+}
+
+#[test]
+fn clan_penalty_lists_the_penalties_of_the_clan() {
+    let (mut world, ..) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let tomorrow = commons::util::now_millis() + 86_400_000;
+    let mut clan = mk_clan(10, "Mine", 0, "");
+    clan.ally_penalty_type = model::clan::ALLY_PENALTY_TYPE_DISMISS_CLAN;
+    clan.ally_penalty_expiry_time = tomorrow;
+    clan.dissolving_expiry_time = tomorrow;
+    clan.castle_id = 1;
+    world.clans.insert(10, clan);
+    let player = world.objects.get_component_mut::<Player>(&3001);
+    player.unwrap().clan_id = 10;
+    drain(&mut rx);
+    cmd(&mut world, 1, 100);
+    let page = drain(&mut rx).iter().find_map(|p| decode_npc_html(p));
+    let page = page.expect("the penalty page");
+    for penalty in [
+        "Unable to invite a new alliance member.",
+        "The request to dissolve the clan",
+        "Unable to dissolve a clan.",
+    ] {
+        assert!(page.contains(penalty), "{penalty}: {page}");
+    }
+    assert!(!page.contains("No penalty"), "{page}");
+}
+
+#[test]
+fn a_prisoner_cannot_escape_with_unstuck() {
+    let (mut world, ..) = test_world();
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3001)
+        .unwrap()
+        .jailed = true;
+    drain(&mut rx);
+    cmd(&mut world, 1, 52);
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        vec![server_packets::sm_ids::AT_THE_CURRENT_TIME_THE_UNSTUCK_COMMAND_CANNOT_BE_USED_PLEASE_SEND_IN_A_PETITION]
     );
 }

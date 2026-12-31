@@ -654,7 +654,7 @@ fn an_explosion_is_weaker_at_its_edge() {
         let _ = ingame_caster(&mut world, client, player, x, 0);
         let vitals = world.objects.get_component_mut::<Vitals>(&player).unwrap();
         (vitals.max_hp, vitals.cur_hp) = (100_000, 100_000.0);
-        world.force_roll(500);
+        world.force_rolls([500; 10]);
         crate::game_loop::skills::effects::apply_skill_effects(
             &mut world,
             bomber,
