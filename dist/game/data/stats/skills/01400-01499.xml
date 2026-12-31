@@ -1021,6 +1021,26 @@
 				<amount>-20</amount>
 				<mode>PER</mode>
 			</effect>
+			<effect name="StatModify">
+				<stat>earthRes</stat>
+				<amount>10</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>fireRes</stat>
+				<amount>10</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>waterRes</stat>
+				<amount>10</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>windRes</stat>
+				<amount>10</amount>
+				<mode>DIFF</mode>
+			</effect>
 		</effects>
 	</skill>
 	<skill id="1414" toLevel="1" name="Victories of Pa'agrio">

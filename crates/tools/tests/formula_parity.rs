@@ -303,19 +303,6 @@ mod java {
         (roll as f64) < rate
     }
 
-    /// The factor for the difference between attack and defence attributes: at most 1.25
-    /// and at least 0.75.
-    pub fn attribute_bonus(attack: i32, defence: i32) -> f64 {
-        let diff = attack - defence;
-        if diff > 0 {
-            (1.025 + (((diff as f64).powi(3) / 2.0).sqrt() * 0.0001)).min(1.25)
-        } else if diff < 0 {
-            (0.975 - ((((-diff) as f64).powi(3) / 2.0).sqrt() * 0.0001)).max(0.75)
-        } else {
-            1.0
-        }
-    }
-
     /// `max(50, 500000 / attack speed)`, in milliseconds.
     pub fn time_between_attacks(attack_speed: i32) -> i32 {
         50.max((500_000.0 / attack_speed as f64) as i32)
@@ -907,18 +894,6 @@ fn atk_break_matches_java_across_the_grid() {
         }
     }
     assert!(cases > 1_000, "the grid collapsed to {cases} cases");
-}
-
-#[test]
-fn attribute_bonuses_match_java_across_the_band() {
-    for attack in (-50..=400).step_by(7) {
-        for defence in (-50..=400).step_by(11) {
-            assert!(same(
-                formulas::land_rate::calc_attribute_bonus(attack as f64, defence as f64),
-                java::attribute_bonus(attack, defence)
-            ));
-        }
-    }
 }
 
 #[test]

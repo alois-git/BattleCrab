@@ -249,6 +249,14 @@ impl Element {
 }
 
 impl Stat {
+    pub fn is_element_resistance(self) -> bool {
+        use Stat::{DarkRes, EarthRes, FireRes, HolyRes, WaterRes, WindRes};
+        matches!(
+            self,
+            FireRes | WaterRes | WindRes | EarthRes | HolyRes | DarkRes
+        )
+    }
+
     /// Reads the name of a stat in a `<stat>` element. `None` for a name that is not used
     /// there.
     pub fn from_xml(name: &str) -> Option<Self> {

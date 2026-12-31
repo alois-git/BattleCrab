@@ -4,7 +4,9 @@ use super::caster_display_name;
 use super::creature_name;
 use crate::game_loop::{helpers, npc, skills};
 use crate::model::components;
+use crate::model::components::stats::StatModifiers;
 use crate::model::components::stats::Vitals;
+use crate::model::stats::Element;
 
 use crate::model::formulas;
 use crate::model::skill::Skill;
@@ -30,99 +32,52 @@ pub(crate) fn target_p_def(world: &World, target_oid: i32) -> f64 {
         .unwrap_or(1.0)
 }
 
-/// The elemental factor for the damage or the chance of a skill. It compares the attacker's
-/// power in the element of the skill with the target's resistance to it.
-///
-/// A skill without an element uses the strongest element of the attacker. This is how Holy
-/// Weapon makes other skills holy. Without any element the factor is 1.
-pub(crate) fn attribute_mod(world: &World, caster_oid: i32, target_oid: i32, skill: &Skill) -> f64 {
-    attribute_mod_of(
-        world,
-        caster_oid,
-        target_oid,
-        skill
-            .attribute_type
-            .map(|el| (el, skill.attribute_value as f64)),
-    )
+/// The factor for the target's resistance to the element of a spell or a debuff.
+pub(crate) fn element_factor(world: &World, target_oid: i32, skill: &Skill) -> f64 {
+    skill
+        .attribute_type
+        .map_or(1.0, |element| resistance_factor(world, target_oid, element))
 }
 
-/// The elemental factor of a normal attack, with the strongest element of the attacker.
-pub(crate) fn attribute_mod_no_skill(world: &World, caster_oid: i32, target_oid: i32) -> f64 {
-    attribute_mod_of(world, caster_oid, target_oid, None)
-}
-
-fn attribute_mod_of(
-    world: &World,
-    caster_oid: i32,
-    target_oid: i32,
-    skill_element: Option<(crate::model::stats::Element, f64)>,
-) -> f64 {
-    use crate::model::stats::Element;
-    let (attack, element) = match skill_element {
-        Some((el, value)) => (element_stat(world, caster_oid, el, false) + value, el),
-        None => {
-            let mut best: Option<(Element, f64)> = None;
-            for el in Element::ALL {
-                let v = element_stat(world, caster_oid, el, false);
-                if v > best.map_or(0.0, |(_, b)| b) {
-                    best = Some((el, v));
-                }
-            }
-            match best {
-                Some((el, v)) => (v, el),
-                None => return 1.0,
-            }
-        }
+/// The same factor for a normal attack. Buffs such as Holy Weapon give it an element.
+pub(crate) fn element_factor_of_hit(world: &World, attacker_oid: i32, target_oid: i32) -> f64 {
+    let attacker = stat_modifiers_of(world, attacker_oid);
+    let has_element = |element: &Element| {
+        let power = attacker.add.get(&element.attribute_stat(false));
+        power.is_some_and(|&power| power > 0.0)
     };
-    let defence = element_stat(world, target_oid, element, true);
-    formulas::land_rate::calc_attribute_bonus(attack, defence)
+    Element::ALL
+        .into_iter()
+        .find(has_element)
+        .map_or(1.0, |element| resistance_factor(world, target_oid, element))
 }
 
-/// The power or resistance of a creature in one element. Players have it in their
-/// `StatModifiers`. For an NPC it is computed from its template and its buffs.
-fn element_stat(
-    world: &World,
-    oid: i32,
-    element: crate::model::stats::Element,
-    defence: bool,
-) -> f64 {
-    let stat = element.attribute_stat(defence);
-    let base = npc::npc_template(world, oid)
-        .map(|t| {
-            if defence {
-                t.base_element_res[element.index()] as f64
-            } else {
-                match t.base_attack_element {
-                    Some((el, v)) if el == element => v as f64,
-                    _ => 0.0,
-                }
-            }
-        })
-        .unwrap_or(0.0);
-    if let Some(mods) = world
-        .objects
-        .get_component::<components::stats::StatModifiers>(&oid)
-    {
-        return base * mods.mul.get(&stat).copied().unwrap_or(1.0)
-            + mods.add.get(&stat).copied().unwrap_or(0.0);
+/// 1 is neutral, 0 is immune and 2 is the greatest weakness.
+fn resistance_factor(world: &World, target_oid: i32, element: Element) -> f64 {
+    let resistance = element.attribute_stat(true);
+    let factor = stat_modifiers_of(world, target_oid)
+        .mul
+        .get(&resistance)
+        .copied();
+    factor.unwrap_or(1.0).clamp(0.0, 2.0)
+}
+
+/// Players have them as a component. For an NPC they come from its passive skills and buffs.
+fn stat_modifiers_of(world: &World, oid: i32) -> std::borrow::Cow<'_, StatModifiers> {
+    use std::borrow::Cow;
+    if let Some(modifiers) = world.objects.get_component::<StatModifiers>(&oid) {
+        return Cow::Borrowed(modifiers);
     }
-    let (mut add, mut mul) = (0.0, 1.0);
-    if let Some(buffs) = world
-        .objects
-        .get_component::<components::skills::Buffs>(&oid)
-    {
-        for b in &buffs.0 {
-            for m in &b.effects {
-                if m.stat == stat {
-                    match m.mode {
-                        crate::model::stats::StatModifierType::Diff => add += m.amount,
-                        crate::model::stats::StatModifierType::Per => mul *= 1.0 + m.amount / 100.0,
-                    }
-                }
-            }
-        }
-    }
-    base * mul + add
+    let Some(template) = npc::npc_template(world, oid) else {
+        return Cow::Owned(StatModifiers::default());
+    };
+    let no_buffs = components::skills::Buffs::default();
+    let buffs = world.objects.get_component(&oid).unwrap_or(&no_buffs);
+    Cow::Owned(crate::model::npc_stats::npc_stat_modifiers(
+        &world.data,
+        template,
+        buffs,
+    ))
 }
 
 /// The caster's magic attack, or 0 if the caster has left the world.
@@ -214,7 +169,7 @@ pub(crate) fn calc_counter_attack(
     let counter = (target_p_atk * 873.0 / attacker_p_def)
         * calc_weapon_trait_bonus(world, attacker_oid, target_oid)
         * calc_general_trait_bonus(world, attacker_oid, target_oid, skill.trait_type, true)
-        * attribute_mod(world, attacker_oid, target_oid, &skill);
+        * element_factor(world, target_oid, &skill);
     if counter <= 0.0 {
         return;
     }
@@ -653,7 +608,6 @@ pub(crate) fn phys_skill_damage(
             hit.skill.trait_type,
             true,
         )
-        * super::attribute_mod(world, caster_oid, target_oid, hit.skill)
         * combat::pvp_dmg(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDamage);
     formulas::physical_skill::calc_phys_skill_dam(&formulas::physical_skill::PhysSkillDam {
         p_atk,

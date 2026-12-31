@@ -1022,6 +1022,16 @@
 			<effect name="DefenceTrait">
 				<SHOCK>80</SHOCK>
 			</effect>
+			<effect name="StatModify">
+				<stat>earthRes</stat>
+				<amount>95</amount>
+				<mode>DIFF</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>windRes</stat>
+				<amount>-50</amount>
+				<mode>DIFF</mode>
+			</effect>
 		</effects>
 	</skill>
 	<skill id="4123" toLevel="12" name="Hostile Feeling">

@@ -149,7 +149,6 @@ pub(crate) fn build_skill(
         attribute_type: fields
             .text("attributeType")
             .and_then(crate::model::stats::Element::from_xml),
-        attribute_value: fields.int("attributeValue", 0),
     }
 }
 

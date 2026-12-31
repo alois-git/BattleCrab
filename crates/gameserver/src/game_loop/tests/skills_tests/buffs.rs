@@ -98,7 +98,6 @@ fn learn_and_cast_buff_skill_applies_and_expires() {
         fan_range: [0; 4],
         attribute_type: None,
         sub_level: 0,
-        attribute_value: 0,
         end_effects: Vec::new(),
         start_effects: Vec::new(),
         channeling_effects: Vec::new(),

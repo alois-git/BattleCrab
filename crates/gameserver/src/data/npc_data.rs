@@ -208,11 +208,6 @@ pub struct NpcTemplate {
     /// The `<skill name id level>` rows of `<parameters>`, such as the `union_skill` of a
     /// symbol. They are not in `skill_list`.
     pub ai_skill_params: HashMap<String, (i32, i32)>,
-    /// The base resistance to each element, by
-    /// [`Element::index`](crate::model::stats::Element::index).
-    pub base_element_res: [i32; 6],
-    /// The element of the monster's attacks and its power. `None` if it has none.
-    pub base_attack_element: Option<(crate::model::stats::Element, i32)>,
 }
 
 impl NpcTemplate {
@@ -570,8 +565,6 @@ pub fn default_template(id: i32) -> NpcTemplate {
         skill_list: Vec::new(),
         ai_params: HashMap::new(),
         ai_skill_params: HashMap::new(),
-        base_element_res: [0; 6],
-        base_attack_element: None,
     }
 }
 
@@ -613,9 +606,6 @@ struct NpcFileReader<'a> {
     out: &'a mut HashMap<i32, NpcTemplate>,
     npc: Option<NpcTemplate>,
     text_tag: Option<TextTag>,
-    /// `<attack>` and `<defence>` are used twice: under `<stats>`, and under `<attribute>`,
-    /// where they are elements.
-    in_attribute: bool,
     /// `<parameters>` can contain `<minions><npc …/></minions>`. These `<npc>` tags refer to
     /// other templates and must not start a new one, or the rest of the leader's data would
     /// be lost.
@@ -636,7 +626,6 @@ impl<'a> NpcFileReader<'a> {
             out,
             npc: None,
             text_tag: None,
-            in_attribute: false,
             in_parameters: false,
             in_skill_list: false,
             in_minions: false,
@@ -655,7 +644,6 @@ impl<'a> NpcFileReader<'a> {
 
             "parameters" => self.in_parameters = !self_closing,
             "skilllist" => self.in_skill_list = !self_closing,
-            "attribute" => self.in_attribute = true,
             "minions" => {
                 self.in_minions = !self_closing;
                 if self.in_minions {
@@ -695,7 +683,6 @@ impl<'a> NpcFileReader<'a> {
             }
             "parameters" => self.in_parameters = false,
             "skilllist" => self.in_skill_list = false,
-            "attribute" => self.in_attribute = false,
             "minions" => self.in_minions = false,
             "corpsetime" | "hittime" | "excrteffect" | "race" | "clan" | "ignorenpcid" => {
                 self.text_tag = None;
@@ -821,8 +808,6 @@ impl<'a> NpcFileReader<'a> {
                     npc.ai_params.insert(name, value);
                 }
             }
-            "attack" if self.in_attribute => read_attack_element(npc, e),
-            "defence" if self.in_attribute => read_element_resistances(npc, e),
             "attack" => read_attack(npc, e),
             "defence" => {
                 set_f64(e, "physical", &mut npc.base_p_def);
@@ -889,25 +874,6 @@ fn read_attack(npc: &mut NpcTemplate, e: &BytesStart) {
     set_f64(e, "critical", &mut npc.base_crit_rate);
     set_f64(e, "accuracy", &mut npc.accuracy_bonus);
     set_i32(e, "reuseDelay", &mut npc.base_reuse_delay_ms);
-}
-
-/// If there are several rows, the last one counts.
-fn read_attack_element(npc: &mut NpcTemplate, e: &BytesStart) {
-    let element =
-        attr_str(e, "type").and_then(|name| crate::model::stats::Element::from_xml(&name));
-    if let Some(element) = element {
-        let value = attr_f64(e, "value").unwrap_or(0.0) as i32;
-        npc.base_attack_element = Some((element, value));
-    }
-}
-
-fn read_element_resistances(npc: &mut NpcTemplate, e: &BytesStart) {
-    const ELEMENTS: [&str; 6] = ["fire", "water", "wind", "earth", "holy", "dark"];
-    for (resistance, element) in npc.base_element_res.iter_mut().zip(ELEMENTS) {
-        if let Some(v) = attr_f64(e, element) {
-            *resistance = v as i32;
-        }
-    }
 }
 
 fn read_status(npc: &mut NpcTemplate, e: &BytesStart) {

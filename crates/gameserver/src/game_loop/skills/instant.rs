@@ -71,7 +71,7 @@ fn magic_damage(
         mcrit,
         mcrit_dmg: helpers::stat_value(world, caster_oid, Stat::MagicCriticalDamage, 1.0),
         pvp_dmg: combat::pvp_dmg(world, caster_oid, target_oid, pvp_damage_stat),
-        attribute: effects::attribute_mod(world, caster_oid, target_oid, skill),
+        attribute: effects::element_factor(world, target_oid, skill),
     })
     .trunc()
 }
@@ -310,7 +310,6 @@ pub(super) fn blow(
                 skill.trait_type,
                 true,
             )
-            * effects::attribute_mod(world, caster_oid, target_oid, skill)
             * combat::pvp_dmg(world, caster_oid, target_oid, Stat::PvpPhysicalSkillDamage);
         formulas::physical_skill::calc_blow_damage(&formulas::physical_skill::BlowDam {
             p_atk,
@@ -434,7 +433,7 @@ pub(super) fn lethal(
         target_level - effects::creature_level(world, caster_oid),
     );
     let mult = (level_factor
-        * effects::attribute_mod(world, caster_oid, target_oid, skill)
+        * effects::element_factor(world, target_oid, skill)
         * effects::calc_general_trait_bonus(
             world,
             caster_oid,
@@ -668,7 +667,7 @@ pub(super) fn unsummon(world: &mut World, ctx: &CastCtx, skill: &Skill, chance: 
             return;
         }
         let rate = chance as f64
-            * effects::attribute_mod(world, caster_oid, target_oid, skill)
+            * effects::element_factor(world, target_oid, skill)
             * effects::calc_general_trait_bonus(
                 world,
                 caster_oid,

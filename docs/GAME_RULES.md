@@ -291,6 +291,13 @@ Each point says where this server differs from CT_0.
   maximum and not the regeneration. Scroll of Death Whisper gives 50 % critical damage,
   Bleed does not slow, and mystics with a bow or a pole cast at the normal speed. The
   augmentation skill Paralyze (3088) paralyzes instead of slowing.
+- **Elements** (aCis and C4) — a resistance is a direct factor: -43 means 43 % more damage
+  from spells of that element, 30 means 30 % less. Several multiply each other, and the
+  result stays between 0 and 2. It also changes the chance of debuffs with an element.
+  Physical skills ignore elements (aCis). Holy Weapon and similar buffs give normal attacks
+  an element, without a bonus of their own. The weak points of monsters (4275, 4279 to
+  4282) and the resistances of Queen Ant, Orfen, Antharas and Valakas were empty in CT_0.
+  CT_0 compares attack with defense instead and allows only 0.75 to 1.25.
 - **Drains** — the `<power>` of a CT_0 `HpDrain` effect is the share that heals,
   and the damage uses the power of the skill.
 - **Charges** — every skill with a `<chargeConsume>` takes it, once per cast and

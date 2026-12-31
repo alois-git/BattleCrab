@@ -405,7 +405,7 @@ pub(crate) fn normal_hit_damage(
     let position = normal_hit_position_of(world, attacker_oid, target_oid);
     let other_factors = effects::random_damage_multiplier_of(world, attacker_oid)
         * effects::calc_attack_trait_bonus(world, attacker_oid, target_oid)
-        * effects::attribute_mod_no_skill(world, attacker_oid, target_oid)
+        * effects::element_factor_of_hit(world, attacker_oid, target_oid)
         * pvp_dmg(
             world,
             attacker_oid,

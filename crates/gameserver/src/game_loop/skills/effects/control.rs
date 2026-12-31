@@ -1,6 +1,6 @@
-use super::attribute_mod;
 use super::broadcast_change_wait_type;
 use super::calc_general_trait_bonus;
+use super::element_factor;
 use super::expire_buffs_where;
 use super::player_or_npc_level;
 use crate::game_loop::net::broadcast;
@@ -25,7 +25,7 @@ pub(crate) fn confuse_chance_passes(
     chance: i32,
 ) -> bool {
     let level = player_or_npc_level(world, target_oid);
-    let attribute = attribute_mod(world, caster_oid, target_oid, skill);
+    let attribute = element_factor(world, target_oid, skill);
     let trait_mod =
         calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, false);
     let target_int = super::base_stat(world, target_oid, crate::model::stats::BaseStat::Int);

@@ -2,11 +2,11 @@ use super::apply_block_actions_interrupt;
 use super::apply_buff_to_npc;
 use super::apply_mute_interrupt;
 use super::apply_root_interrupt;
-use super::attribute_mod;
 use super::calc_general_trait_bonus;
 use super::calc_skill_mastery;
 use super::creature_level;
 use super::creature_name;
+use super::element_factor;
 use super::fear_can_start;
 use super::hidden_buffs;
 use super::merge_attack_traits;
@@ -515,7 +515,7 @@ pub(crate) fn effect_success(
         has_basic_property: true,
         target_level: creature_level(world, target_oid),
         target_base_stat: super::base_stat(world, target_oid, stat),
-        element_mod: attribute_mod(world, caster_oid, target_oid, skill),
+        element_mod: element_factor(world, target_oid, skill),
         trait_mod: calc_general_trait_bonus(world, caster_oid, target_oid, skill.trait_type, false),
         vuln,
         m_atk_mod,

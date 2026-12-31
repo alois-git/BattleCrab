@@ -96,6 +96,10 @@ pub(crate) fn apply_modifier(mods: &mut StatModifiers, effect: &StatModifierEffe
         None => {}
     }
     match effect.mode {
+        // -25 means 25 % more damage. Several effects multiply each other.
+        StatModifierType::Diff if effect.stat.is_element_resistance() => {
+            *mods.mul.entry(effect.stat).or_insert(1.0) *= 1.0 - effect.amount / 100.0;
+        }
         StatModifierType::Diff => {
             *mods.add.entry(effect.stat).or_insert(0.0) += effect.amount;
         }

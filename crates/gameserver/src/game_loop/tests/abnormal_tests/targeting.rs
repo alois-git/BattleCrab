@@ -186,14 +186,13 @@ fn an_element_resistance_lowers_the_target_cancel_chance() {
             .0 = Some(NPC_OID);
         let mut skill = world.data.skill_data.get(TCANCEL_ID, 1).unwrap().clone();
         skill.attribute_type = Some(Element::Fire);
-        skill.attribute_value = 20;
         world.data.skill_data.insert_for_test(skill.clone());
         if resist {
             let mods = world
                 .objects
                 .get_component_mut::<model::components::stats::StatModifiers>(&VICTIM)
                 .unwrap();
-            *mods.add.entry(Stat::FireRes).or_insert(0.0) += 300.0;
+            mods.mul.insert(Stat::FireRes, 0.75);
         }
         // The resistance lowers the threshold from about 99 to about 74, so a roll of 80
         // fails only for the resisting target.

@@ -1446,19 +1446,14 @@
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="StatModify">
-				<stat>firePower</stat>
-				<amount>10</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="StatModify" fromLevel="1" toLevel="5">
 				<stat>fireRes</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">20</value>
-					<value level="3">30</value>
-					<value level="4">40</value>
-					<value level="5">50</value>
+					<value level="1">15</value>
+					<value level="2">30</value>
+					<value level="3">50</value>
+					<value level="4">70</value>
+					<value level="5">90</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1471,19 +1466,14 @@
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="StatModify">
-				<stat>waterPower</stat>
-				<amount>10</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="StatModify" fromLevel="1" toLevel="5">
 				<stat>waterRes</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">20</value>
-					<value level="3">30</value>
-					<value level="4">40</value>
-					<value level="5">50</value>
+					<value level="1">15</value>
+					<value level="2">30</value>
+					<value level="3">50</value>
+					<value level="4">70</value>
+					<value level="5">90</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1496,19 +1486,14 @@
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="StatModify">
-				<stat>windPower</stat>
-				<amount>10</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="StatModify" fromLevel="1" toLevel="5">
 				<stat>windRes</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">20</value>
-					<value level="3">30</value>
-					<value level="4">40</value>
-					<value level="5">50</value>
+					<value level="1">15</value>
+					<value level="2">30</value>
+					<value level="3">50</value>
+					<value level="4">70</value>
+					<value level="5">90</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1521,19 +1506,14 @@
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="StatModify">
-				<stat>earthPower</stat>
-				<amount>10</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="StatModify" fromLevel="1" toLevel="5">
 				<stat>earthRes</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">20</value>
-					<value level="3">30</value>
-					<value level="4">40</value>
-					<value level="5">50</value>
+					<value level="1">15</value>
+					<value level="2">30</value>
+					<value level="3">50</value>
+					<value level="4">70</value>
+					<value level="5">90</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1546,19 +1526,14 @@
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="StatModify">
-				<stat>darkPower</stat>
-				<amount>10</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="StatModify" fromLevel="1" toLevel="5">
 				<stat>darkRes</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">20</value>
-					<value level="3">30</value>
-					<value level="4">40</value>
-					<value level="5">50</value>
+					<value level="1">15</value>
+					<value level="2">30</value>
+					<value level="3">50</value>
+					<value level="4">70</value>
+					<value level="5">90</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>
@@ -1571,19 +1546,14 @@
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
-			<effect name="StatModify">
-				<stat>holyPower</stat>
-				<amount>10</amount>
-				<mode>DIFF</mode>
-			</effect>
 			<effect name="StatModify" fromLevel="1" toLevel="5">
 				<stat>holyRes</stat>
 				<amount>
-					<value level="1">10</value>
-					<value level="2">20</value>
-					<value level="3">30</value>
-					<value level="4">40</value>
-					<value level="5">50</value>
+					<value level="1">15</value>
+					<value level="2">30</value>
+					<value level="3">50</value>
+					<value level="4">70</value>
+					<value level="5">90</value>
 				</amount>
 				<mode>DIFF</mode>
 			</effect>

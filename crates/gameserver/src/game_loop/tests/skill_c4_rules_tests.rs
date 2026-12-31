@@ -683,7 +683,7 @@ fn a_drain_skill_deals_its_power_and_heals_its_share() {
     let damage = 50_000.0 - hp_of(world, VICTIM);
     let healed = hp_of(world, CASTER) - 50_000.0;
     let skill = skill_by_id(world, VAMPIRIC_TOUCH, 1).unwrap();
-    let dark_bonus = effects::attribute_mod(world, CASTER, VICTIM, &skill);
+    let dark_bonus = effects::element_factor(world, VICTIM, &skill);
     let (m_atk, m_def) = (pcs(world, CASTER).m_atk, pcs(world, VICTIM).m_def);
     let expected = 91.0 * m_atk.sqrt() * power * dark_bonus / m_def;
     assert!(

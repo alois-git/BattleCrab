@@ -50,11 +50,10 @@ pub(crate) use control::{
 pub(crate) use creature::creature_level_for_test;
 pub(crate) use creature::{creature_level, creature_name, credited_creature};
 pub(crate) use damage::{
-    PhysSkillHit, SkillHit, apply_buff_to_npc, apply_skill_damage, attribute_mod,
-    attribute_mod_no_skill, broadcast_vitals, caster_m_atk, dot_interval_ticks, dot_tick_damage,
-    phys_skill_damage, physical_attack, recompute_max_vitals, recompute_npc_buffed_stats,
-    refresh_summon_info, restore_saved_points, schedule_dam_over_time, soulshot_multiplier,
-    target_m_def, target_p_def,
+    PhysSkillHit, SkillHit, apply_buff_to_npc, apply_skill_damage, broadcast_vitals, caster_m_atk,
+    dot_interval_ticks, dot_tick_damage, element_factor, element_factor_of_hit, phys_skill_damage,
+    physical_attack, recompute_max_vitals, recompute_npc_buffed_stats, refresh_summon_info,
+    restore_saved_points, schedule_dam_over_time, soulshot_multiplier, target_m_def, target_p_def,
 };
 pub(crate) use dispel::{dispel_all, dispel_by_category, remove_all_effects};
 pub(crate) use gathering::{

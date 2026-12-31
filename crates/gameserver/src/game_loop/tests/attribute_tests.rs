@@ -1,315 +1,139 @@
-//! Elemental attributes: the bonus formula, the parsed data and the effect on damage.
+//! Elements: the resistances and weaknesses in the data, and their effect on damage.
 
 use super::*;
 
-use crate::model::components::skills::Buffs;
 use crate::model::components::stats::Vitals;
-use crate::model::formulas::land_rate::calc_attribute_bonus;
-use crate::model::skill::active_buff::ActiveBuff;
-use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
+use crate::model::skill::Skill;
+use crate::model::skill::effects::SkillEffect;
 use crate::model::skill::target::{OperateType, TargetType};
-use crate::model::skill::{BuffSlot, Skill};
-use crate::model::stats::{Element, Stat, StatModifierType};
+use crate::model::stats::{Element, Stat};
 
 const CASTER: i32 = 2001;
 const CID: u32 = 1;
+const MONSTER: i32 = NPC_OID;
+const MONSTER_TEMPLATE: i32 = 91400;
 
-/// A template with a chosen fire resistance, sturdy enough to survive the
-/// comparisons (deep HP, real m.def so a test nuke doesn't one-shot).
-fn register_mob(world: &mut World, npc_id: i32, fire_res: i32) {
-    let mut t = crate::data::npc_data::default_template(npc_id);
-    t.type_name = "Monster".into();
-    t.level = 5;
-    t.base_hp_max = 100_000.0;
-    t.base_mp_max = 100.0;
-    t.base_m_def = 300.0;
-    t.base_p_def = 300.0;
-    t.base_element_res[Element::Fire.index()] = fire_res;
-    world.data.npc_data.insert_for_test(t);
+const RESIST_FIRE: (i32, i32) = (4009, 3);
+const FIRE_WEAK_POINT: (i32, i32) = (4279, 3);
+const GREATEST_FIRE_WEAK_POINT: (i32, i32) = (4279, 5);
+const HOLY_WEAK_POINT: (i32, i32) = (4275, 2);
+const SURRENDER_TO_FIRE: (i32, i32) = (1083, 1);
+const HOLY_WEAPON: (i32, i32) = (1043, 1);
+
+/// A caster and a monster with these passive skills from the real data.
+fn world_with_monster(passives: &[(i32, i32)]) -> World {
+    let (mut world, ..) = cast_test_world();
+    world.data.skill_data = dist::skills_owned();
+    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
+    let mut template = crate::data::npc_data::default_template(MONSTER_TEMPLATE);
+    template.type_name = "Monster".into();
+    template.level = 5;
+    template.base_hp_max = 100_000.0;
+    template.base_m_def = 300.0;
+    template.base_p_def = 300.0;
+    template.skill_list = passives.to_vec();
+    world.data.npc_data.insert_for_test(template);
+    add_test_npc(
+        &mut world,
+        MONSTER,
+        MONSTER_TEMPLATE,
+        "Monster",
+        5,
+        100,
+        0,
+        0,
+    );
+    let vitals = world.objects.get_component_mut::<Vitals>(&MONSTER).unwrap();
+    vitals.max_hp = 1_000_000;
+    vitals.cur_hp = 1_000_000.0;
+    world
 }
 
-fn fire_nuke(id: i32) -> Skill {
+fn monster_hp(world: &World) -> f64 {
+    let vitals = world.objects.get_component::<Vitals>(&MONSTER);
+    vitals.unwrap().cur_hp
+}
+
+fn spell(element: Option<Element>) -> Skill {
     Skill {
-        id,
-        name: format!("Test Fire Nuke {id}"),
+        id: 9400,
+        name: "Test Spell".into(),
         operate_type: OperateType::Active,
         target_type: TargetType::Enemy,
         effect_point: -100,
         magic_type: 1,
-        attribute_type: Some(Element::Fire),
-        attribute_value: 20,
-        effects: vec![SkillEffect::MagicalAttack { power: 50.0 }],
+        attribute_type: element,
+        effects: vec![SkillEffect::MagicalAttack { power: 500.0 }],
         ..Default::default()
     }
 }
 
-fn hp_of(world: &World, oid: i32) -> f64 {
-    world.objects.get_component::<Vitals>(&oid).unwrap().cur_hp
+/// The rolls are fixed, so only the element changes the damage.
+fn spell_damage(world: &mut World, element: Option<Element>) -> f64 {
+    let before = monster_hp(world);
+    world.force_rolls([0; 6]);
+    effects::apply_skill_effects(world, CASTER, MONSTER, &spell(element));
+    world.clear_forced_rolls();
+    before - monster_hp(world)
 }
 
-/// One cast with a pinned RNG tape, returning the HP it removed. Both sides
-/// of every comparison use the same tape, so crit/failure rolls cancel out.
-fn cast_damage(world: &mut World, caster: i32, target: i32, skill: &Skill) -> f64 {
-    let before = hp_of(world, target);
-    world.clear_forced_rolls();
-    world.force_rolls([0, 0, 0, 0, 0, 0]);
-    effects::apply_skill_effects(world, caster, target, skill);
-    world.clear_forced_rolls();
-    before - hp_of(world, target)
+#[track_caller]
+fn assert_ratio(damage: f64, neutral: f64, expected: f64) {
+    let ratio = damage / neutral;
+    assert!((ratio - expected).abs() < 0.01, "{ratio} is not {expected}");
 }
 
-// ---------------------------------------------------------------------------
-// The formula
-// ---------------------------------------------------------------------------
-
-/// The bonus is about 1.031 at +20 and 0.969 at -20, and is limited to 0.75 to 1.25.
 #[test]
-fn attribute_bonus_curve_and_caps() {
-    assert_eq!(calc_attribute_bonus(0.0, 0.0), 1.0);
-    assert_eq!(calc_attribute_bonus(50.0, 50.0), 1.0);
-    assert!((calc_attribute_bonus(20.0, 0.0) - 1.031324).abs() < 1e-4);
-    assert!((calc_attribute_bonus(0.0, 20.0) - 0.968675).abs() < 1e-4);
-    assert_eq!(calc_attribute_bonus(300.0, 0.0), 1.25, "capped above");
-    assert_eq!(calc_attribute_bonus(0.0, 300.0), 0.75, "capped below");
-
-    // The land-rate element factor: a fire debuff vs a fire-weak target
-    // (element_mod > 1) lands more often than vs a resistant one.
-    let wide = formulas::land_rate::LandRateBounds {
-        min: 0.0,
-        max: 100.0,
+fn a_spell_of_the_right_element_uses_the_weakness_of_the_monster() {
+    let neutral = spell_damage(&mut world_with_monster(&[]), Some(Element::Fire));
+    assert!(neutral > 100.0);
+    let fire_damage = |passives: &[(i32, i32)]| {
+        spell_damage(&mut world_with_monster(passives), Some(Element::Fire))
     };
-    let weak = formulas::land_rate::calc_effect_land_rate(&formulas::land_rate::EffectSuccess {
-        magic_level: 40,
-        activate_rate: 50,
-        lvl_bonus_rate: 0,
-        has_basic_property: true,
-        target_level: 40,
-        target_base_stat: 0,
-        element_mod: 1.2,
-        trait_mod: 1.0,
-        vuln: 0.0,
-        m_atk_mod: 1.0,
-        bounds: wide,
-    });
-    let strong = formulas::land_rate::calc_effect_land_rate(&formulas::land_rate::EffectSuccess {
-        magic_level: 40,
-        activate_rate: 50,
-        lvl_bonus_rate: 0,
-        has_basic_property: true,
-        target_level: 40,
-        target_base_stat: 0,
-        element_mod: 0.8,
-        trait_mod: 1.0,
-        vuln: 0.0,
-        m_atk_mod: 1.0,
-        bounds: wide,
-    });
-    assert!(weak > strong);
+    assert_ratio(fire_damage(&[FIRE_WEAK_POINT]), neutral, 1.43);
+    assert_ratio(fire_damage(&[GREATEST_FIRE_WEAK_POINT]), neutral, 2.0);
+    assert_ratio(fire_damage(&[RESIST_FIRE]), neutral, 0.7);
+    assert_ratio(fire_damage(&[HOLY_WEAK_POINT]), neutral, 1.0);
+    let without_element = spell_damage(&mut world_with_monster(&[FIRE_WEAK_POINT]), None);
+    assert_ratio(without_element, neutral, 1.0);
 }
 
-// ---------------------------------------------------------------------------
-// Dist parse
-// ---------------------------------------------------------------------------
-
-/// Volcano has 20 fire. Holy Weapon (1043) adds 20 holy power. The aura 5145 of Day of Doom
-/// lowers four resistances by 50.
 #[test]
-fn dist_attributes_parse() {
-    let sd = dist::skills();
-    let volcano = sd.get(1419, 1).expect("Volcano");
-    assert_eq!(volcano.attribute_type, Some(Element::Fire));
-    assert_eq!(volcano.attribute_value, 20);
-
-    let holy_weapon = sd.get(1043, 1).expect("Holy Weapon");
-    assert!(
-        holy_weapon
-            .stat_modifier_effects()
-            .iter()
-            .any(|m| m.stat == Stat::HolyPower && m.amount == 20.0),
-        "Holy Weapon grants HolyPower +20: {:?}",
-        holy_weapon.effects
-    );
-
-    let dod_aura = sd.get(5145, 1).expect("Day of Doom aura");
-    let res_debuffs: Vec<_> = dod_aura
+fn surrender_and_weak_point_multiply() {
+    let mut world = world_with_monster(&[FIRE_WEAK_POINT]);
+    let before = spell_damage(&mut world, Some(Element::Fire));
+    let surrender = world
+        .data
+        .skill_data
+        .get(SURRENDER_TO_FIRE.0, SURRENDER_TO_FIRE.1);
+    let surrender = surrender.unwrap().clone();
+    let weakness = surrender
         .stat_modifier_effects()
-        .into_iter()
-        .filter(|m| {
-            matches!(
-                m.stat,
-                Stat::FireRes | Stat::WaterRes | Stat::WindRes | Stat::EarthRes
-            ) && m.amount == -50.0
-        })
-        .collect();
-    assert_eq!(
-        res_debuffs.len(),
-        4,
-        "four elemental −50s: {:?}",
-        dod_aura.effects
-    );
-
-    let npcs = dist::npcs();
-    let totem = npcs.get(13028).expect("totem 13028");
-    assert_eq!(
-        totem.base_element_res, [0; 6],
-        "npc templates declare no elemental defence"
-    );
+        .iter()
+        .find(|modifier| modifier.stat == Stat::FireRes)
+        .unwrap()
+        .amount;
+    world.force_rolls([0; 6]);
+    effects::apply_skill_effects(&mut world, CASTER, MONSTER, &surrender);
+    world.clear_forced_rolls();
+    let after = spell_damage(&mut world, Some(Element::Fire));
+    assert!(weakness < 0.0);
+    assert_ratio(after, before, 1.0 - weakness / 100.0);
 }
 
-// ---------------------------------------------------------------------------
-// Behavior
-// ---------------------------------------------------------------------------
-
-/// A FIRE nuke does less to a fire-resistant mob than to a neutral one, and a
-/// Surrender-style `DefenceAttribute` debuff on the resistant mob brings the
-/// damage back up.
+/// Holy Weapon makes the normal attacks holy. It adds no damage of its own.
 #[test]
-fn fire_resistance_reduces_and_surrender_restores() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    register_mob(&mut world, 91400, 0);
-    register_mob(&mut world, 91401, 60);
-    let (neutral, resistant) = (NPC_OID, NPC_OID + 1);
-    add_test_npc(&mut world, neutral, 91400, "Monster", 5, 100, 0, 0);
-    add_test_npc(&mut world, resistant, 91401, "Monster", 5, 200, 0, 0);
-    // add_test_npc spawns with 100/50 vitals regardless of template; deepen.
-    for oid in [neutral, resistant] {
-        let v = world.objects.get_component_mut::<Vitals>(&oid).unwrap();
-        v.max_hp = 100_000;
-        v.cur_hp = 100_000.0;
-    }
-    let nuke = fire_nuke(9400);
-
-    let vs_neutral = cast_damage(&mut world, CASTER, neutral, &nuke);
-    let vs_resistant = cast_damage(&mut world, CASTER, resistant, &nuke);
-    assert!(vs_neutral > 0.0, "sanity: the nuke hurts");
-    assert!(
-        vs_resistant < vs_neutral,
-        "60 fire res beats the nuke's FIRE 20: {vs_resistant} vs {vs_neutral}"
-    );
-
-    // Surrender to Fire's shape: FireRes −80 as a live debuff on the mob —
-    // folded on read (NPCs keep no StatModifiers), so damage climbs past the
-    // neutral case (net res −20 vs the skill's attack 20).
-    if let Some(b) = world.objects.get_component_mut::<Buffs>(&resistant) {
-        b.0.clear()
-    }
-    world.objects.add_components(
-        &resistant,
-        Buffs(vec![ActiveBuff {
-            skill_id: 9401,
-            abnormal_type: "SURRENDER".into(),
-            abnormal_level: 1,
-            slot: BuffSlot::Uncapped,
-            effects: vec![StatModifierEffect {
-                stat: Stat::FireRes,
-                mode: StatModifierType::Diff,
-                amount: -80.0,
-                armor_condition: 0,
-                weapon_condition: 0,
-                qualifier: None,
-                two_handed: false,
-                hp_percent: 0,
-            }],
-            ..test_buff()
-        }]),
-    );
-    let vs_surrendered = cast_damage(&mut world, CASTER, resistant, &nuke);
-    assert!(
-        vs_surrendered > vs_neutral,
-        "net −20 res takes more than neutral: {vs_surrendered} vs {vs_neutral}"
-    );
-}
-
-/// A skill without an element uses the strongest attack element of the caster.
-#[test]
-fn holy_weapon_colors_an_attributeless_skill() {
-    let (mut world, _db, _l) = cast_test_world();
-    let _out = ingame_caster(&mut world, CID, CASTER, 0, 0);
-    register_mob(&mut world, 91402, 0);
-    let mob = NPC_OID;
-    add_test_npc(&mut world, mob, 91402, "Monster", 5, 100, 0, 0);
-    {
-        let v = world.objects.get_component_mut::<Vitals>(&mob).unwrap();
-        v.max_hp = 100_000;
-        v.cur_hp = 100_000.0;
-    }
-    let mut nuke = fire_nuke(9402);
-    nuke.attribute_type = None;
-    nuke.attribute_value = 0;
-
-    let plain = cast_damage(&mut world, CASTER, mob, &nuke);
-    set_add_modifier(&mut world, CASTER, Stat::HolyPower, 20.0);
-    let blessed = cast_damage(&mut world, CASTER, mob, &nuke);
-    assert!(
-        blessed > plain,
-        "HolyPower 20 elected onto the attribute-less nuke: {blessed} vs {plain}"
-    );
-}
-
-/// A normal attack uses the strongest attack element of the attacker.
-#[test]
-fn an_elemental_buff_reaches_plain_auto_attacks() {
-    use crate::game_loop::combat;
-    use crate::model::components::stats::Vitals;
-    use crate::model::stats::Stat;
-
-    const ATTACKER: i32 = 8801;
-    const TARGET: i32 = NPC_OID;
-
-    fn damage_of(elemental: bool) -> f64 {
-        let (mut world, _db, _l) = combat_test_world();
-        let _rx = ingame_caster(&mut world, 1, ATTACKER, 0, 0);
-        // The elemental term must be the only thing that moves between the two
-        // runs; the sampling below covers what this cannot pin (see the helper).
-        pin_swing_damage(&mut world, ATTACKER);
-        if elemental {
-            set_add_modifier(&mut world, ATTACKER, Stat::FirePower, 60.0);
+fn holy_weapon_hurts_only_those_who_are_weak_to_it() {
+    let factor = |passives: &[(i32, i32)], is_blessed: bool| {
+        let mut world = world_with_monster(passives);
+        if is_blessed {
+            let holy_weapon = world.data.skill_data.get(HOLY_WEAPON.0, HOLY_WEAPON.1);
+            let holy_weapon = holy_weapon.unwrap().clone();
+            effects::apply_skill_effects(&mut world, CASTER, CASTER, &holy_weapon);
         }
-        add_test_npc(&mut world, TARGET, 20001, "Monster", 5, 0, 0, 0);
-        {
-            let v = world
-                .objects
-                .get_component_mut::<Vitals>(&TARGET)
-                .expect("target");
-            v.max_hp = 1_000_000;
-            v.cur_hp = 1_000_000.0;
-        }
-        // The smallest hit is a normal one, because critical hits deal more and misses are
-        // skipped.
-        let mut smallest = f64::MAX;
-        for _ in 0..40 {
-            let before = world
-                .objects
-                .get_component::<Vitals>(&TARGET)
-                .expect("target")
-                .cur_hp;
-            combat::do_auto_attack(&mut world, ATTACKER, TARGET);
-            advance_ticks(&mut world, 60);
-            let dealt = before
-                - world
-                    .objects
-                    .get_component::<Vitals>(&TARGET)
-                    .expect("target")
-                    .cur_hp;
-            if dealt > 0.0 {
-                smallest = smallest.min(dealt);
-            }
-        }
-        if smallest == f64::MAX { 0.0 } else { smallest }
-    }
-
-    let plain = damage_of(false);
-    let fiery = damage_of(true);
-    assert!(plain > 0.0, "the swing landed");
-
-    // 60 attack vs 0 defence — the same ladder `calc_attribute_bonus` walks.
-    let expected = calc_attribute_bonus(60.0, 0.0);
-    assert!(expected > 1.0, "the fixture's element must actually pay");
-    let ratio = fiery / plain;
-    assert!(
-        (ratio - expected).abs() < 0.02,
-        "an elemental attacker should swing for ×{expected}, got ×{ratio} \
-         ({fiery} vs {plain})"
-    );
+        effects::element_factor_of_hit(&world, CASTER, MONSTER)
+    };
+    assert_eq!(factor(&[HOLY_WEAK_POINT], true), 1.25);
+    assert_eq!(factor(&[HOLY_WEAK_POINT], false), 1.0);
+    assert_eq!(factor(&[], true), 1.0);
 }

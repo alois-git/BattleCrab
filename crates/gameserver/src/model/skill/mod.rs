@@ -157,10 +157,8 @@ pub struct Skill {
     pub channeling_tick_ms: i32,
     /// The time until the first tick, in milliseconds.
     pub channeling_start_ms: i32,
-    /// The element of the skill and how much it adds. Without one, the strongest element of
-    /// the attacker counts.
+    /// The element of the skill.
     pub attribute_type: Option<crate::model::stats::Element>,
-    pub attribute_value: i32,
     /// The enchant level of the skill. 0 is not enchanted, and the enchant routes use 1001
     /// to 3020.
     pub sub_level: i32,
@@ -348,7 +346,6 @@ impl Default for Skill {
             target_conditions: Vec::new(),
             passive_conditions: Vec::new(),
             attribute_type: None,
-            attribute_value: 0,
             sub_level: 0,
         }
     }

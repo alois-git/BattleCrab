@@ -44,7 +44,7 @@ pub struct EffectSuccess {
     pub target_level: i32,
     /// The target's value of that base stat.
     pub target_base_stat: i32,
-    /// From [`calc_attribute_bonus`].
+    /// The target's resistance to the element of the skill.
     pub element_mod: f64,
     /// How the target resists this kind of debuff, compared with the attacker's strength.
     pub trait_mod: f64,
@@ -164,20 +164,6 @@ pub fn debuff_time_after_resists(
 ) -> i32 {
     let t = time as f64;
     (((t * res_mod * lvl_bonus_mod * element_mod) / stat_mod).clamp(t * 0.5, t)).ceil() as i32
-}
-
-/// The factor for elements, from the difference between attack and defense. It goes from
-/// 0.75 to 1.25. With no difference it is exactly 1, but the smallest advantage already
-/// gives 1.025.
-pub fn calc_attribute_bonus(attack: f64, defence: f64) -> f64 {
-    let diff = attack - defence;
-    if diff > 0.0 {
-        (1.025 + ((diff.powi(3) / 2.0).sqrt() * 0.0001)).min(1.25)
-    } else if diff < 0.0 {
-        (0.975 - (((-diff).powi(3) / 2.0).sqrt() * 0.0001)).max(0.75)
-    } else {
-        1.0
-    }
 }
 
 #[cfg(test)]
