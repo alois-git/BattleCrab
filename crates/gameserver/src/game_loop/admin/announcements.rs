@@ -116,7 +116,7 @@ pub(super) fn add(world: &mut World, client_id: u32, command: &str, args: &[&str
             let (Some(first), Some(delay), Some(times), Some(critical)) = (
                 nth_arg::<i64>(args, 0),
                 nth_arg::<i64>(args, 1),
-                nth_arg::<u32>(args, 2),
+                nth_arg::<i32>(args, 2),
                 nth_arg::<bool>(args, 3),
             ) else {
                 let usage =
@@ -130,7 +130,8 @@ pub(super) fn add(world: &mut World, client_id: u32, command: &str, args: &[&str
             let repeat = announcements::Repeat {
                 initial_delay_seconds: first,
                 delay_seconds: delay,
-                times,
+                // The page offers -1 for "forever".
+                times: times.max(0) as u32,
             };
             let page = "admin_list_autoannouncements";
             (critical, Some(repeat), &args[4..], page)

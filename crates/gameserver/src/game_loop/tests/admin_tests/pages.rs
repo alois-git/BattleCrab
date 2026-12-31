@@ -137,3 +137,13 @@ fn information_pages_open() {
         assert!(page.contains(expected), "{command}: {page}");
     }
 }
+
+#[test]
+fn minus_one_repeats_an_announcement_forever() {
+    let (mut world, mut gm, _db) = world_with_gm();
+    // Nothing may be written into the real data folder.
+    world.data.root = "/folder/that/does/not/exist/".to_string();
+    run(&mut world, &mut gm, "add_autoann 5 60 -1 false Vote");
+    let repeat = world.announcements.list[0].repeat.as_ref().unwrap();
+    assert_eq!(repeat.times, 0);
+}
