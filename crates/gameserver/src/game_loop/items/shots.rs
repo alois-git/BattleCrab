@@ -193,7 +193,10 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
-    if is_dead(world, object_id) {
+    if is_dead(world, object_id)
+        || crate::game_loop::commerce::trade::is_trading(world, object_id)
+        || crate::game_loop::helpers::player(world, object_id).is_some_and(|p| p.store_type != 0)
+    {
         return;
     }
     let is_refused_in_match = enable
@@ -254,6 +257,11 @@ pub(crate) fn handle_request_auto_soul_shot(world: &mut World, client_id: u32, e
             return;
         }
         add_auto_shot(world, object_id, item_id);
+        send_to_client(
+            world,
+            client_id,
+            crate::network::enter_world::ex_auto_soul_shot(item_id, true),
+        );
         send(
             world,
             sm_ids::THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_ACTIVATED,

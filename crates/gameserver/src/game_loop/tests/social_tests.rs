@@ -1104,8 +1104,11 @@ fn whisper_to_silenced_player_is_refused() {
     );
     let sender_pkts = drain(&mut sender_rx);
     assert!(
-        has_system_message(&sender_pkts, 176),
-        "sender told: person in refusal mode"
+        has_system_message(
+            &sender_pkts,
+            server_packets::sm_ids::S1_IS_BLOCKING_EVERYTHING
+        ),
+        "the sender is told why"
     );
     assert!(
         drain(&mut recv_rx)
@@ -1531,4 +1534,27 @@ fn the_pvp_ladder_retitles_the_killer() {
         "® Lieutenant ®",
         "the top rung is open-ended"
     );
+}
+
+#[test]
+fn a_hidden_game_master_cannot_use_the_public_channels() {
+    use crate::enums::ChatType;
+
+    let (mut world, ..) = admin_world();
+    let mut gm_rx = ingame_player_access(&mut world, 1, 6481, 100);
+    let flags = AdminFlags {
+        hidden: true,
+        ..Default::default()
+    };
+    world.objects.add_components(&6481, flags);
+    for channel in [ChatType::General, ChatType::Shout, ChatType::Trade] {
+        drain(&mut gm_rx);
+        let say = say2_body("hello", channel.client_id(), None);
+        on_packet(&mut world, 1, [vec![cop::SAY2], say].concat());
+        let packets = drain(&mut gm_rx);
+        let message_id = server_packets::sm_ids::YOU_MAY_NOT_CHAT_WHILE_YOU_ARE_INVISIBLE;
+        assert!(has_system_message(&packets, message_id));
+        let is_chat = |p: &Vec<u8>| p[0] == server_packets::opcodes::CREATURE_SAY;
+        assert!(!packets.iter().any(is_chat));
+    }
 }

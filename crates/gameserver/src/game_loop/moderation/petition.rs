@@ -102,6 +102,8 @@ pub(crate) fn on_request_petition(world: &mut World, client_id: u32, body: &[u8]
         return;
     }
     if content.chars().count() > MAX_CONTENT_LEN {
+        let message_id = sm_ids::PETITIONS_CANNOT_EXCEED_255_CHARACTERS;
+        send_sm(world, sender, message_id, &[]);
         return;
     }
 

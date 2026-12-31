@@ -632,3 +632,22 @@ fn a_blessed_beast_spiritshot_hits_harder_and_is_used_up_first() {
     assert!(blessed > normal * 1.15, "{normal} → {blessed}");
     assert_eq!(charges_left, (false, true, false));
 }
+
+/// Without this packet the client does not show the shot as switched on, and the player
+/// cannot switch it off again.
+#[test]
+fn the_client_learns_that_the_automatic_use_is_on() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    register_beast_soulshot(&mut world);
+    summoned_pet(&mut world);
+    give_owner_shots(&mut world, 10);
+    drain(&mut rx);
+    let mut switch_on = PacketWriter::new();
+    switch_on.write_i32(BEAST_SOULSHOT);
+    switch_on.write_i32(1);
+    let switch_on = switch_on.into_bytes();
+    crate::game_loop::items::handle_request_auto_soul_shot(&mut world, CID, &switch_on);
+    let expected = crate::network::enter_world::ex_auto_soul_shot(BEAST_SOULSHOT, true);
+    assert!(drain(&mut rx).contains(&expected));
+}

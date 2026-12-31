@@ -340,27 +340,6 @@ fn cc_chat_channels_gate_on_leadership() {
     let commander = crate::enums::ChatType::PartyroomCommander.client_id();
     let all = crate::enums::ChatType::PartyroomAll.client_id();
 
-    // The command channel chat needs at least five parties.
-    chat::handle_say2(&mut world, 1, &say2_body("early", commander, None));
-    let early = drain(&mut rxs[0]);
-    assert!(!early.iter().any(|p| p[0] == opcodes::CREATURE_SAY));
-    assert!(ids_after_opcode(&early, opcodes::SYSTEM_MESSAGE).contains(
-        &sm_ids::THE_COMMAND_CHANNEL_IS_ACTIVATED_ONLY_WHEN_THERE_ARE_AT_LEAST_5_PARTIES_PARTICIPATING
-    ));
-    // Pad the channel to five parties (three one-man filler parties).
-    let mut _fillers = Vec::new();
-    for (cid, oid) in [(11u32, 3011), (12, 3012), (13, 3013)] {
-        _fillers.push(ingame_player(&mut world, cid, oid, 0, 0, 0));
-        let pid = make_party(&mut world, &[oid], LootRule::FindersKeepers);
-        world
-            .command_channels
-            .values_mut()
-            .next()
-            .unwrap()
-            .parties
-            .push(pid);
-    }
-
     // Channel 15: only the CC leader; every member of every party hears it.
     chat::handle_say2(&mut world, 1, &say2_body("go", commander, None));
     for rx in &mut rxs {
@@ -374,19 +353,24 @@ fn cc_chat_channels_gate_on_leadership() {
         drain(&mut rxs[0]).is_empty(),
         "a party leader who isn't the CC leader can't use channel 15"
     );
+    assert!(has_system_message(
+        &drain(&mut rxs[2]),
+        sm_ids::ONLY_THE_CREATOR_OF_A_CHANNEL_CAN_ISSUE_A_GLOBAL_COMMAND
+    ));
 
     // Channel 16: any party leader, but not a plain member.
     chat::handle_say2(&mut world, 3, &say2_body("ok", all, None));
-    assert!(
-        drain(&mut rxs[1])
-            .iter()
-            .any(|p| p[0] == opcodes::CREATURE_SAY)
-    );
-    for rx in &mut rxs {
-        drain(rx);
-    }
+    let hears: Vec<bool> = rxs
+        .iter_mut()
+        .map(|rx| drain(rx).iter().any(|p| p[0] == opcodes::CREATURE_SAY))
+        .collect();
+    assert_eq!(hears, [true, false, true, false], "the two party leaders");
     chat::handle_say2(&mut world, 4, &say2_body("no", all, None));
     assert!(drain(&mut rxs[0]).is_empty(), "member may not speak on 16");
+    assert!(has_system_message(
+        &drain(&mut rxs[3]),
+        sm_ids::YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_USE_THE_COMMAND_CHANNEL
+    ));
 }
 
 /// Register `npc_id` with one guaranteed drop of `drop_item` and spawn it.

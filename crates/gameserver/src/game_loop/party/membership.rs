@@ -153,16 +153,16 @@ pub(crate) fn handle_request_change_party_leader(world: &mut World, client_id: u
     let Some(name) = cp::social::read_name(body) else {
         return;
     };
-    let Some(PartyRef(party_id)) = world.objects.get_component::<PartyRef>(&player).copied() else {
+    let party_id = world.objects.get_component::<PartyRef>(&player);
+    let led_party_id = party_id
+        .map(|&PartyRef(id)| id)
+        .filter(|id| world.parties.get(id).is_some_and(|p| p.is_leader(player)));
+    let Some(party_id) = led_party_id else {
+        let message_id =
+            sm_ids::ONLY_THE_LEADER_OF_THE_PARTY_CAN_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_PLAYER;
+        send_sm_to_player(world, player, message_id, &[]);
         return;
     };
-    if !world
-        .parties
-        .get(&party_id)
-        .is_some_and(|p| p.is_leader(player))
-    {
-        return;
-    }
     let target = world.parties[&party_id]
         .members
         .iter()

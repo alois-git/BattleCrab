@@ -174,6 +174,7 @@ pub(crate) fn handle_request_make_macro(world: &mut World, client_id: u32, body:
             sm_ids::INVALID_MACRO_REFER_TO_THE_HELP_FILE_FOR_INSTRUCTIONS,
         );
     }
+    let is_new_macro = |m: &Macros| !m.entries.iter().any(|e| e.id == pkt.macro_.id);
     let (macro_count, name_taken) =
         world
             .objects
@@ -186,7 +187,11 @@ pub(crate) fn handle_request_make_macro(world: &mut World, client_id: u32, body:
                         .any(|e| e.name.eq_ignore_ascii_case(name) && e.id != pkt.macro_.id),
                 )
             });
-    if pkt.macro_.id == 0 && macro_count >= 24 {
+    let is_new = world
+        .objects
+        .get_component::<Macros>(&object_id)
+        .is_some_and(is_new_macro);
+    if is_new && macro_count >= 24 {
         return reject(world, sm_ids::YOU_MAY_CREATE_UP_TO_24_MACROS);
     }
     if name_taken {

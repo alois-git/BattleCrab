@@ -288,10 +288,8 @@ fn a_block_filters_every_broadcast_channel() {
     );
 }
 
-/// A whisper to someone who blocked you is refused with the same message as
-/// message-refusal mode, so a blocked sender cannot tell the two apart.
 #[test]
-fn a_whisper_to_a_blocker_is_refused_indistinguishably() {
+fn a_whisper_to_a_blocker_is_refused() {
     let (mut world, ..) = test_world();
     let (mut rx_a, mut rx_b) = two_players(&mut world);
     block_list::handle_request_block(&mut world, 2, &block_body(BLOCK, Some("P2001")));
@@ -305,7 +303,7 @@ fn a_whisper_to_a_blocker_is_refused_indistinguishably() {
     );
     assert_eq!(
         ids_after_opcode(&drain(&mut rx_a), opcodes::SYSTEM_MESSAGE),
-        vec![sm_ids::THAT_PERSON_IS_IN_MESSAGE_REFUSAL_MODE]
+        vec![sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST_2]
     );
     assert!(drain(&mut rx_b).is_empty(), "nothing delivered");
 }

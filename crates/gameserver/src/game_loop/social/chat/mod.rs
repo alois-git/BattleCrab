@@ -54,6 +54,7 @@ pub(crate) fn handle_say2(world: &mut World, client_id: u32, body: &[u8]) {
         || chat_ban_refuses(world, client_id, sender_oid, chat_type, &pkt.text)
         || minimum_level_refuses(world, client_id, sender_oid, chat_type)
         || jail_refuses_public_chat(world, client_id, sender_oid, chat_type)
+        || unseen_speaker_is_refused(world, client_id, sender_oid, chat_type)
     {
         return;
     }
@@ -119,6 +120,32 @@ fn has_item_link(text: &str) -> bool {
 }
 
 /// Whether the message is too long. Game masters have no limit.
+/// A spectator or a hidden game master cannot use the public channels. The spectator of an
+/// Olympiad match can still talk and shout.
+fn unseen_speaker_is_refused(
+    world: &World,
+    client_id: u32,
+    speaker: i32,
+    chat_type: ChatType,
+) -> bool {
+    let is_talk = matches!(chat_type, ChatType::General | ChatType::Shout);
+    if !is_talk && !matches!(chat_type, ChatType::Trade | ChatType::HeroVoice) {
+        return false;
+    }
+    let watches_olympiad = crate::game_loop::olympiad::is_observing(world, speaker);
+    let message_id = if crate::game_loop::space::observation::is_observing(world, speaker) {
+        sm_ids::YOU_CANNOT_CHAT_LOCALLY_WHILE_OBSERVING
+    } else if (watches_olympiad && !is_talk)
+        || crate::game_loop::combat::pvp::is_invisible_gm(world, speaker)
+    {
+        sm_ids::YOU_MAY_NOT_CHAT_WHILE_YOU_ARE_INVISIBLE
+    } else {
+        return false;
+    };
+    helpers::send_sm_bare_to_client(world, client_id, message_id);
+    true
+}
+
 fn length_limit_refuses(world: &World, client_id: u32, sender_oid: i32, text: &str) -> bool {
     let limit = if has_item_link(text) {
         MAX_CHAT_LENGTH_WITH_ITEM_LINK

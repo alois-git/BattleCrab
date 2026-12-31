@@ -10,7 +10,7 @@ use crate::game_loop::{commerce::offline_trade, moderation::punishment};
 use crate::model::Player;
 use crate::model::components::player::AdminFlags;
 use crate::model::components::space::{Position, RegionCell};
-use crate::network::server_packets::{self, sm_ids};
+use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::session::ClientSession;
 use crate::world::{World, regions_adjacent};
 
@@ -20,9 +20,6 @@ const GENERAL_CHAT_RANGE: f64 = 1250.0;
 const CHAT_CONDITIONS_ORDINAL: u8 = 8;
 
 const TRADE_CHAT_MIN_LEVEL: i32 = 20;
-
-/// A command channel with fewer parties has no chat.
-const COMMAND_CHANNEL_CHAT_MIN_PARTIES: usize = 5;
 
 /// A message that has passed the general checks of the chat.
 pub(super) struct ChatLine<'a> {
@@ -186,29 +183,35 @@ fn whisper(world: &World, line: &ChatLine<'_>, target: Option<&str>) {
         refuse(sm_ids::THAT_PLAYER_IS_NOT_ONLINE);
         return;
     };
-    if world.cfg.general.jail_disable_chat && receiver.jailed && !helpers::is_gm(world, sender_oid)
-    {
-        helpers::send_message(world, client_id, "Player is in jail.");
-        return;
-    }
-    if punishment::is_chat_banned(world, receiver_oid) {
-        refuse(sm_ids::THAT_PERSON_IS_IN_MESSAGE_REFUSAL_MODE);
-        return;
-    }
     if offline_trade::is_offline_trader(world, receiver_oid) {
         helpers::send_message(world, client_id, "Player is in offline mode.");
         return;
     }
-    if block_list::is_blocked(world, receiver_oid, sender_oid) {
-        refuse(sm_ids::THAT_PERSON_IS_IN_MESSAGE_REFUSAL_MODE);
-        return;
-    }
-    helpers::send_to_player(world, receiver_oid, line.packet());
-    let echo = ChatLine {
-        sender_name: &format!("->{}", receiver.name),
-        ..*line
+    let refusal = if helpers::is_gm(world, sender_oid) {
+        None
+    } else if block_list::is_blocking_everyone(world, receiver_oid) {
+        Some(sm_ids::S1_IS_BLOCKING_EVERYTHING)
+    } else if block_list::is_in_block_list(world, receiver_oid, sender_oid) {
+        Some(sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST_2)
+    } else {
+        None
     };
-    helpers::send_to_client(world, client_id, echo.packet());
+    if let Some(message_id) = refusal {
+        let receiver_name = [SmParam::PlayerName(receiver.name.clone())];
+        helpers::send_sm_to_client(world, client_id, message_id, &receiver_name);
+    } else {
+        helpers::send_to_player(world, receiver_oid, line.packet());
+        let echo = ChatLine {
+            sender_name: &format!("->{}", receiver.name),
+            ..*line
+        };
+        helpers::send_to_client(world, client_id, echo.packet());
+    }
+    // The receiver can read the message, but not answer it.
+    let is_in_silent_jail = world.cfg.general.jail_disable_chat && receiver.jailed;
+    if is_in_silent_jail || punishment::is_chat_banned(world, receiver_oid) {
+        refuse(sm_ids::THE_TARGET_IS_CURRENTLY_BANNED_FROM_CHATTING);
+    }
 }
 
 /// The player with this name. Offline shops can also be found.
@@ -235,39 +238,49 @@ fn say_to_party(world: &World, line: &ChatLine<'_>) {
     send_unless_blocked(world, members, line);
 }
 
-/// Only the leader of the command channel may use the commander chat, and only party
-/// leaders the chat for all parties. Everyone else is silently ignored.
+/// Only the leader of the command channel may use the commander chat, which everyone in the
+/// channel hears. The other chat is for the party leaders among themselves.
 fn say_to_command_channel(world: &World, line: &ChatLine<'_>) {
-    let Some(party_id) = command_channel::party_id_of(world, line.sender_oid) else {
-        return;
-    };
-    let Some(cc_id) = command_channel::cc_id_of_party(world, party_id) else {
-        return;
-    };
-    let channel = world.command_channels.get(&cc_id);
-    let may_speak = if line.chat_type == ChatType::PartyroomCommander {
-        channel.is_some_and(|cc| cc.is_leader(line.sender_oid))
-    } else {
-        world
-            .parties
-            .get(&party_id)
-            .is_some_and(|p| p.is_leader(line.sender_oid))
-    };
-    if !may_speak {
-        return;
-    }
-    if channel.map_or(0, |cc| cc.parties.len()) < COMMAND_CHANNEL_CHAT_MIN_PARTIES {
-        helpers::send_sm_bare_to_client(
-            world,
-            line.client_id,
-            sm_ids::THE_COMMAND_CHANNEL_IS_ACTIVATED_ONLY_WHEN_THERE_ARE_AT_LEAST_5_PARTIES_PARTICIPATING,
-        );
+    let speaker = line.sender_oid;
+    let refuse = |message_id| helpers::send_sm_bare_to_client(world, line.client_id, message_id);
+    let party_id = command_channel::party_id_of(world, speaker);
+    let party = party_id.and_then(|id| world.parties.get(&id));
+    let leads_party = party.is_some_and(|p| p.is_leader(speaker));
+    let channel_id = party_id.and_then(|id| command_channel::cc_id_of_party(world, id));
+    let channel = channel_id.and_then(|id| world.command_channels.get(&id));
+
+    let is_command = line.chat_type == ChatType::PartyroomCommander;
+    if is_command && !channel.is_some_and(|c| c.is_leader(speaker)) {
+        refuse(if leads_party {
+            sm_ids::ONLY_THE_CREATOR_OF_A_CHANNEL_CAN_ISSUE_A_GLOBAL_COMMAND
+        } else {
+            sm_ids::YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_USE_THE_COMMAND_CHANNEL
+        });
         return;
     }
+    if !leads_party {
+        refuse(sm_ids::YOU_DO_NOT_HAVE_THE_AUTHORITY_TO_USE_THE_COMMAND_CHANNEL);
+        return;
+    }
+    let Some(channel) = channel else {
+        return;
+    };
     if jail_refuses(world, line) {
         return;
     }
-    send_unless_blocked(world, command_channel::cc_members(world, cc_id), line);
+    let mut listeners: Vec<i32> = Vec::new();
+    for party in channel
+        .parties
+        .iter()
+        .filter_map(|id| world.parties.get(id))
+    {
+        if is_command {
+            listeners.extend(&party.members);
+        } else {
+            listeners.push(party.leader());
+        }
+    }
+    send_unless_blocked(world, listeners, line);
 }
 
 /// Everyone in the speaker's party room hears it.
