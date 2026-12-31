@@ -854,11 +854,8 @@ pub(crate) fn player_cast_think(world: &mut World, object_id: i32) {
     {
         return;
     }
-    let skill = world
-        .objects
-        .get_component::<crate::model::components::skills::SkillBook>(&object_id)
-        .and_then(|book| book.0.get(&skill_id))
-        .and_then(|&level| world.data.skill_data.get(skill_id, level))
+    let skill = crate::game_loop::skills::cast::known_skill_level(world, object_id, skill_id)
+        .and_then(|level| world.data.skill_data.get(skill_id, level))
         .map(|s| (s.cast_range, s.target_type.is_corpse()));
     // The walk ends when the target is gone, or when it dies and the skill needs a living one.
     // Sweeper and Resurrection walk to a corpse. The HP of a door are not in `Vitals`, so

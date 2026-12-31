@@ -74,18 +74,17 @@ pub(crate) fn break_cast(world: &mut World, object_id: i32) {
     );
 }
 
-/// The level at which the player knows a skill, either learned or given by an item. The
+/// The level at which the player knows a skill: learned, given by the clan or by an item. The
 /// learned level wins, so an item cannot lower it.
 pub(crate) fn known_skill_level(world: &World, object_id: i32, skill_id: i32) -> Option<i32> {
-    if let Some(level) = world
-        .objects
-        .get_component::<crate::model::components::skills::SkillBook>(&object_id)
-        .and_then(|book| book.0.get(&skill_id).copied())
-    {
-        return Some(level);
-    }
-    world
-        .objects
-        .get_component::<crate::model::components::skills::OptionSkills>(&object_id)
-        .and_then(|opts| opts.0.get(&skill_id).copied())
+    use crate::model::components::skills::{ClanSkills, OptionSkills, SkillBook};
+
+    let learned = world.objects.get_component::<SkillBook>(&object_id);
+    let from_clan = world.objects.get_component::<ClanSkills>(&object_id);
+    let from_items = world.objects.get_component::<OptionSkills>(&object_id);
+    learned
+        .and_then(|skills| skills.0.get(&skill_id))
+        .or_else(|| from_clan.and_then(|skills| skills.0.get(&skill_id)))
+        .or_else(|| from_items.and_then(|skills| skills.0.get(&skill_id)))
+        .copied()
 }

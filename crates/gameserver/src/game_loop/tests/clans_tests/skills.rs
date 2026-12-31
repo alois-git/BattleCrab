@@ -633,6 +633,35 @@ fn clan_skills_reapply_on_member_login() {
     );
 }
 
+/// Clan Fortitude (386) protects against stuns for as long as the member has it.
+#[test]
+fn a_clan_skill_gives_its_resistance() {
+    use crate::model::components::stats::DefenceTraits;
+    use crate::model::skill::traits::TraitType;
+    const CLAN_FORTITUDE: i32 = 386;
+
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    let fortitude = dist::skills().get(CLAN_FORTITUDE, 1).cloned().unwrap();
+    world.data.skill_data.insert_for_test(fortitude);
+    let _rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001]);
+    let clan = world.clans.get_mut(&5000).unwrap();
+    clan.reputation_score = 1;
+    clan.skills.insert(CLAN_FORTITUDE, 1);
+    let stun_resistance = |world: &World| {
+        world
+            .objects
+            .get_component::<DefenceTraits>(&3001)
+            .and_then(|traits| traits.resist.get(&TraitType::Shock).copied())
+    };
+
+    clans::clan_skills::apply_clan_skills_to_member(&mut world, 5000, 3001);
+    assert!(stun_resistance(&world).is_some_and(|resistance| resistance > 0.0));
+
+    clans::remove_clan_skills_from_member(&mut world, 3001);
+    assert_eq!(stun_resistance(&world), None);
+}
+
 /// Only the leader sees the list. Learning a skill costs reputation, and the list then
 /// offers its next level.
 #[test]

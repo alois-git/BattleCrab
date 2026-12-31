@@ -117,13 +117,18 @@ pub(crate) fn apply_clan_skills_to_member(world: &mut World, clan_id: i32, membe
         }
     }
     if applied {
-        refresh_skill_list(world, member_oid);
+        on_clan_skills_changed(world, member_oid);
     }
     // The skill tab of the clan window.
     if let Some(cid) = helpers::client_for_player(world, member_oid) {
         let pkt = server_packets::pledge_skill_list(&clan_skill_pairs(world, clan_id));
         helpers::send_to_client(world, cid, pkt);
     }
+}
+
+fn on_clan_skills_changed(world: &mut World, member_oid: i32) {
+    crate::game_loop::skills::effects::refresh_passive_traits(world, member_oid);
+    refresh_skill_list(world, member_oid);
 }
 
 /// Computes the social rank again after the noble or hero status has changed, and updates
@@ -168,7 +173,7 @@ fn remove_clan_skills_above_rank(world: &mut World, clan_id: i32, member_oid: i3
             skills.0.remove(&id);
         }
     }
-    refresh_skill_list(world, member_oid);
+    on_clan_skills_changed(world, member_oid);
 }
 
 /// The skills that a clan leader gets for sieges.
@@ -202,7 +207,7 @@ pub(crate) fn apply_siege_skills_to_leader(world: &mut World, clan_id: i32, memb
     for id in ids {
         apply_clan_skill_to_member(world, member_oid, id, 1);
     }
-    refresh_skill_list(world, member_oid);
+    on_clan_skills_changed(world, member_oid);
 }
 
 /// Takes the siege skills away after the clan fell below the level or got a new leader.
@@ -219,7 +224,7 @@ pub(crate) fn remove_siege_skills_from_leader(world: &mut World, member_oid: i32
     ] {
         skills.0.remove(&id);
     }
-    refresh_skill_list(world, member_oid);
+    on_clan_skills_changed(world, member_oid);
 }
 
 /// Takes all clan skills from a member who leaves the clan.
@@ -238,7 +243,7 @@ pub(crate) fn remove_clan_skills_from_member(world: &mut World, member_oid: i32)
     if let Some(c) = world.objects.get_component_mut::<ClanSkills>(&member_oid) {
         c.0.clear();
     }
-    refresh_skill_list(world, member_oid);
+    on_clan_skills_changed(world, member_oid);
 }
 
 /// Turns the clan skills of all online members on or off, after the reputation of the clan

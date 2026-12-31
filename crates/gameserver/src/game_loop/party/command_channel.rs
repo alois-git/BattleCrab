@@ -116,10 +116,12 @@ fn has_forming_right(world: &World, object_id: i32) -> bool {
             return true;
         }
         if player.pledge_class >= FORMING_PLEDGE_CLASS
-            && world
-                .objects
-                .get_component::<crate::model::components::skills::SkillBook>(&object_id)
-                .is_some_and(|book| book.0.contains_key(&CLAN_IMPERIUM_SKILL_ID))
+            && crate::game_loop::skills::cast::known_skill_level(
+                world,
+                object_id,
+                CLAN_IMPERIUM_SKILL_ID,
+            )
+            .is_some()
         {
             return true;
         }

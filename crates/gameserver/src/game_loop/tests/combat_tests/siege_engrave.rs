@@ -56,7 +56,7 @@ fn engrave_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
     world.data.skill_data.insert_for_test(seal);
     world
         .objects
-        .get_component_mut::<SkillBook>(&LEADER)
+        .get_component_mut::<model::components::skills::ClanSkills>(&LEADER)
         .unwrap()
         .0
         .insert(SEAL_OF_RULER, 1);

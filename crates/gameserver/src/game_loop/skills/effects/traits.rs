@@ -376,9 +376,9 @@ pub(crate) fn refresh_passive_skill_rates(world: &mut World, object_id: i32) {
 }
 
 /// Brings the attack and defence traits in line with the passive skills the
-/// player knows now, such as the resistances of a worn boss jewel.
+/// player knows now, such as the resistances of a worn boss jewel or of the clan.
 pub(crate) fn refresh_passive_traits(world: &mut World, object_id: i32) {
-    use crate::model::components::skills::SkillBook;
+    use crate::model::components::skills::{ClanSkills, SkillBook};
     use crate::model::components::stats::PassiveTraitSkills;
     use crate::model::skill::target::OperateType;
 
@@ -390,9 +390,11 @@ pub(crate) fn refresh_passive_traits(world: &mut World, object_id: i32) {
     ) else {
         return;
     };
+    let clan_skills = world.objects.get_component::<ClanSkills>(&object_id);
     let mut wanted: Vec<(i32, i32)> = book
         .0
         .iter()
+        .chain(clan_skills.into_iter().flat_map(|skills| &skills.0))
         .map(|(&id, &level)| (id, level))
         .filter(|&(id, level)| {
             world.data.skill_data.get(id, level).is_some_and(|skill| {
