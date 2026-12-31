@@ -860,6 +860,30 @@ fn the_messenger_greets_strangers_with_the_owner_name() {
     assert_ne!(listed, stranger);
 }
 
+/// At boot the lists come before the clans. A registration survives this, unless its clan is
+/// gone.
+#[test]
+fn registrations_survive_a_restart() {
+    let mut war = FlagWar::new();
+    let clans = std::mem::take(&mut war.world.clans);
+    const DISBANDED_CLAN: i32 = 99;
+    let row = |clan_id, flag| models::entity::siegable_hall_flagwar_attackers::Model {
+        hall_id: BANDIT_STRONGHOLD,
+        flag,
+        npc: BERSERKER,
+        clan_id,
+    };
+    let rows = vec![row(RED_CLAN, FLAG_RED), row(DISBANDED_CLAN, FLAG_RED + 1)];
+    flag_war::apply_loaded(&mut war.world, rows, Vec::new());
+    war.world.clans = clans;
+    flag_war::drop_missing_clans(&mut war.world);
+
+    let siege = &war.world.hall_sieges[&BANDIT_STRONGHOLD];
+    assert!(siege.is_attacker(RED_CLAN));
+    assert!(!siege.is_attacker(DISBANDED_CLAN));
+    assert_eq!(flag_war::challengers(&war.world, BANDIT_STRONGHOLD), 1);
+}
+
 /// While a hall is free, its messenger has a page of its own that names no owner.
 #[test]
 fn the_messenger_of_a_free_hall_names_no_owner() {

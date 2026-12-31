@@ -452,6 +452,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
             for (clan_id, due) in pending {
                 crate::game_loop::clans::schedule_clan_dissolve(world, clan_id, due);
             }
+            crate::game_loop::hall_siege::flag_war::drop_missing_clans(world);
             crate::game_loop::siege::resume_interrupted_sieges(world);
             crate::game_loop::manor::schedule_manor_at_boot(world);
             // The clans are loaded last. Now the server can connect to the login server.

@@ -6,9 +6,7 @@ use super::*;
 use std::collections::HashMap;
 
 use crate::game_loop::hall_siege;
-use crate::game_loop::hall_siege::fortress_of_resistance::{
-    self, ATTACKING_NURKA, DEFENDING_NURKA,
-};
+use crate::game_loop::hall_siege::fortress_of_resistance::{ATTACKING_NURKA, DEFENDING_NURKA};
 use crate::model::clan::Clan;
 use crate::model::hall_siege::{
     DEVASTATED_CASTLE, FORTRESS_OF_RESISTANCE, FORTRESS_OF_THE_DEAD, HallSiegeStatus,
@@ -626,37 +624,53 @@ fn nurka_defends_the_free_fortress_and_attacks_its_owner() {
 }
 
 /// The attacking Nurka waits half an hour, marches to the fortress, and goes into the hall
-/// one hour after the start.
+/// one hour after the start. A court guard goes along and keeps its place beside him.
 #[test]
 fn the_attacking_nurka_marches_into_the_fortress() {
     const MINUTE_MS: i64 = 60_000;
     let mut halls = Halls::new();
+    halls.world.data.npc_data = dist::npcs_owned();
     hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
     let boss = (nurka(&mut halls.world, DEFENDING_NURKA), DEFENDING_NURKA);
     hurt(&mut halls.world, ATTACKER_LEADER, boss, 300.0);
     kill(&mut halls.world, ATTACKER_LEADER, boss);
     hall_siege::start_siege(&mut halls.world, FORTRESS_OF_RESISTANCE);
     let boss = nurka(&mut halls.world, ATTACKING_NURKA);
+    let pack = crate::game_loop::npc::minions::live_pack(&halls.world, boss);
+    let first_of = |npc_id: i32| {
+        let is_wanted =
+            |oid: &&i32| crate::game_loop::npc::npc_id_of(&halls.world, **oid) == Some(npc_id);
+        *pack.iter().find(is_wanted).expect("a follower")
+    };
+    let (guard, archer) = (first_of(35377), first_of(35381));
     let generation = halls.world.hall_sieges[&FORTRESS_OF_RESISTANCE].timer_generation;
 
     let mut march_at = |minutes: i64, generation: u64| {
-        halls.world.objects.remove_component::<Movement>(&boss);
+        for oid in [boss, guard, archer] {
+            halls.world.objects.remove_component::<Movement>(&oid);
+        }
         halls
             .world
             .hall_sieges
             .get_mut(&FORTRESS_OF_RESISTANCE)
             .unwrap()
             .next_siege_ms = commons::util::now_millis() - minutes * MINUTE_MS;
-        fortress_of_resistance::march(&mut halls.world, generation);
-        halls
-            .world
-            .objects
-            .get_component::<Movement>(&boss)
-            .map(|walk| (walk.0.dest_x, walk.0.dest_y))
+        hall_siege::nurka_march::check(&mut halls.world, generation);
+        [boss, guard, archer].map(|oid| {
+            let walk = halls.world.objects.get_component::<Movement>(&oid)?;
+            Some((walk.0.dest_x, walk.0.dest_y))
+        })
     };
-    assert_eq!(march_at(31, generation + 1), None, "an old battle");
-    assert_eq!(march_at(31, generation), Some((45802, 109981)));
-    assert_eq!(march_at(61, generation), Some((44525, 108867)));
+    assert_eq!(march_at(31, generation + 1), [None; 3], "an old battle");
+    assert_eq!(march_at(1, generation)[0], None, "he waits");
+    assert_eq!(
+        march_at(31, generation),
+        [Some((45802, 109981)), Some((45842, 109981)), None]
+    );
+    assert_eq!(
+        march_at(61, generation),
+        [Some((44525, 108867)), Some((44565, 108867)), None]
+    );
 }
 
 /// Another hall's siege ends without touching Nurka. When his own siege ends, he leaves

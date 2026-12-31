@@ -14,6 +14,7 @@
 pub(crate) mod flag_war;
 pub(crate) mod fortress_of_resistance;
 pub(crate) mod halls;
+pub(crate) mod nurka_march;
 pub(crate) mod rainbow_springs;
 mod registration;
 pub(crate) mod warriors;

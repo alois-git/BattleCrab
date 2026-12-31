@@ -503,7 +503,7 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 warrior_oid,
             } => crate::game_loop::hall_siege::warriors::look_around(world, hall_id, warrior_oid),
             ScheduledTask::NurkaMarch { generation } => {
-                crate::game_loop::hall_siege::fortress_of_resistance::march(world, generation)
+                crate::game_loop::hall_siege::nurka_march::check(world, generation)
             }
             ScheduledTask::HallTeleporterReady { hall_id, index } => {
                 crate::game_loop::hall_siege::flag_war::wake_teleporter(world, hall_id, index)

@@ -170,6 +170,21 @@ pub(crate) fn is_flag_war(hall_id: i32) -> bool {
     hall(hall_id).is_some()
 }
 
+/// Takes clans that no longer exist off the lists. The clans are loaded after the lists.
+pub(crate) fn drop_missing_clans(world: &mut World) {
+    for hall_id in [BANDIT_STRONGHOLD, BEAST_FARM] {
+        for clan_id in listed_clans(world, hall_id) {
+            if !world.clans.contains_key(&clan_id) {
+                tracing::warn!("Clan {clan_id} is gone, but was registered for hall {hall_id}.");
+                remove_participant(world, hall_id, clan_id);
+                if let Some(siege) = world.hall_sieges.get_mut(&hall_id) {
+                    siege.attackers.remove(&clan_id);
+                }
+            }
+        }
+    }
+}
+
 /// Restores the clans and their members from the database.
 pub(crate) fn apply_loaded(
     world: &mut World,
@@ -183,14 +198,6 @@ pub(crate) fn apply_loaded(
         };
         siege.flag_war.winner = owner;
         for row in clans.iter().filter(|r| r.hall_id == hall_id) {
-            if !world.clans.contains_key(&row.clan_id) {
-                tracing::warn!(
-                    "{}: Loaded an unexistent clan as attacker! Clan Id: {}",
-                    hall(hall_id).map_or("", |h| h.script),
-                    row.clan_id
-                );
-                continue;
-            }
             // The owner only joins the attackers when registration closes.
             let holds_owner_flag = hall(hall_id).is_some_and(|h| row.flag == h.royal_flag);
             if !holds_owner_flag {
