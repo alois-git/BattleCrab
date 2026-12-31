@@ -89,7 +89,7 @@ pub(crate) fn spawn(
 ) -> Option<i32> {
     let floor_z = rooms::room(&world.data.npc_data, key)?.floor_z;
     let heading = world.roll(65536);
-    let monster = npc::spawn_npc_at(world, npc_id, x, y, floor_z, heading)?;
+    let monster = npc::spawn_unseen_npc_at(world, npc_id, x, y, floor_z, heading)?;
     take_in(world, key, monster, kind);
     Some(monster)
 }

@@ -139,7 +139,7 @@ fn npcs_on_roof(world: &World, servitors: bool) -> Vec<i32> {
 pub(crate) fn spawn_statue(world: &mut World) {
     grand_boss::set_status(world, BAIUM, status::ALIVE);
     let (x, y, z) = BAIUM_PLACE;
-    if let Some(statue) = npc::spawn_npc_at(world, STATUE, x, y, z, BAIUM_HEADING) {
+    if let Some(statue) = npc::spawn_unseen_npc_at(world, STATUE, x, y, z, BAIUM_HEADING) {
         npc::introduce_npc(world, statue);
     }
 }

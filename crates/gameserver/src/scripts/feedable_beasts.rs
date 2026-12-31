@@ -274,7 +274,8 @@ fn tame(ctx: &mut QuestCtx, tamed_id: i32, place: Position, spice: i32) {
 }
 
 fn spawn_attacking_feeder(world: &mut World, npc_id: i32, place: Position, feeder: i32) {
-    let Some(beast) = npc::spawn_npc_at(world, npc_id, place.x, place.y, place.z, place.heading)
+    let Some(beast) =
+        npc::spawn_unseen_npc_at(world, npc_id, place.x, place.y, place.z, place.heading)
     else {
         return;
     };

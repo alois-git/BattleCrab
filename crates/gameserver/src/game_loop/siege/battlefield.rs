@@ -28,7 +28,7 @@ pub(super) fn spawn_siege_npcs(world: &mut World, castle_id: i32, spawns: &[Sieg
 }
 
 pub(super) fn spawn_siege_npc(world: &mut World, castle_id: i32, spawn: SiegeSpawn) -> Option<i32> {
-    let oid = crate::game_loop::npc::spawn_npc_at(
+    let oid = crate::game_loop::npc::spawn_unseen_npc_at(
         world,
         spawn.npc_id,
         spawn.x,
@@ -258,7 +258,7 @@ fn spawn_headquarters(
     advanced: bool,
 ) -> Option<i32> {
     let flag_oid =
-        crate::game_loop::npc::spawn_npc_at(world, HEADQUARTERS_NPC_ID, x, y, z, heading)?;
+        crate::game_loop::npc::spawn_unseen_npc_at(world, HEADQUARTERS_NPC_ID, x, y, z, heading)?;
     crate::game_loop::npc::introduce_npc(world, flag_oid);
     if advanced {
         world.objects.add_components(&flag_oid, AdvancedHeadquarter);

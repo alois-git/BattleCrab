@@ -21,7 +21,8 @@ pub(crate) fn spawn_effect_point(
     z: i32,
     effect_despawn_ms: i32,
 ) {
-    let Some(npc_oid) = crate::game_loop::npc::spawn_npc_at(world, npc_id, x, y, z, 0) else {
+    let Some(npc_oid) = crate::game_loop::npc::spawn_unseen_npc_at(world, npc_id, x, y, z, 0)
+    else {
         return;
     };
     world
@@ -35,6 +36,7 @@ pub(crate) fn spawn_effect_point(
     if let Some(name) = owner_name {
         set_npc_title(world, npc_oid, name);
     }
+    crate::game_loop::npc::introduce_npc(world, npc_oid);
 
     let Some(template) = world.data.npc_data.get(npc_id) else {
         return;
@@ -79,7 +81,8 @@ pub(crate) fn spawn_plain_summon(
         .objects
         .get_component::<crate::model::components::space::Position>(&owner_oid)
         .map_or(0, |p| p.heading);
-    let Some(npc_oid) = crate::game_loop::npc::spawn_npc_at(world, npc_id, x, y, z, heading) else {
+    let Some(npc_oid) = crate::game_loop::npc::spawn_unseen_npc_at(world, npc_id, x, y, z, heading)
+    else {
         return;
     };
     world
@@ -100,6 +103,7 @@ pub(crate) fn spawn_plain_summon(
     if let Some(name) = template_name {
         set_npc_title(world, npc_oid, name);
     }
+    crate::game_loop::npc::introduce_npc(world, npc_oid);
     if despawn_ms > 0 {
         world.scheduler.schedule(
             world.tick + ms_to_ticks(despawn_ms),

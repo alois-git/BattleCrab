@@ -157,7 +157,7 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
             master_pos.z,
         )
     };
-    match crate::game_loop::npc::spawn_minion_npc_at(
+    match crate::game_loop::npc::spawn_unseen_minion_at(
         world,
         minion_npc_id,
         x,
@@ -168,6 +168,7 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
         Some(oid) => {
             world.objects.add_components(&oid, MinionOf(master_oid));
             clear_champion_for_raid_minion(world, master_oid, oid);
+            crate::game_loop::npc::introduce_npc(world, oid);
             match world.objects.get_component_mut::<Minions>(&master_oid) {
                 Some(roster) => roster.0.push(oid),
                 None => world

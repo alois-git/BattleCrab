@@ -44,7 +44,8 @@ pub(super) fn admin_spawn(world: &mut World, client_id: u32, object_id: i32, arg
         .get_component::<Position>(&object_id)
         .map_or(0, |p| p.heading);
     for _ in 0..count.max(0) {
-        if let Some(spawned) = npc::spawn_npc_at(world, npc_id, pos.x, pos.y, pos.z, heading) {
+        if let Some(spawned) = npc::spawn_unseen_npc_at(world, npc_id, pos.x, pos.y, pos.z, heading)
+        {
             npc::introduce_npc(world, spawned);
         }
     }
@@ -84,7 +85,7 @@ pub(super) fn admin_spawnat(world: &mut World, client_id: u32, object_id: i32, a
             .get_component::<Position>(&object_id)
             .map_or(0, |p| p.heading)
     });
-    if let Some(spawned) = npc::spawn_npc_at(world, npc_id, x, y, z, heading) {
+    if let Some(spawned) = npc::spawn_unseen_npc_at(world, npc_id, x, y, z, heading) {
         npc::introduce_npc(world, spawned);
         send_message(
             world,

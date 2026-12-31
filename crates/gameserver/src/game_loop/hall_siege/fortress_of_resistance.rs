@@ -8,7 +8,7 @@
 
 use super::HallSiegeStep;
 use crate::data::spawn_data::{Territory, ZoneForm};
-use crate::game_loop::npc::{despawn_npc_by_oid, introduce_npc, spawn_npc_at};
+use crate::game_loop::npc::{despawn_npc_by_oid, introduce_npc, spawn_unseen_npc_at};
 use crate::model::hall_siege::{FORTRESS_OF_RESISTANCE, HallGuardSpawn, HallSiegeStatus};
 use crate::world::World;
 
@@ -63,7 +63,7 @@ fn spawn_attacking_nurka(world: &mut World) {
     let Some(&((x, y, z), _)) = arrival else {
         return;
     };
-    let Some(nurka) = spawn_npc_at(world, ATTACKING_NURKA, x, y, z, 0) else {
+    let Some(nurka) = spawn_unseen_npc_at(world, ATTACKING_NURKA, x, y, z, 0) else {
         return;
     };
     introduce_npc(world, nurka);

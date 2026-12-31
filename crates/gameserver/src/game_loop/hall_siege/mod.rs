@@ -748,7 +748,7 @@ fn spawn_guard(world: &mut World, hall_id: i32, index: usize) {
     else {
         return;
     };
-    let Some(oid) = crate::game_loop::npc::spawn_npc_at(
+    let Some(oid) = crate::game_loop::npc::spawn_unseen_npc_at(
         world,
         spawn.npc_id,
         spawn.x,

@@ -1445,6 +1445,15 @@ fn drain_count(rx: &mut UnboundedReceiver<bytes::Bytes>, opcode: u8) -> usize {
         .count()
 }
 
+/// The object ids of the NPCs that these packets make visible.
+fn npcs_shown(packets: &[Vec<u8>]) -> Vec<i32> {
+    packets
+        .iter()
+        .filter(|p| p[0] == server_packets::opcodes::NPC_INFO)
+        .map(|p| i32::from_le_bytes(p[1..5].try_into().unwrap()))
+        .collect()
+}
+
 fn requests(rx: &std::sync::mpsc::Receiver<PathRequest>) -> Vec<PathRequest> {
     let mut out = Vec::new();
     while let Ok(r) = rx.try_recv() {

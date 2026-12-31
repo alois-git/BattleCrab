@@ -79,7 +79,8 @@ impl<'w> QuestCtx<'w> {
                 *axis += offset;
             }
         }
-        let spawned = crate::game_loop::npc::spawn_npc_at(self.world, npc_id, x, y, z, heading)?;
+        let spawned =
+            crate::game_loop::npc::spawn_unseen_npc_at(self.world, npc_id, x, y, z, heading)?;
         crate::game_loop::npc::introduce_npc(self.world, spawned);
         if summoned && self.npc != 0 {
             use crate::model::components::summons::SummonedNpcs;

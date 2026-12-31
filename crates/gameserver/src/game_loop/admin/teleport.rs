@@ -329,7 +329,7 @@ fn recall_npc(world: &mut World, client_id: u32, object_id: i32) -> Guard<()> {
     let gm_pos = position::maybe_position(world, object_id).or_silent()?;
     npc::despawn_npc(world, target, region);
     if let Some(spawned) =
-        npc::spawn_npc_at(world, npc_id, gm_pos.x, gm_pos.y, gm_pos.z, gm_pos.heading)
+        npc::spawn_unseen_npc_at(world, npc_id, gm_pos.x, gm_pos.y, gm_pos.z, gm_pos.heading)
     {
         npc::introduce_npc(world, spawned);
         let name = npc::npc_template_name(world, npc_id);

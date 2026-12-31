@@ -140,8 +140,14 @@ pub(crate) fn summon_servitor(
     unsummon_servitor(world, owner_oid);
 
     let pos = maybe_position(world, owner_oid)?;
-    let servitor_oid =
-        crate::game_loop::npc::spawn_npc_at(world, npc_id, pos.x, pos.y, pos.z, pos.heading)?;
+    let servitor_oid = crate::game_loop::npc::spawn_unseen_npc_at(
+        world,
+        npc_id,
+        pos.x,
+        pos.y,
+        pos.z,
+        pos.heading,
+    )?;
 
     // Without a lifetime the servitor stays until the player leaves.
     let expires_at_tick = if life_time > 0 {

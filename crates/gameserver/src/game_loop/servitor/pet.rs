@@ -145,7 +145,7 @@ pub(crate) fn summon_pet(world: &mut World, owner_oid: i32) -> Option<i32> {
     };
 
     let pos = maybe_position(world, owner_oid)?;
-    let pet_oid = crate::game_loop::npc::spawn_npc_at(
+    let pet_oid = crate::game_loop::npc::spawn_unseen_npc_at(
         world,
         npc_id,
         pos.x + 50,

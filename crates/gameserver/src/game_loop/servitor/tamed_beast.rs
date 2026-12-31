@@ -8,7 +8,7 @@ use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::{client_for_player, is_dead, player_name};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::npc::{
-    ai, cast, despawn_npc_by_oid, introduce_npc, npc_template, spawn_npc_at,
+    ai, cast, despawn_npc_by_oid, introduce_npc, npc_template, spawn_unseen_npc_at,
 };
 use crate::game_loop::skills::abnormal::has_buff;
 use crate::game_loop::skills::skill_by_id;
@@ -48,7 +48,7 @@ pub(crate) fn spawn(
     spice: i32,
 ) -> Option<i32> {
     dismiss_beasts_of(world, owner);
-    let beast = spawn_npc_at(world, npc_id, place.x, place.y, place.z, 0)?;
+    let beast = spawn_unseen_npc_at(world, npc_id, place.x, place.y, place.z, 0)?;
     let title = player_name(world, owner);
     if let Some(npc) = world.objects.get_component_mut::<Npc>(&beast) {
         npc.title_override = title;

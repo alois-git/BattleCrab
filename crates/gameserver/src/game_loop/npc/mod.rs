@@ -377,6 +377,22 @@ pub(crate) fn spawn_npc_at(
     z: i32,
     heading: i32,
 ) -> Option<i32> {
+    let oid = spawn_unseen_npc_at(world, npc_id, x, y, z, heading)?;
+    introduce_npc(world, oid);
+    Some(oid)
+}
+
+/// Like [`spawn_npc_at`], but no player sees the NPC yet. It is for callers that first change
+/// something that players see, such as the title or the owner. They must call
+/// [`introduce_npc`] afterwards.
+pub(crate) fn spawn_unseen_npc_at(
+    world: &mut World,
+    npc_id: i32,
+    x: i32,
+    y: i32,
+    z: i32,
+    heading: i32,
+) -> Option<i32> {
     let oid = spawn_npc_entity(world, npc_id, x, y, z, heading, 0, 0, (0, 0, 0), 0);
     if let Some(oid) = oid {
         minions::spawn_minions(world, oid);
@@ -386,9 +402,9 @@ pub(crate) fn spawn_npc_at(
     oid
 }
 
-/// Like [`spawn_npc_at`], for a minion. A minion is never announced like a boss, and that
-/// must be known before it appears.
-pub(crate) fn spawn_minion_npc_at(
+/// Like [`spawn_unseen_npc_at`], for a minion. A minion is never announced like a boss, and
+/// that must be known before it appears.
+pub(crate) fn spawn_unseen_minion_at(
     world: &mut World,
     npc_id: i32,
     x: i32,

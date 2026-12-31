@@ -573,7 +573,7 @@ pub(crate) fn march(world: &mut World, hall_id: i32, warrior_oid: i32) {
 }
 
 fn spawn(world: &mut World, npc_id: i32, (x, y, z, heading): (i32, i32, i32, i32)) -> Option<i32> {
-    let oid = crate::game_loop::npc::spawn_npc_at(world, npc_id, x, y, z, heading)?;
+    let oid = crate::game_loop::npc::spawn_unseen_npc_at(world, npc_id, x, y, z, heading)?;
     crate::game_loop::npc::introduce_npc(world, oid);
     Some(oid)
 }

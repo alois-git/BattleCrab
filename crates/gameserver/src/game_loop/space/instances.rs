@@ -22,7 +22,7 @@ pub(crate) fn create_from_template(world: &mut World, template_id: i32) -> Optio
             continue;
         }
         for spawn in &group.npcs {
-            if let Some(oid) = crate::game_loop::npc::spawn_npc_at(
+            if let Some(oid) = crate::game_loop::npc::spawn_unseen_npc_at(
                 world,
                 spawn.npc_id,
                 spawn.x,

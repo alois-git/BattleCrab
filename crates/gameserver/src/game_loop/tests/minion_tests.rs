@@ -147,6 +147,19 @@ fn leader_spawns_its_declared_escort() {
 }
 
 #[test]
+fn a_player_sees_the_minions_that_appear_with_their_leader() {
+    let (mut world, _db, _l) = minion_world();
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 100, 0, 0);
+    drain(&mut rx);
+    place_leader(&mut world, LEADER_ID);
+
+    let seen = npcs_shown(&drain(&mut rx));
+    for minion in minions_of(&mut world, LEADER_OID) {
+        assert!(seen.contains(&minion));
+    }
+}
+
+#[test]
 fn minions_spawn_near_the_leader() {
     let (mut world, _db, _l) = minion_world();
     place_leader(&mut world, LEADER_ID);

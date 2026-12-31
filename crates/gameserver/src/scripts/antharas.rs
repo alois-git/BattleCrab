@@ -304,7 +304,7 @@ fn start_fight(world: &mut World) {
     let players = players_in_zone(world, NEST_ZONE);
     let (x, y, z) = FIGHT_PLACE;
     let form = form_against(players.len());
-    let Some(antharas) = npc::spawn_npc_at(world, form, x, y, z, FIGHT_HEADING) else {
+    let Some(antharas) = npc::spawn_unseen_npc_at(world, form, x, y, z, FIGHT_HEADING) else {
         return;
     };
     set_core_ai_disabled(world, antharas, true);

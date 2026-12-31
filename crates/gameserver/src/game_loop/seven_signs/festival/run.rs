@@ -101,7 +101,7 @@ fn open_room(world: &mut World, key: RoomKey, opened_at_ms: i64) {
         return;
     };
     let (x, y, z) = room.witch;
-    let Some(witch) = npc::spawn_npc_at(world, room.witch_id, x, y, z, 0) else {
+    let Some(witch) = npc::spawn_unseen_npc_at(world, room.witch_id, x, y, z, 0) else {
         return;
     };
     npc::introduce_npc(world, witch);

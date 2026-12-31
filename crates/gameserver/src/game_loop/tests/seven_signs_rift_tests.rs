@@ -522,6 +522,19 @@ fn a_disbanded_party_goes_back() {
 }
 
 #[test]
+fn the_party_sees_the_monsters_appear_in_its_room() {
+    let mut rift = Rift::new();
+    rift.enter();
+    drain(rift.rx(LEADER));
+    rift.spawn_monsters();
+    let room = rift.room();
+    let seen = npcs_shown(&drain(rift.rx(LEADER)));
+    for spawn in &rift.world.rift.room(RECRUITS, room).unwrap().spawns {
+        assert!(seen.contains(&spawn.oid.unwrap()));
+    }
+}
+
+#[test]
 fn a_room_monster_returns_after_its_delay_until_the_room_empties() {
     let mut rift = Rift::new();
     rift.enter();

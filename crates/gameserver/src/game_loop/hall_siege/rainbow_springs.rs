@@ -24,7 +24,7 @@ use crate::db::DbCommand;
 use crate::game_loop::clans::{clan_of_or_zero, online_members};
 use crate::game_loop::items::ground_items::{DropSource, despawn_ground_item, spawn_ground_item};
 use crate::game_loop::npc::say::npc_shout_text;
-use crate::game_loop::npc::{despawn_npc_by_oid, introduce_npc, spawn_npc_at};
+use crate::game_loop::npc::{despawn_npc_by_oid, introduce_npc, spawn_unseen_npc_at};
 use crate::game_loop::space::position::{maybe_position, region_cell_of};
 use crate::game_loop::time::schedule_in_ms;
 use crate::model::components::commerce::GroundItem;
@@ -522,7 +522,7 @@ pub(crate) fn send_players_home(world: &mut World) {
 }
 
 fn spawn(world: &mut World, npc_id: i32, (x, y, z): (i32, i32, i32), heading: i32) -> Option<i32> {
-    let oid = spawn_npc_at(world, npc_id, x, y, z, heading)?;
+    let oid = spawn_unseen_npc_at(world, npc_id, x, y, z, heading)?;
     introduce_npc(world, oid);
     Some(oid)
 }
