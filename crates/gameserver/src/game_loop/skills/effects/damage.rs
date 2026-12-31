@@ -302,6 +302,13 @@ pub(crate) fn apply_skill_damage(
             sm_ids::YOU_HIT_FOR_S1_DAMAGE,
             &[SmParam::Int(damage as i32)],
         );
+        crate::game_loop::combat::summon_messages::tell_owner_of_hit_given(
+            world,
+            caster_oid,
+            target_oid,
+            damage as i32,
+            crit,
+        );
         crate::game_loop::combat::apply_door_damage(world, caster_oid, target_oid, damage as i32);
         return;
     }
@@ -333,6 +340,11 @@ pub(crate) fn apply_skill_damage(
             caster_oid,
             sm_ids::YOU_HIT_FOR_S1_DAMAGE,
             &[SmParam::Int(dmg_int)],
+        );
+    }
+    if !is_dot {
+        crate::game_loop::combat::summon_messages::tell_owner_of_hit_given(
+            world, caster_oid, target_oid, dmg_int, crit,
         );
     }
 

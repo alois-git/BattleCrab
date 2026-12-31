@@ -277,6 +277,14 @@ fn npc_lose_hp(
     crate::game_loop::siege::warn_of_attack_on_headquarters(world, npc_oid);
     if attacker_oid != npc_oid && crate::game_loop::servitor::owner_of(world, npc_oid).is_some() {
         refresh_attack_stance(world, npc_oid);
+        if provokes {
+            super::summon_messages::tell_owner_of_hit_taken(
+                world,
+                npc_oid,
+                attacker_oid,
+                damage as i32,
+            );
+        }
     }
     // While the owner is protected after logging in, the servitor cannot be hurt.
     if crate::game_loop::servitor::owner_of(world, npc_oid)

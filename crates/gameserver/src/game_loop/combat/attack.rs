@@ -673,6 +673,7 @@ pub(crate) fn handle_attack_hit(
             );
         }
     }
+    super::summon_messages::tell_owner_of_hit_given(world, attacker, target, damage, crit);
 
     spend_soulshot_of_swing(world, attacker);
 

@@ -28,6 +28,7 @@ mod intent;
 pub mod pvp;
 pub(in crate::game_loop) mod ranged;
 pub(crate) mod spawn_protection;
+pub(crate) mod summon_messages;
 pub(in crate::game_loop) mod target;
 
 pub(crate) use attack::{abort_attack, attacker_display_name, do_auto_attack, handle_attack_hit};

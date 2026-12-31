@@ -380,3 +380,59 @@ fn a_clean_players_servitor_can_be_attacked_with_ctrl() {
     handle_attack_request(&mut world, CID, &attack_request_body(servitor));
     assert!(world.objects.has_component::<Intent>(&OWNER));
 }
+
+/// The owner reads what the summon gives and takes. Poison is not announced.
+#[test]
+fn the_owner_is_told_about_the_hits_of_the_summon() {
+    use server_packets::sm_ids;
+
+    for is_pet in [false, true] {
+        let (mut world, _db, _l) = servitor_world();
+        let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+        let summon = summon_servitor(&mut world, OWNER, PANTHER, 1, 1200, 0, 0).unwrap();
+        if is_pet {
+            let pet = PetOf {
+                collar_object_id: 1,
+                fed: 1,
+                max_fed: 1,
+                level: 1,
+                exp: 0,
+                sp: 0,
+                exp_before_death: 0,
+            };
+            world.objects.add_components(&summon, pet);
+        }
+        add_test_npc(&mut world, FOE, PANTHER, "Monster", 20, 40, 0, 0);
+        let (critical, given, taken) = if is_pet {
+            (
+                sm_ids::PET_S_CRITICAL_HIT,
+                sm_ids::YOUR_PET_HIT_FOR_S1_DAMAGE,
+                sm_ids::YOUR_PET_RECEIVED_S2_DAMAGE_CAUSED_BY_S1,
+            )
+        } else {
+            (
+                sm_ids::SUMMONED_MONSTER_S_CRITICAL_HIT,
+                sm_ids::THE_SUMMONED_MONSTER_GAVE_DAMAGE_OF_S1,
+                sm_ids::THE_SUMMONED_MONSTER_RECEIVED_DAMAGE_OF_S2_CAUSED_BY_S1,
+            )
+        };
+        let swing_of = |world: &World, oid: i32| {
+            world
+                .objects
+                .get_component::<model::components::combat::AttackState>(&oid)
+                .map_or(0, |s| s.swing_seq)
+        };
+        drain(&mut rx);
+
+        let swing = swing_of(&world, summon);
+        combat::attack::handle_attack_hit(&mut world, summon, FOE, 1, false, true, swing);
+        let packets = drain(&mut rx);
+        assert!(has_system_message(&packets, critical), "pet: {is_pet}");
+        assert!(has_system_message(&packets, given), "pet: {is_pet}");
+
+        combat::apply_attack_damage(&mut world, FOE, summon, 1.0, true, None);
+        assert!(!has_system_message(&drain(&mut rx), taken), "poison");
+        combat::apply_attack_damage(&mut world, FOE, summon, 1.0, false, None);
+        assert!(has_system_message(&drain(&mut rx), taken), "pet: {is_pet}");
+    }
+}
