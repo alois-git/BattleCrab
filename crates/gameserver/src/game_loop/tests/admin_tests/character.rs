@@ -145,6 +145,13 @@ fn admin_set_hp_changes_a_selected_monster_and_not_the_gm() {
 
     on_packet(&mut world, 1, build_admin("set_hp 0"));
     assert_eq!(monster_hp(&world), 1.0, "only //kill kills a monster");
+
+    let vitals = world.objects.get_component_mut::<Vitals>(&MONSTER).unwrap();
+    (vitals.cur_hp, vitals.dead) = (0.0, true);
+    on_packet(&mut world, 1, build_admin("set_hp 120"));
+    let vitals = world.objects.get_component::<Vitals>(&MONSTER).unwrap();
+    assert!(vitals.dead, "a corpse stays dead");
+    assert_eq!(vitals.cur_hp, 0.0);
 }
 
 /// `//res` revives a dead targeted player and fully restores them.

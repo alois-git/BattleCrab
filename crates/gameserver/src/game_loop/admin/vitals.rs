@@ -203,9 +203,11 @@ pub(super) fn set_vital(
             .unwrap_or(object_id),
         Vital::Cp => target_player(world, object_id),
     };
+    if crate::game_loop::helpers::is_dead(world, target) {
+        send_message(world, client_id, "The target is dead. Use //res first.");
+        return;
+    }
     let is_player = world.objects.has_component::<Player>(&target);
-    // A monster without HP would stand there for ever: `//kill` is the way to kill one.
-    let min_hp = if is_player { 0.0 } else { 1.0 };
     let update = {
         match vital {
             Vital::Hp | Vital::Mp => {
@@ -214,8 +216,8 @@ pub(super) fn set_vital(
                 };
                 match vital {
                     Vital::Hp => {
-                        v.cur_hp = value.clamp(min_hp, v.max_hp as f64);
-                        v.dead = v.cur_hp < 0.5;
+                        // Only `//kill` kills.
+                        v.cur_hp = value.clamp(1.0, v.max_hp as f64);
                         (sut::CUR_HP, v.cur_hp as i32)
                     }
                     _ => {
