@@ -528,6 +528,7 @@
 		<!-- Level 170 (+30 Chance): Provokes an enemy to attack and then temporarily puts them into a held state. The target cannot be affected by any additional hold attacks while the effect lasts. Enchant Chance: the success rate is increased. -->
 		<icon>icon.skill0402</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -693,6 +694,7 @@
 		<!-- Level 170 (+30 Chance): Provokes an enemy to attack and then temporarily puts them into a held state. The target cannot be affected by any additional hold attacks while the effect lasts. Enchant Chance: the success rate is increased. -->
 		<icon>icon.skill0403</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -1019,6 +1021,7 @@
 		<!-- Level 170 (+30 Chance): The undead cower and flee as you reveal your divine nature. Consumes 10 Soul Ore. Lethal Strike is possible. Enchant Chance: the success rate is increased. -->
 		<icon>icon.skill0405</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1262,6 +1265,7 @@
 		<!-- Level 10: Instantly reduces the Speed, Atk. Spd., and Casting Spd. of all nearby enemies. Power 457. Effect 5. -->
 		<icon>icon.skill0407</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1379,6 +1383,7 @@
 		<!-- Level 10: Instantly reduces the P. Atk. and M. Atk. of all nearby enemies. You must be wielding dual swords in order to use this skill. Power 457. Effect 5. -->
 		<icon>icon.skill0408</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1765,6 +1770,7 @@
 		<!-- Level 170 (+30 Time): Temporarily increases the chance of making a deadly attack. Usable when equipped with a dagger. Enchant Time: the duration of the character's skill usage is increased. Effect 3. -->
 		<icon>icon.skill0410</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2060,6 +2066,7 @@
 		<!-- Level 170 (+30 Chance): Detonates a sand bomb, temporarily reducing an enemy's Accuracy. Enchant Chance: the success rate is increased. Effect 3. -->
 		<icon>icon.skill0412</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2194,6 +2201,7 @@
 		<!-- Level 8: Temporarily increases your P. Atk. and Atk. Spd. when using a bow. While in effect, your firing range decreases. Obviously, an equipped bow is required to use this skill. Effect 8. -->
 		<icon>icon.skill0413</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2422,6 +2430,7 @@
 		<!-- Level 3: Temporarily decreases the MP consumption of a physical skill. Effect 6. -->
 		<icon>icon.skill0415</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2465,6 +2474,7 @@
 		<!-- Level 3: Temporarily decreases a physical skill's recovery time. Effect 6. -->
 		<icon>icon.skill0416</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2506,6 +2516,7 @@
 		<!-- Regenerates your MP by sacrificing your HP. -->
 		<icon>icon.skill0417</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>
 			<value level="1">243</value>
@@ -2571,6 +2582,7 @@
 		<!-- Level 4: Summons Treasure Chest Keys. Summons 2-3 keys between grades 6 and 8. Consumes 6 Thief Keys. -->
 		<icon>icon.skill0419</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>3000</hitTime>
 		<itemConsumeCount>
@@ -2863,6 +2875,7 @@
 		<!-- Level 3: Temporarily bestows a fire enchantment for all physical attacks and increases your resistance to fire. Effect 3. -->
 		<icon>icon.skill0423</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -3004,6 +3017,7 @@
 		<!-- Transfers your strength to a party member. The effect can be cancelled if you incur damage. -->
 		<icon>icon.skill0426</icon>
 		<operateType>CA5</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OTHERS</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>400</castRange>
@@ -3027,6 +3041,7 @@
 		<!-- Transfers your magical powers to a party member. The effect can be cancelled if you incur damage. -->
 		<icon>icon.skill0427</icon>
 		<operateType>CA5</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OTHERS</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>400</castRange>
@@ -3324,6 +3339,7 @@
 		<!-- Grants you the ability to revive yourself from death with full health, retaining all buffs/debuffs except for Noblesse Blessing and Lucky Charm. Consumes 1 Blood of the Phoenix. -->
 		<icon>icon.skill0438</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>1800</abnormalTime>
@@ -3348,6 +3364,7 @@
 		<!-- Temporarily reflects damage from melee attack skills back to the enemy. -->
 		<icon>icon.skill0439</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3611,6 +3628,7 @@
 		<!-- Level 130 (+30 Power): Summons a Swoop Cannon. Requires 46 Crystals: A-Grade. Consumes 21 Gemstones: B-Grade per minute. Enchant Power: Increases a servitor's power. -->
 		<icon>icon.skill0448</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>10000</hitTime>
 		<itemConsumeCount>46</itemConsumeCount>
@@ -3646,6 +3664,7 @@
 		<!-- Level 4: Summons Attractive Cubic. Attractive Cubic can continuously use hate and hold magic on an enemy. Requires 13 D-Grade Crystals. -->
 		<icon>icon.skill0449</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -3767,6 +3786,7 @@
 		<!-- Level 170 (+30 Chance): Strikes fear into an angel, causing it to flee. Lethal Strike is possible. Consumes 10 Soul Ore. Enchant Chance: Success rate is increased. -->
 		<icon>icon.skill0450</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4067,6 +4087,7 @@
 		<!-- Generates a symbol that maximizes the defense abilities of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0454</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
@@ -4100,6 +4121,7 @@
 		<!-- Generates a symbol that cancels the singing or dancing abilities of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0455</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
@@ -4134,6 +4156,7 @@
 		<!-- Generates a symbol that maximizes resistance to abnormal states of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0456</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
@@ -4167,6 +4190,7 @@
 		<!-- Generates a symbol that maximizes the HP/CP recovery rate of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0457</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
@@ -4200,6 +4224,7 @@
 		<!-- Generates a symbol that increases P. Atk. and force for those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0458</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
@@ -4233,6 +4258,7 @@
 		<!-- Generates a symbol that maximizes the archery skill of those nearby. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0459</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>
@@ -4266,6 +4292,7 @@
 		<!-- Generates a symbol that maximizes your dodging ability and increases the chance of inflicting a deadly attack for those near to you. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 2 or higher Battle Force required. Consumes 1 Battle Symbol. -->
 		<icon>icon.skill0460</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>5000</hitTime>

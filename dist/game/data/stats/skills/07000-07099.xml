@@ -58,6 +58,7 @@
 	<skill id="7004" toLevel="2" name="Dispel Petrification">
 		<!-- Cures petrification with the effect of 2 or less. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>566</effectPoint>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -72,6 +73,7 @@
 	<skill id="7005" toLevel="4" name="Greater Chant of Vampire">
 		<!-- Temporarily allows party members to partially restore HP using damage inflicted upon the enemy. Excludes damage from skill or range attack. Effect 4. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -99,6 +101,7 @@
 	<skill id="7006" toLevel="13" name="The Love of Pa'agrio">
 		<!-- Greatly enhances alliance members' HP restoration. Effect 6. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -120,6 +123,7 @@
 	<skill id="7007" toLevel="4" name="Greater Seal of Flame">
 		<!-- A protective ring of fire that continuously reduces HP of surrounding enemies and their alliance members. Effect 8. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -359,6 +363,7 @@
 	</skill>
 	<skill id="7030" toLevel="1" name="Summon King Bugbear">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -380,6 +385,7 @@
 	</skill>
 	<skill id="7031" toLevel="1" name="Summon Skeleton Royal Guard">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -401,6 +407,7 @@
 	</skill>
 	<skill id="7032" toLevel="1" name="Summon Hunter Gargoyle">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>4000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -503,6 +510,7 @@
 		<!-- A GM is always by your side. Increases critical attack rate temporarily. Effect 3. -->
 		<icon>icon.skill1077</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -526,6 +534,7 @@
 		<!-- A GM is always by your side. Increases critical attack rate temporarily. Effect 3. -->
 		<icon>icon.skill1242</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -549,6 +558,7 @@
 		<!-- A GM is always by your side. Increases Atk. Spd. temporarily. Effect 2. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -572,6 +582,7 @@
 		<!-- A GM is always by your side. Increases Accuracy temporarily. Effect 3. -->
 		<icon>icon.skill1240</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -595,6 +606,7 @@
 		<!-- A GM is always by your side. Increases maximum HP temporarily. Effect 6. -->
 		<icon>icon.skill1045</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>6</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -618,6 +630,7 @@
 		<!-- A GM is always by your side. Increases maximum MP temporarily. Effect 6. -->
 		<icon>icon.skill1048</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>6</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -641,6 +654,7 @@
 		<!-- A GM is always by your side. Increases Evasion temporarily. Effect 3. -->
 		<icon>icon.skill1087</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -664,6 +678,7 @@
 		<!-- A GM is always by your side. Increases Casting Spd. temporarily. Effect 3. -->
 		<icon>icon.skill1085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -687,6 +702,7 @@
 		<!-- A GM is always by your side. Reduces current weight. Effect 3. -->
 		<icon>icon.skill1257</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -710,6 +726,7 @@
 		<!-- A GM is always by your side. Increases P. Atk. temporarily. Effect 3. -->
 		<icon>icon.skill1068</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -733,6 +750,7 @@
 		<!-- A GM is always by your side. Increases P. Def. temporarily. Effect 3. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -756,6 +774,7 @@
 		<!-- A GM is always by your side. Increases M. Def. temporarily. Effect 3. -->
 		<icon>icon.skill1036</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -779,6 +798,7 @@
 		<!-- A GM is always by your side. Temporarily increases the amount of HP absorbed from damage done to a target. Excludes damage from skills or ranged attacks. Effect 4. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -802,6 +822,7 @@
 		<!-- A GM is always by your side. Increases M. Atk. temporarily. Effect 3. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -825,6 +846,7 @@
 		<!-- A GM is always by your side. Increases Speed temporarily. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -848,6 +870,7 @@
 		<!-- A GM is always by your side. Temporarily reduces P. Def., M. Def. and Evasion, and increases P. Atk., M. Atk., Atk. Spd., Casting Spd. and Speed. Effect 2. -->
 		<icon>icon.skill1062</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -906,6 +929,7 @@
 		<!-- A GM is always by your side. Temporarily increases the target's P. Atk. Effect 3. -->
 		<icon>icon.skill1388</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -929,6 +953,7 @@
 		<!-- A GM is always by your side. Temporarily increases the target's P. Def. Effect 3. -->
 		<icon>icon.skill1389</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -952,6 +977,7 @@
 		<!-- A GM is always by your side. Temporarily increases the critical attack rate for magic attacks. Effect 2. -->
 		<icon>icon.skill1303</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -975,6 +1001,7 @@
 		<!-- A GM is always by your side. Temporarily decreases the target's MP consumption for skills. Effect 3. -->
 		<icon>icon.skill1397</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1008,6 +1035,7 @@
 		<!-- A GM is always by your side. The spirit of an ancient wizard temporarily possesses the target. -->
 		<icon>icon.skill1355</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1091,6 +1119,7 @@
 		<!-- A GM is always by your side. The spirit of an ancient warrior temporarily possesses the target. -->
 		<icon>icon.skill1356</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1174,6 +1203,7 @@
 		<!-- A GM is always by your side. The spirit of an ancient assassin temporarily possesses the target. -->
 		<icon>icon.skill1357</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1252,6 +1282,7 @@
 		<!-- A GM is always by your side. The spirit of an ancient hero temporarily possesses the target. -->
 		<icon>icon.skill1363</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>

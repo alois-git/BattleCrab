@@ -555,6 +555,7 @@
 		<!-- Level 170 (+30 Cost): Instantly reduces enemy's Speed. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0102</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -765,6 +766,7 @@
 		<!-- Level 4: Corpse emits a cloud that poisons nearby enemies. Instantly poisons nearby enemies. Effect 8. -->
 		<icon>icon.skill0103</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -932,6 +934,7 @@
 		<!-- Level 170 (+30 Cost): Freezes an enemy, instantly reducing their speed. Enchant Cost: MP consumption is decreased. Power 65. Effect 2. -->
 		<icon>icon.skill0105</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2050,6 +2053,7 @@
 		<!-- Level 170 (+30 Cost): Instantly reduces one's enemy's P. Atk. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0115</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2786,6 +2790,7 @@
 		<!-- Level 170 (+30 Cost): Instantly decreases enemy's P. Def. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -2985,6 +2990,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases M. Def. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0123</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -3143,6 +3149,7 @@
 		<!-- Level 170 (+30 Cost): Instantly reduces enemy's Speed. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0127</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3280,6 +3287,7 @@
 		<!-- Level 5: Instantly poisons enemy. Effect 8. -->
 		<icon>icon.skill0129</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">3</value>

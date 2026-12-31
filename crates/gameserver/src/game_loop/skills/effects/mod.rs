@@ -410,6 +410,9 @@ fn apply_effect(world: &mut World, ctx: &instant::CastCtx, skill: &Skill, effect
             );
         }
         SkillEffect::MagicalAttack { power } => instant::magical_attack(world, ctx, skill, *power),
+        SkillEffect::MagicalAttackByDistance { power } => {
+            instant::magical_attack_by_distance(world, ctx, skill, *power);
+        }
         SkillEffect::ManaHeal { power } => {
             mana_heal(
                 world,

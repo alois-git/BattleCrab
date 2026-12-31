@@ -135,6 +135,19 @@ impl<'a> SkillFields<'a> {
         }
     }
 
+    /// `<usableOnMounts>STRIDER;WYVERN</usableOnMounts>`
+    pub(super) fn usable_on_mounts(&self) -> Vec<crate::model::skill::MountKind> {
+        self.text("usableOnMounts")
+            .unwrap_or("")
+            .split(';')
+            .filter_map(|name| match name.trim() {
+                "STRIDER" => Some(crate::model::skill::MountKind::Strider),
+                "WYVERN" => Some(crate::model::skill::MountKind::Wyvern),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// `<affectLimit>min-max</affectLimit>`; a bare value sets min only.
     pub(super) fn affect_limit(&self) -> (i32, i32) {
         let mut parts = self

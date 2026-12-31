@@ -2,6 +2,7 @@
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
 	<skill id="5100" toLevel="1" name="Cancel Capture B">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>1</effectPoint>
 		<hitTime>4000</hitTime>
@@ -11,6 +12,7 @@
 	</skill>
 	<skill id="5101" toLevel="1" name="Cancel Capture C">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>1</effectPoint>
 		<hitTime>4000</hitTime>
@@ -20,6 +22,7 @@
 	</skill>
 	<skill id="5102" toLevel="1" name="Cancel All Capture">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>1</effectPoint>
 		<hitTime>4000</hitTime>
@@ -40,6 +43,7 @@
 		<!-- Status that delivers energy to a party member. Raises P. Atk. -->
 		<icon>icon.skill0426</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -67,6 +71,7 @@
 		<!-- Status that delivers magic power to a party member. Raises M. Atk. -->
 		<icon>icon.skill0427</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -92,6 +97,7 @@
 	</skill>
 	<skill id="5106" toLevel="4" name="Capture A State">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -110,6 +116,7 @@
 	</skill>
 	<skill id="5107" toLevel="4" name="Capture B State">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -128,6 +135,7 @@
 	</skill>
 	<skill id="5108" toLevel="4" name="Capture C State">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -146,6 +154,7 @@
 	</skill>
 	<skill id="5109" toLevel="1" name="Production - Clan Gate">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>100</effectPoint>
@@ -345,6 +354,7 @@
 		<!-- Temporarily immobilized. -->
 		<icon>icon.skill4047</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -420,6 +430,7 @@
 		<!-- Temporarily immobilized. -->
 		<icon>icon.skill4047</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -448,6 +459,7 @@
 		<!-- Temporarily immobilized and in a state of shock. -->
 		<icon>icon.skill0100</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -476,6 +488,7 @@
 	</skill>
 	<skill id="5118" toLevel="1" name="Cancel Sailren Use">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -548,6 +561,7 @@
 	<skill id="5121" toLevel="1" name="Production - Corpse Revival">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
@@ -572,6 +586,7 @@
 		<!-- Temporarily maximizes P. Def./M. Def and shield defense power. -->
 		<icon>icon.skill0454</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -601,6 +616,7 @@
 	</skill>
 	<skill id="5124" toLevel="1" name="Anti-Music">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -618,6 +634,7 @@
 		<!-- Maximizes resistance to all debuff attacks. -->
 		<icon>icon.skill0456</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -639,6 +656,7 @@
 		<!-- Maximizes HP and CP recovery. -->
 		<icon>icon.skill0457</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -665,6 +683,7 @@
 		<!-- Maximizes P. Atk. and increases force by 1 every 5 seconds. -->
 		<icon>icon.skill0458</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -689,6 +708,7 @@
 		<!-- Maximizes archery ability. -->
 		<icon>icon.skill0459</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -725,6 +745,7 @@
 		<!-- Maximizes Evasion and assassination skill. -->
 		<icon>icon.skill0460</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -752,6 +773,7 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -767,6 +789,7 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -782,6 +805,7 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -797,6 +821,7 @@
 		<attributeValue>20</attributeValue>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -810,6 +835,7 @@
 	<skill id="5134" toLevel="1" name="Anti-Summoning Field">
 		<icon>icon.skill1424</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -863,6 +889,7 @@
 	<skill id="5137" toLevel="1" name="Hold of King">
 		<icon>icon.skill1201</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -919,6 +946,7 @@
 	</skill>
 	<skill id="5139" toLevel="1" name="Tidal Wave">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -943,6 +971,7 @@
 	<skill id="5140" toLevel="1" name="Force Curse">
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -992,6 +1021,7 @@
 	</skill>
 	<skill id="5142" toLevel="1" name="Corpse Kaboom">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1044,6 +1074,7 @@
 		<!-- Decreases P. Atk./P. Def./Speed/HP recovery rate/type M. Def., and increases skill/magic MP consumption. Prevents from receiving buff. -->
 		<icon>icon.skill1422</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1118,6 +1149,7 @@
 	<skill id="5146" toLevel="10" name="Heal">
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>5000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -1155,6 +1187,7 @@
 		<!-- Active: Increases the maximum HP temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1197,6 +1230,7 @@
 		<!-- Active: Increases the effect of HP recovery magic temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1248,6 +1282,7 @@
 		<!-- Level 10: Active: Restores MP. Power 55. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -1294,6 +1329,7 @@
 		<!-- Level 10: Active: Increases the maximum MP by 160 temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1336,6 +1372,7 @@
 		<!-- Active: Increases MP recovery recharge rate. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1376,6 +1413,7 @@
 		<!-- Level 10: Active: Restores CP. Power 473. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>5000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -1422,6 +1460,7 @@
 		<!-- Level 10: Active: Increases maximum CP by 240 temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1464,6 +1503,7 @@
 		<!-- Active: Increases P. Atk. temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1506,6 +1546,7 @@
 		<!-- Active: Increases M. Atk. temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1548,6 +1589,7 @@
 		<!-- Active: Increases PVP P. Atk. temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1584,6 +1626,7 @@
 		<!-- Active: Increases P. Def. temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1626,6 +1669,7 @@
 		<!-- Active: Increases M. Def. temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1668,6 +1712,7 @@
 		<!-- Active: Decreases your opponent's PVP P. Atk. temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1709,6 +1754,7 @@
 		<!-- Active: Increases Evasion temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1751,6 +1797,7 @@
 		<!-- Active: Increases Accuracy temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1793,6 +1840,7 @@
 		<!-- Active: Increases critical attack rate temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1835,6 +1883,7 @@
 		<!-- Active: Increases critical attack rate of magic attacks temporarily. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1886,6 +1935,7 @@
 		<!-- Level 10: Active: Decreases the target's urge to attack. Power 330. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -1926,6 +1976,7 @@
 		<!-- Active: Temporarily lowers the target's speed. Effect 3. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -1962,6 +2013,7 @@
 		<!-- Active: Temporarily lowers the target's Atk. Spd. Effect 3. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -1998,6 +2050,7 @@
 		<!-- Active: Momentarily throws the target into a state of shock. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -2032,6 +2085,7 @@
 		<!-- Active: Temporarily restrains the target. Additional hold attacks cannot be made on the target while the effect lasts. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -2069,6 +2123,7 @@
 		<!-- Active: Causes the target to fall asleep. Additional sleep attacks cannot be made on the target while the effect lasts. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -2106,6 +2161,7 @@
 		<!-- Active: Temporarily immobilizes the target. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -2140,6 +2196,7 @@
 		<!-- Active: Temporarily renders the target rigid as if turned to stone. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -2175,6 +2232,7 @@
 		<!-- Active: Strikes terror into the target, causing it to flee. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -2222,6 +2280,7 @@
 		<!-- Level 10: Active: Temporarily poisons the target, weakening it. Effect 8. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -2290,6 +2349,7 @@
 		<!-- Level 10: Active: Causes the target to bleed. Effect 8. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -2350,6 +2410,7 @@
 		<!-- Active: Temporarily blocks the target's magic skills. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -2384,6 +2445,7 @@
 		<!-- Active: Temporarily blocks the target's ability to use all physical or magic skills. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -2418,6 +2480,7 @@
 	<skill id="5178" toLevel="1" name="NPC Burn">
 		<icon>icon.action102</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2458,6 +2521,7 @@
 		<!-- Keeps you safe from an attack by a chaotic character who is more than 10 levels apart from you. -->
 		<icon>icon.skill0194</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>7200</abnormalTime>
@@ -2521,6 +2585,7 @@
 		<!-- Increases Atk. Spd. temporarily. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2546,6 +2611,7 @@
 		<!-- Increases the ability to restore some HP from the damage inflicted on an enemy temporarily. Excludes damage from skill or remote attack. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2571,6 +2637,7 @@
 		<!-- Increases HP recovery rate temporarily. -->
 		<icon>icon.skill1044</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2596,6 +2663,7 @@
 		<!-- Increases maximum HP temporarily. -->
 		<icon>icon.skill1045</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -2621,6 +2689,7 @@
 		<!-- Increases maximum MP temporarily. -->
 		<icon>icon.skill1048</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -2646,6 +2715,7 @@
 		<!-- Increases Accuracy temporarily. -->
 		<icon>icon.skill1240</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2671,6 +2741,7 @@
 		<!-- Increases Speed temporarily. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2696,6 +2767,7 @@
 		<!-- Increases Casting Spd. temporarily. -->
 		<icon>icon.skill1085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2721,6 +2793,7 @@
 		<!-- Increases M. Atk. temporarily. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2746,6 +2819,7 @@
 		<!-- Instantly recovers HP and increases HP recovery rate. -->
 		<icon>icon.skill1217</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2799,6 +2873,7 @@
 		<!-- Receives help from the Spirit of the Wind. Temporarily reduces the enemy's Atk. Spd. -->
 		<icon>icon.skill1206</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2844,6 +2919,7 @@
 		<!-- Temporarily reduces the enemy's P. Def. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2889,6 +2965,7 @@
 		<!-- Temporarily decreases the enemy's speed. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -2934,6 +3011,7 @@
 		<!-- Casts a curse that instantly decreases the enemy's M. Def. -->
 		<icon>icon.skill1263</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>

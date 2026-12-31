@@ -73,6 +73,7 @@
 		<!-- Level 170 (+30 Cost): The undead cower and flee as you reveal your divine nature. Lethal Strike is possible. Enchant Cost: MP consumption is decreased. Consumes 5 Spirit Ore. -->
 		<icon>icon.skill1400</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>
@@ -324,6 +325,7 @@
 		<!-- Level 170 (+30 Cost): Instantly regenerates the target's HP. Enchant Cost: MP consumption is decreased. Consumes 1 Spirit Ore. Power 946. -->
 		<icon>icon.skill1401</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -536,6 +538,7 @@
 		<!-- Level 170 (+30 Cost): Instantly restores party members' HP. Enchant Cost: MP consumption is decreased. Consumes 4 Spirit Ore. Power 1170. -->
 		<icon>icon.skill1402</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -667,6 +670,7 @@
 		<!-- Summons party members to your location. The player being summoned must possess a Summoning Crystal. -->
 		<icon>icon.skill1403</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>-2</castRange>
 		<effectPoint>467</effectPoint>
@@ -707,6 +711,7 @@
 		<!-- Summons party members to your location. The player being summoned must possess a Summoning Crystal. Consumes 3 Spirit Ore. -->
 		<icon>icon.skill1404</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>-2</castRange>
 		<effectPoint>677</effectPoint>
@@ -773,6 +778,7 @@
 		<!-- Summons Feline King. Requires 2 Crystals: A-Grade. Consumes 1 additional crystal at 14 regular intervals. Takes away 10% of earned Exp. -->
 		<icon>icon.skill1406</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -800,6 +806,7 @@
 		<!-- Summons Magnus the Unicorn. Requires 2 Crystals: A-Grade. Consumes 1 additional crystal at 14 regular intervals. Takes away 10% of earned Exp. -->
 		<icon>icon.skill1407</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -827,6 +834,7 @@
 		<!-- Summons Spectral Lord. Requires 2 Crystals: A-Grade. Consumes 1 additional crystal at 14 regular intervals. Takes away 10% of earned Exp. -->
 		<icon>icon.skill1408</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<inheritElementals>true</inheritElementals>
@@ -856,6 +864,7 @@
 		<!-- Cancels your target's debuffs. Consumes 1 Einhasad Holy Water. -->
 		<icon>icon.skill1409</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>455</effectPoint>
@@ -880,6 +889,7 @@
 		<!-- Revives target from death in good health, retaining all buff/debuff effects except for Noblesse Blessing and Lucky Charm. Consumes 2 Einhasad Holy Water. -->
 		<icon>icon.skill1410</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -906,6 +916,7 @@
 		<!-- Makes a target temporarily immune to buffs/debuffs. -->
 		<icon>icon.skill1411</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>2</abnormalLevel>
@@ -942,6 +953,7 @@
 		<!-- Cancels a nearby target's magic casting. -->
 		<icon>icon.skill1412</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>150</castRange>
 		<effectPoint>-1</effectPoint>
@@ -962,6 +974,7 @@
 		<!-- Allows the Ancient Soul of Magnus to temporarily possess a party member. Consumes 40 Spirit Ore. -->
 		<icon>icon.skill1413</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>1</abnormalLevel>
@@ -1014,6 +1027,7 @@
 		<!-- Allows the Ancient Hero's Soul to temporarily possesses an alliance member. Consumes 40 Spirit Ore. -->
 		<icon>icon.skill1414</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -1097,6 +1111,7 @@
 		<!-- Temporarily increases an alliance member's resistance to buff cancelling and de-buff attacks. Effect 3. -->
 		<icon>icon.skill1415</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -1128,6 +1143,7 @@
 		<!-- Increases an alliance member's maximum CP and fully restores it. Consumes 20 Spirit Ore. -->
 		<icon>icon.skill1416</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -1223,6 +1239,7 @@
 		<!-- Level 170 (+30 Chance): Unleashes an elemental attack on nearby enemies that cancels their targets. Consumes 4 Spirit Ore. Enchant Chance: the success rate is increased. Power 65. -->
 		<icon>icon.skill1417</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1341,6 +1358,7 @@
 		<!-- Harness divine power to render your target temporarily invincible. -->
 		<icon>icon.skill1418</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -1374,6 +1392,7 @@
 		<!-- Consecutive strikes inflict a great amount of fire damage. You cannot move while casting the magic, and additional MP is consumed every time the effect is produced. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1419</icon>
 		<operateType>CA1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1422,6 +1441,7 @@
 		<!-- Consecutive strikes inflict a great amount of wind damage. You cannot move while casting the magic, and additional MP is consumed every time the effect is produced. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1420</icon>
 		<operateType>CA1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1470,6 +1490,7 @@
 		<!-- Consecutive strikes inflict a great amount of water damage. You cannot move while casting the magic, and additional MP is consumed every time the effect is produced. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1421</icon>
 		<operateType>CA1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1518,6 +1539,7 @@
 		<!-- Generates a symbol that produces a strong curse that decreases all abilities. Applies to all targets within the affected area. The effect disappears if you leave the area. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1422</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
@@ -1552,6 +1574,7 @@
 		<!-- Consecutive strikes inflict a great amount of dark damage. You cannot move while casting the magic, and additional MP is consumed every time the effect is produced. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1423</icon>
 		<operateType>CA1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1600,6 +1623,7 @@
 		<!-- Generates a field that sends a servitor to another dimension at regular intervals. Applies to all servitors in the affected area. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1424</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>GROUND</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>900</castRange>
@@ -1635,6 +1659,7 @@
 		<!-- Cancels all debuff of nearby allies. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1425</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -1673,6 +1698,7 @@
 		<!-- Heartily regenerates the HP of all alliance members in the applicable area. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1426</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -1708,6 +1734,7 @@
 		<!-- Imbues nearby clan and alliance members with the power of fire, rendering them momentarily invincible. Level 2 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1427</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -1745,6 +1772,7 @@
 		<!-- Greatly regenerates MP of party members. Level 3 or higher Spell Force required. Consumes 1 Magic Symbol. -->
 		<icon>icon.skill1428</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -1779,6 +1807,7 @@
 		<!-- Summons a party member. Consumes 4 Summon Crystals. -->
 		<icon>icon.skill1429</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>467</effectPoint>
 		<hitTime>15000</hitTime>
@@ -1809,6 +1838,7 @@
 		<!-- Meditate to increase MP regeneration. Your body is immobilized and your P. Def. decreased while meditating. The effect is cancelled if you are attacked. -->
 		<icon>icon.skill1430</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>

@@ -26,6 +26,7 @@
 							<xs:element name="abnormalVisualEffect" type="paramType" />
 							<xs:element name="activateRate" type="paramType" />
 							<xs:element name="affectLimit" type="paramType" />
+							<xs:element name="usableOnMounts" type="xs:string" />
 							<xs:element name="affectObject" type="paramType" />
 							<xs:element name="affectRange" type="paramType" />
 							<xs:element name="affectScope" type="paramType" />

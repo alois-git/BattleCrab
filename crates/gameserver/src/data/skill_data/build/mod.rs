@@ -70,6 +70,7 @@ pub(crate) fn build_skill(
             .unwrap_or_default(),
         affect_object: fields.affect_object(&source),
         affect_range: fields.int("affectRange", 0),
+        usable_on_mounts: fields.usable_on_mounts(),
         affect_limit: fields.affect_limit(),
         fan_range: fields.fan_range(),
         magic_type: fields.int("isMagic", 0),

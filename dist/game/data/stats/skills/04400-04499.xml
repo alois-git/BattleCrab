@@ -6,6 +6,7 @@
 		<!-- Level 3: Temporarily increases Casting Spd. Effect 3. -->
 		<icon>icon.skill1085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -36,6 +37,7 @@
 		<!-- Level 3: Temporarily increases M. Atk. Effect 3. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -65,6 +67,7 @@
 		<!-- Level 2: Temporarily increases Atk. Spd. Effect 2. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -93,6 +96,7 @@
 		<!-- Level 3: Temporarily increases Accuracy. Effect 3. -->
 		<icon>icon.skill1240</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -123,6 +127,7 @@
 		<!-- Level 3: Temporarily increases the probability of critical attack. Effect 3. -->
 		<icon>icon.skill1077</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -153,6 +158,7 @@
 		<!-- Level 3: Temporarily increases critical attack power. Effect 3. -->
 		<icon>icon.skill1242</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -183,6 +189,7 @@
 		<!-- Level 3: Temporarily increases evasion. Effect 3. -->
 		<icon>icon.skill1087</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2353,6 +2360,7 @@
 		<!-- Level 3: Instantly decreases resistance to water attacks and increases resistance to fire attacks. Effect 4. -->
 		<icon>icon.skill4280_new</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2413,6 +2421,7 @@
 		<!-- Level 3: Instantly decreases resistance to wind attacks and increases resistance to earth attacks. Effect 4. -->
 		<icon>icon.skill4281_new</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2473,6 +2482,7 @@
 		<!-- Level 3: Instantly decreases resistance to earth attacks and increases resistance to wind attacks. Effect 4. -->
 		<icon>icon.skill4282_new</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2533,6 +2543,7 @@
 		<!-- Level 3: Instantly decreases resistance to dark attacks and increases resistance to sacred attacks. Effect 4. -->
 		<icon>icon.skill4336_new</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2588,6 +2599,7 @@
 		<!-- Level 3: Instantly decreases resistance to sacred attacks and increases resistance to dark attacks. Effect 4. -->
 		<icon>icon.skill4275_new</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2639,6 +2651,7 @@
 	</skill>
 	<skill id="4468" toLevel="2" name="Area Buff - Wind Walk">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2701,6 +2714,7 @@
 		<!-- Level 11: Increases NPC's P. Atk. and P. Def. Effect 11. -->
 		<!-- Level 12: Increases NPC's P. Atk. and P. Def. Effect 12. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2949,6 +2963,7 @@
 	<skill id="4475" toLevel="1" name="Perfect Resist Bleeding">
 		<!-- Bleed attacks don't work on target. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>10</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3014,6 +3029,7 @@
 	</skill>
 	<skill id="4477" toLevel="12" name="NPC Frost Wall">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>FAN</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3110,6 +3126,7 @@
 		<!-- Increases resistance to cold attacks. Effect 4. -->
 		<icon>icon.skill1182</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3138,6 +3155,7 @@
 	</skill>
 	<skill id="4480" toLevel="1" name="Ice Fairy Curse Gloom">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>1800</abnormalTime>
@@ -3162,6 +3180,7 @@
 	</skill>
 	<skill id="4481" toLevel="1" name="Ice Fairy Hex">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>1800</abnormalTime>
@@ -3187,6 +3206,7 @@
 	<skill id="4482" toLevel="1" name="Ice Fairy Silence">
 		<icon>icon.skill1064</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
@@ -3319,6 +3339,7 @@
 		<!-- Level 12: Temporarily reduces P. Def. Effect 3. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3396,6 +3417,7 @@
 		<!-- Level 11: Instantly reduces M. Def. Effect 3. -->
 		<!-- Level 12: Instantly reduces M. Def. Effect 3. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>

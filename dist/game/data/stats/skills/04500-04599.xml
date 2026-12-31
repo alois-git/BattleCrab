@@ -105,6 +105,7 @@
 		<!-- The curse of the Raid Boss guardian spirit temporarily petrifies the target, immobilizing it like a stone. This curse cannot be undone and is cast when trying to slay a raid monster whose is 9 or more levels below that of the attacker. -->
 		<icon>icon.skill4111</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -123,6 +124,7 @@
 	</skill>
 	<skill id="4516" toLevel="1" name="Orfen Heal">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>100</effectPoint>
@@ -237,6 +239,7 @@
 		<!-- Greatly increases critical chance and the success rate of dagger skills. -->
 		<icon>icon.skill0016</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
@@ -255,6 +258,7 @@
 	</skill>
 	<skill id="4523" toLevel="1" name="Quest - BOSS Evasion">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -273,6 +277,7 @@
 	</skill>
 	<skill id="4524" toLevel="1" name="Quest - BOSS Bluff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
@@ -309,6 +314,7 @@
 	<skill id="4526" toLevel="1" name="Quest - BOSS Summon">
 		<isMagic>1</isMagic> <!-- Magic Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>76</magicLevel>
 		<effects>
@@ -319,6 +325,7 @@
 	</skill>
 	<skill id="4527" toLevel="1" name="Quest - BOSS Inc HP to Summoned">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -338,6 +345,7 @@
 	</skill>
 	<skill id="4528" toLevel="1" name="Quest - BOSS Movement to Summoned">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -357,6 +365,7 @@
 	</skill>
 	<skill id="4529" toLevel="1" name="Quest - Summoned Explosion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -372,6 +381,7 @@
 	</skill>
 	<skill id="4530" toLevel="1" name="Quest - Summoned HP Heal">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -388,6 +398,7 @@
 	</skill>
 	<skill id="4531" toLevel="1" name="Quest - Summoned MP Heal">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -590,6 +601,7 @@
 		<!-- Temporarily decreases Speed and Accuracy significantly. Guidance spell can remove the curse. -->
 		<icon>icon.skill1240</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
@@ -620,6 +632,7 @@
 		<!-- Temporarily decreases P. Def. and Speed significantly. Shield spell can remove the curse. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
@@ -650,6 +663,7 @@
 		<!-- Temporarily decreases P. Atk., M. Atk. and Atk. Spd. significantly. Might spell can remove the curse. -->
 		<icon>icon.skill1068</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
@@ -702,6 +716,7 @@
 	</skill>
 	<skill id="4544" toLevel="3" name="Quest - BOSS Weakness">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -767,6 +782,7 @@
 	</skill>
 	<skill id="4546" toLevel="1" name="Quest - Commune to Slate">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1000</castRange>
 		<effectRange>1500</effectRange>
@@ -776,6 +792,7 @@
 	<skill id="4547" toLevel="1" name="Gaze of Watcher">
 		<icon>icon.skill0131</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -792,6 +809,7 @@
 	</skill>
 	<skill id="4548" toLevel="1" name="Quest - Dispel Watcher Gaze">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1000</castRange>
 		<effectRange>1500</effectRange>
@@ -805,6 +823,7 @@
 	</skill>
 	<skill id="4549" toLevel="1" name="Quest - Unsealed Altar">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>3000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -812,6 +831,7 @@
 	</skill>
 	<skill id="4550" toLevel="1" name="Quest - Cursed Altar">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>3000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -830,6 +850,7 @@
 		<!-- Level 10: Infected with Hot Springs Rheumatism. While afflicted, your critical attack success rate is increased but P. Def. is decreased. Effect 10. -->
 		<icon>icon.skill1164</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -902,6 +923,7 @@
 		<!-- Level 10: Infected with Hot Springs Cholera. While afflicted, your Accuracy is increased but Evasion is decreased. Effect 10. -->
 		<icon>icon.skill1164</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -974,6 +996,7 @@
 		<!-- Level 10: Infected with Hot Springs Flu. While afflicted, your Atk. Spd. is increased but P. Atk. is decreased. Effect 10. -->
 		<icon>icon.skill1164</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1046,6 +1069,7 @@
 		<!-- Level 10: Infected with Hot Springs Malaria. While afflicted, your Casting Spd. is increased and MP consumption is decreased. Effect 10. -->
 		<icon>icon.skill1164</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1121,6 +1145,7 @@
 	</skill>
 	<skill id="4556" toLevel="1" name="Dispel Hot Spring Disease A_D">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -1136,6 +1161,7 @@
 	</skill>
 	<skill id="4557" toLevel="1" name="Dispel Hot Spring Disease B_D">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -1151,6 +1177,7 @@
 	</skill>
 	<skill id="4558" toLevel="1" name="Dispel Hot Spring Disease C_D">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -1182,6 +1209,7 @@
 	</skill>
 	<skill id="4560" toLevel="12" name="NPC Fire Burn">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1253,6 +1281,7 @@
 	</skill>
 	<skill id="4561" toLevel="12" name="NPC Fire Burn - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1323,6 +1352,7 @@
 	</skill>
 	<skill id="4562" toLevel="12" name="NPC Solar Flare">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1394,6 +1424,7 @@
 	</skill>
 	<skill id="4563" toLevel="12" name="NPC Solar Flare - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1464,6 +1495,7 @@
 	</skill>
 	<skill id="4564" toLevel="12" name="NPC Solar Flare - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1534,6 +1566,7 @@
 	</skill>
 	<skill id="4565" toLevel="12" name="NPC Eruption">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1608,6 +1641,7 @@
 	</skill>
 	<skill id="4566" toLevel="12" name="NPC Eruption - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1681,6 +1715,7 @@
 	</skill>
 	<skill id="4567" toLevel="12" name="NPC Eruption - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1754,6 +1789,7 @@
 	</skill>
 	<skill id="4568" toLevel="12" name="NPC AE Solar Flare">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1828,6 +1864,7 @@
 	</skill>
 	<skill id="4569" toLevel="12" name="NPC AE Solar Flare - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1901,6 +1938,7 @@
 	</skill>
 	<skill id="4570" toLevel="12" name="NPC AE Solar Flare - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1974,6 +2012,7 @@
 	</skill>
 	<skill id="4571" toLevel="12" name="NPC Blazing Circle">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2212,6 +2251,7 @@
 	</skill>
 	<skill id="4575" toLevel="2" name="NPC Clan Buff - Haste">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -2251,6 +2291,7 @@
 	</skill>
 	<skill id="4576" toLevel="3" name="NPC Clan Buff - Damage Shield">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -2308,6 +2349,7 @@
 		<!-- Level 12: Temporarily decreases Accuracy. Effect 3. -->
 		<icon>icon.skill1222</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2418,6 +2460,7 @@
 		<!-- Petrified. Total immobilization. -->
 		<icon>icon.skill4111</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>20</abnormalTime>
@@ -3040,6 +3083,7 @@
 	</skill>
 	<skill id="4585" toLevel="3" name="NPC Clan Buff - Berserk Might">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -3154,6 +3198,7 @@
 		<!-- Level 12: Reduces Evasion. Effect 3. -->
 		<icon>icon.skill1222</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -3272,6 +3317,7 @@
 		<!-- Level 12: Instantly reduces P. Atk. Effect 3. -->
 		<icon>icon.skill4037</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3380,6 +3426,7 @@
 	</skill>
 	<skill id="4588" toLevel="2" name="NPC Clan Buff - Berserk Haste">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -3480,6 +3527,7 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3605,6 +3653,7 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3729,6 +3778,7 @@
 		<!-- Level 12: Instantly reduces Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3853,6 +3903,7 @@
 		<!-- Level 12: Reduces P. Def. Effect 3. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -3988,6 +4039,7 @@
 		<!-- Level 12: Reduces P. Def. Effect 3. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -4122,6 +4174,7 @@
 		<!-- Level 12: Reduces P. Def. Effect 3. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -4243,6 +4296,7 @@
 	</skill>
 	<skill id="4595" toLevel="3" name="NPC Clan Buff - Acumen Shield">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -4309,6 +4363,7 @@
 		<!-- Level 12: Inflicts a wound that continually reduces HP. Effect 10. -->
 		<icon>icon.skill0096</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -4432,6 +4487,7 @@
 		<!-- Level 12: Inflicts a wound that continually reduces HP. Effect 10. -->
 		<icon>icon.skill0096</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -4554,6 +4610,7 @@
 		<!-- Level 12: Inflicts a wound that continually reduces HP. Effect 10. -->
 		<icon>icon.skill0096</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>

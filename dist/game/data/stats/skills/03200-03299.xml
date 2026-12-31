@@ -4,6 +4,7 @@
 		<!-- Active: Temporarily decreases the re-use time for magic skills. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -38,6 +39,7 @@
 		<!-- Active: Temporarily decreases the re-use time for song/dance skills. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -72,6 +74,7 @@
 		<!-- Active: Temporarily decreases the re-use times for all skills. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -116,6 +119,7 @@
 		<!-- Active: Increases your head size. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>0</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -135,6 +139,7 @@
 		<!-- Active: Allows you to reflect some of the damage you incurred back to the enemy for a certain amount of time. Excludes damage from skill or remote attacks. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -177,6 +182,7 @@
 		<!-- Active: Teleports party members to a village. Cannot be used in a specially designated place such as the GM Consultation Service. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -225,6 +231,7 @@
 		<!-- Active: Plays music. -->
 		<icon>icon.skill3123</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>
@@ -2061,6 +2068,7 @@
 		<!-- Taps into the magic of the bow to fire a curse-removing bolt. -->
 		<icon>icon.skill3260</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>500</castRange>
 		<coolTime>800</coolTime>
@@ -2097,6 +2105,7 @@
 		<!-- Taps into the magic of the bow to fire a harmless bolt. Warning: If you use this skill against a monster, it will flag you for PvP. -->
 		<icon>icon.skill3260</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>500</castRange>
 		<coolTime>800</coolTime>
@@ -2112,6 +2121,7 @@
 		<!-- Taps into the magic of the bow to fire two curse-removing bolts. There is a low chance that a targeted huge cursed pig will transform into a super huge cursed pig. -->
 		<icon>icon.skill3260</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>500</castRange>
 		<coolTime>800</coolTime>
@@ -2147,6 +2157,7 @@
 	<skill id="3263" toLevel="1" name="Blessed Resurrection">
 		<!-- Allows the use of Blessed Resurrection. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>PC_BODY</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<castRange>400</castRange>
@@ -2168,6 +2179,7 @@
 	<skill id="3264" toLevel="1" name="Blessed Escape">
 		<!-- Allows the use of Blessed Escape. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>200</hitTime>
@@ -2199,6 +2211,7 @@
 	<skill id="3265" toLevel="1" name="Mysterious Ability">
 		<!-- Increases the size of your head. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>0</abnormalLevel>
 		<abnormalTime>600</abnormalTime>
@@ -2215,6 +2228,7 @@
 	<skill id="3266" toLevel="1" name="Large Fireworks Ability">
 		<!-- Allows the use of Large Fireworks. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>

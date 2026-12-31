@@ -525,6 +525,7 @@
 		<hitTime>3000</hitTime>
 		<icon>icon.skill0070</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -604,6 +605,7 @@
 		<!-- Level 6: Poisons target, instantly decreasing HP. Effect 7. -->
 		<icon>icon.skill1168</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -1087,6 +1089,7 @@
 			<value level="7">0</value>
 		</mpConsume>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -1141,6 +1144,7 @@
 		<!-- Level 6: Poisons target, instantly decreasing HP. Effect 7. -->
 		<icon>icon.skill1168</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -1207,6 +1211,7 @@
 		<!-- Level 6: Poisons target, instantly decreasing HP. Effect 7. -->
 		<icon>icon.skill1168</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -1792,6 +1797,7 @@
 	</skill>
 	<skill id="3049" toLevel="2" name="Magic Damage: Increase Critical">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2117,6 +2123,7 @@
 	</skill>
 	<skill id="3059" toLevel="2" name="Special Ability: Critical Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -2137,6 +2144,7 @@
 	</skill>
 	<skill id="3060" toLevel="2" name="Special Ability: Critical Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -2161,6 +2169,7 @@
 		<!-- Level 3: A deadly toxin decreases your HP by the moment. Effect 7. -->
 		<icon>icon.skill1168</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>7</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2193,6 +2202,7 @@
 		<!-- Poisons target, temporarily reducing HP. Effect 7. -->
 		<icon>icon.skill1168</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>7</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2588,6 +2598,7 @@
 		<!-- Temporarily blocks the ability to use magic skills. -->
 		<icon>icon.skill1064</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2614,6 +2625,7 @@
 		<!-- Temporarily paralyzes target. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2716,6 +2728,7 @@
 		<!-- Temporarily blocks the ability to use magic skills. -->
 		<icon>icon.skill1064</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2746,6 +2759,7 @@
 		<!-- Temporarily paralyzes target. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2800,6 +2814,7 @@
 		<!-- Level 10: Chance: Provokes a target to attack during an ordinary physical attack. Power 659. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectPoint>
@@ -2848,6 +2863,7 @@
 		<!-- Level 10: Chance: Decreases a target's urge to attack during a general physical attack. Power 330. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectRange>400</effectRange>
@@ -2896,6 +2912,7 @@
 		<!-- Level 10: Chance: Burns up a target's MP during an ordinary physical attack. Power 88. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectRange>400</effectRange>
@@ -2933,6 +2950,7 @@
 		<!-- Chance: Momentarily decreases a target's speed during an ordinary physical attack. Effect 3. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -2969,6 +2987,7 @@
 		<!-- Chance: Momentarily decreases a target's Atk. Spd. during an ordinary physical attack. Effect 3. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3005,6 +3024,7 @@
 		<!-- Chance: Momentarily throws the target into a state of shock during an ordinary physical attack. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -3039,6 +3059,7 @@
 		<!-- Chance: Momentarily throws the target into a state of hold during an ordinary physical attack. The target cannot be affected by any additional hold attacks while the effect lasts. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3076,6 +3097,7 @@
 		<!-- Chance: Momentarily throws the target into a state of sleep during a general physical attack. The target cannot be affected by any additional sleep attacks while the effect lasts. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3113,6 +3135,7 @@
 		<!-- Chance: Momentarily throws the target into a state of paralysis during an ordinary physical attack. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3166,6 +3189,7 @@
 		<!-- Chance: Momentarily throws the target into a petrified state during a general physical attack. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -3201,6 +3225,7 @@
 		<!-- Chance: Momentarily throws the target into a state of fear and causes him to flee during a general physical attack. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -3244,6 +3269,7 @@
 		<!-- Level 10: Chance: Momentarily throws the target into a poisoned state during a general physical attack. Effect 8. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -3312,6 +3338,7 @@
 		<!-- Level 10: Chance: Momentarily throws the target into a bleeding state during a general physical attack. Effect 8. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -3372,6 +3399,7 @@
 		<!-- Chance: Momentarily blocks the target's magic skill during a general physical attack. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -3406,6 +3434,7 @@
 		<!-- Chance: Momentarily blocks all of the target's physical and magic skills during a general physical attack. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -3450,6 +3479,7 @@
 		<!-- Level 10: Chance: Burns up a target's MP during magic use. Power 88. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3488,6 +3518,7 @@
 		<!-- Chance: Momentarily decreases the target's speed during magic use. Effect 3. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3525,6 +3556,7 @@
 		<!-- Chance: Momentarily decreases the target's Atk. Spd. during magic use. Effect 3. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3562,6 +3594,7 @@
 		<!-- Chance: Momentarily throws the target into a state of shock during magic use. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>10</abnormalTime>
@@ -3597,6 +3630,7 @@
 		<!-- Chance: Momentarily throws the target into a state of hold during magic use. The target cannot be affected by any additional hold attacks while the effect lasts. -->
 		<icon>icon.skill3080</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>

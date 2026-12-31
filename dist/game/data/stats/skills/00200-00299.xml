@@ -2010,6 +2010,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases one's Speed. Enchant Cost: MP consumption is decreased. Effect 2. -->
 		<icon>icon.skill0230</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -3147,6 +3148,7 @@
 		<!-- Engraves on the ancient holy artifact guarding the castle of which you are the ruler. -->
 		<icon>icon.skill0246</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>HOLYTHING</targetType>
 		<castRange>85</castRange>
 		<effectRange>400</effectRange>
@@ -3166,6 +3168,7 @@
 		<!-- Establishes a headquarters during a siege that aids in recovery and reinforcement of forces. Consumes 300 Gemstones: C-Grade. -->
 		<icon>icon.skill0247</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>4000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -5886,6 +5889,7 @@
 		<!-- Level 170 (+30 Cost): Regenerates HP. Enchant Cost: MP consumption is decreased. Power 546. -->
 		<icon>icon.skill0262</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -8644,6 +8648,7 @@
 		<!-- Level 6: Summons Viper Cubic. Viper Cubic uses magic that poisons a targeted enemy. Requires 6 Crystals: D-Grade. -->
 		<icon>icon.skill0278</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -8767,6 +8772,7 @@
 		<!-- Level 170 (+30 Cost): Strikes an enemy with lightning, instantly paralyzing them. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill0279</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalTime>30</abnormalTime>
 		<abnormalType>PARALYZE</abnormalType>
@@ -9785,6 +9791,7 @@
 		<!-- Level 130 (+30 Power): Summons a Dark Panther capable of agile attacks. When summoning it, 4 Crystals: C-Grade will be consumed. Afterwards, 4 additional crystals will be consumed at a regular interval for 4 times. 15% of acquired Exp will also be consumed. Enchant Power: the servitor's power is increased. -->
 		<icon>icon.skill0283</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -10646,6 +10653,7 @@
 		<!-- Level 170 (+30 Cost): Absorbs an enemy's HP. Enchant Cost: MP consumption is decreased. Power 54 -->
 		<icon>icon.skill0289</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -11238,6 +11246,7 @@
 		<!-- Level 130 (+30 Power): Summons a siege weapon capable of movement in general mode and of remote attack in siege mode in which the weapon is in immobile state. Switching modes takes 30 seconds. Summoning requires 120 Crystals: B-Grade. For each additional minute 30 Gemstones: B-Grade will be consumed. Enchant Power: the servitor's power is increased. -->
 		<icon>icon.skill0299</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>300000</hitTime>
 		<itemConsumeCount>120</itemConsumeCount>

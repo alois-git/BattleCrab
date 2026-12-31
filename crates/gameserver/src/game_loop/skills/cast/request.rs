@@ -468,6 +468,11 @@ fn allowed_target(
         return None;
     }
     let player = world.objects.get_component::<Player>(&object_id)?;
+    // As on aCis, the player gets no message.
+    if !conditions::can_cast_on_mount(player, skill) {
+        attempt.refuse(world);
+        return None;
+    }
     let target_oid = match resolve_cast_target(
         world,
         player,

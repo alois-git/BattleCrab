@@ -641,3 +641,38 @@ fn wyvern_breath_hits_hostile_players_but_no_monsters() {
     affected.sort();
     assert_eq!(affected, vec![target, flagged]);
 }
+
+/// Boom Attack (4139): full damage next to the monster, 30 % at the edge of the area.
+#[test]
+fn an_explosion_is_weaker_at_its_edge() {
+    let (mut world, _db, _l) = cast_test_world();
+    let bomber = 9001;
+    add_test_npc(&mut world, bomber, 20001, "Monster", 40, 0, 0, 0);
+    let boom_attack = skill_from_dist(4139);
+    let radius = boom_attack.affect_range;
+    let mut damage_at = |client, player, x| {
+        let _ = ingame_caster(&mut world, client, player, x, 0);
+        let vitals = world.objects.get_component_mut::<Vitals>(&player).unwrap();
+        (vitals.max_hp, vitals.cur_hp) = (100_000, 100_000.0);
+        world.force_roll(500);
+        crate::game_loop::skills::effects::apply_skill_effects(
+            &mut world,
+            bomber,
+            player,
+            &boom_attack,
+        );
+        world.clear_forced_rolls();
+        100_000.0
+            - world
+                .objects
+                .get_component::<Vitals>(&player)
+                .unwrap()
+                .cur_hp
+    };
+    let (close, at_the_edge) = (damage_at(2, 2002, 0), damage_at(3, 2003, radius));
+    assert!(close >= 10.0, "{close}");
+    assert!(
+        (at_the_edge / close - 0.3).abs() < 0.05,
+        "{at_the_edge} {close}"
+    );
+}

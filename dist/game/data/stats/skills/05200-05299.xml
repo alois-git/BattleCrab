@@ -4,6 +4,7 @@
 		<!-- Regenerates MP. -->
 		<icon>icon.skill1013</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<castRange>400</castRange>
 		<effectPoint>
@@ -44,6 +45,7 @@
 		<!-- Temporarily lowers the probability of magic being canceled due to damage taken taken. -->
 		<icon>icon.skill1078</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -209,6 +211,7 @@
 		<!-- Curse of the Pig: Instantly reduces Speed. Effect 1. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -238,6 +241,7 @@
 		<!-- Curse of the Pig: Instantly reduces Atk. Spd. Effect 1. -->
 		<icon>icon.skill4038</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -267,6 +271,7 @@
 		<!-- Temporarily increases Speed. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -287,6 +292,7 @@
 		<!-- Temporarily increases P. Def. Effect 3. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -307,6 +313,7 @@
 		<!-- Temporarily increases maximum HP. Effect 6. -->
 		<icon>icon.skill1045</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>7</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -327,6 +334,7 @@
 		<!-- Uses damage inflicted upon an enemy to temporarily restore HP. Excludes damage inflicted by skill or remote attack. Effect 4. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>5</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -347,6 +355,7 @@
 		<!-- Temporarily increases ability to restore HP. Effect 3. -->
 		<icon>icon.skill1044</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -367,6 +376,7 @@
 		<!-- Temporarily increases Atk. Spd. Effect 1. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -387,6 +397,7 @@
 		<!-- Temporarily increases maximum MP. Effect 6. -->
 		<icon>icon.skill1048</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>7</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -407,6 +418,7 @@
 		<!-- Temporarily increases Casting Spd. Effect 3. -->
 		<icon>icon.skill1085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -427,6 +439,7 @@
 		<!-- Temporarily decreases the probability of magic being canceled due to damage taken. Effect 1. -->
 		<icon>icon.skill1078</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -447,6 +460,7 @@
 		<!-- Temporarily increases M. Atk. Effect 1. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>

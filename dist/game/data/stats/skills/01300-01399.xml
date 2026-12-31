@@ -6,6 +6,7 @@
 		<!-- Level 3: Cures a servitor's bleeding and poisoning up to Effect 9. -->
 		<icon>icon.skill1300</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -46,6 +47,7 @@
 		<!-- Cancels the Summoner's state of hold/paralysis and the reduced state of Atk. Spd./Speed of effect 3 or below. -->
 		<icon>icon.skill1301</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<castRange>600</castRange>
 		<effectPoint>582</effectPoint>
@@ -127,6 +129,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases critical attack rate of magic attacks. Enchant Cost: MP consumption is decreased. Effect 2. -->
 		<icon>icon.skill1303</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -319,6 +322,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases shield defense power. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1304</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -497,6 +501,7 @@
 		<!-- Level 170 (+30 Cost): Restores alliance members' CP. Enchant Cost: MP consumption is decreased. Power 687. -->
 		<icon>icon.skill1305</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -702,6 +707,7 @@
 		<!-- Level 170 (+30 Cost): Regenerates CP. Enchant Cost: MP consumption is decreased. Power 858. -->
 		<icon>icon.skill1306</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -919,6 +925,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases the effectiveness of HP regeneration magic for party members. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1307</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -1079,6 +1086,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases one's party members' critical attack rate. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1308</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -1251,6 +1259,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases party members' Accuracy. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1309</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -1436,6 +1445,7 @@
 		<!-- Level 170 (+30 Cost): For a certain time period, allows one's party members to partially restore HP using damage inflicted upon the enemy. Excludes damage from skill or remote attack. Enchant Cost: MP consumption is decreased. Effect 4. -->
 		<icon>icon.skill1310</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -1609,6 +1619,7 @@
 		<!-- Level 170 (+30 Cost): For a certain time period, increases one's party members' maximum HP and restores the increased portion of their HP. Enchant Cost: MP consumption is decreased. Effect 6. -->
 		<icon>icon.skill1311</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -1765,6 +1776,7 @@
 		<!-- Tries to catch fish at a fishing spot. One must be equipped with a fishing rod and a bait or lure to use this skill. -->
 		<icon>icon.skill1312</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -1784,6 +1796,7 @@
 		<!-- Pump the fishing line. Use it when the fish is tired. -->
 		<icon>icon.skill1313</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -1834,6 +1847,7 @@
 		<!-- Reel the fishing line. Use it when the fish is fighting hard. -->
 		<icon>icon.skill1314</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -1969,6 +1983,7 @@
 		<!-- Can read Dwarven recipe books. -->
 		<icon>icon.skill0172</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -1980,6 +1995,7 @@
 		<!-- Can read common recipe books. -->
 		<icon>icon.skill0172</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -1991,6 +2007,7 @@
 		<!-- Buff/debuff effects are retained after death. However, Noblesse Blessing and Lucky Charm are lost as normal. Consumes 5 Spirit Ore. -->
 		<icon>icon.skill1323</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2015,6 +2032,7 @@
 		<!-- Summons 20 Greater CP Potions. Consumes 50 Soul Ore. -->
 		<icon>icon.skill1324</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>20000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2041,6 +2059,7 @@
 		<!-- Decreases the chance of suffering death penalties if killed during a Boss or Raid War. Consumes 4 A-Grade Lucky Charms. Effect 6. -->
 		<icon>icon.skill1325</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>6</abnormalLevel>
@@ -2069,6 +2088,7 @@
 		<!-- Borrows power from the four energy forces to launch a devastating elemental attack over an area. Power 250. -->
 		<icon>icon.skill1326</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2097,6 +2117,7 @@
 		<!-- Borrows power from eight energy forces to launch a devastating elemental attack over an area. Power 400. -->
 		<icon>icon.skill1327</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2132,6 +2153,7 @@
 		<!-- Level 8: Summons Storm Cubic for party members. Storm Cubic uses magic that damages a targeted enemy. Requires 52 Crystals: D-Grade. -->
 		<icon>icon.skill1328</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -2211,6 +2233,7 @@
 		<!-- Level 9: Summons Aqua Cubic for party members. Aqua Cubic uses magic that damages a targeted enemy over time. Requires 28 Crystals: D-Grade. -->
 		<icon>icon.skill1329</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -2294,6 +2317,7 @@
 		<!-- Level 8: Summons Phantom Cubic for party members. Phantom Cubic uses magic that decreases P. Atk, P. Def, and Atk. Spd. of a targeted enemy. Requires 28 Crystals: D-Grade. -->
 		<icon>icon.skill1330</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -2407,6 +2431,7 @@
 		<!-- Level 130 (+30 Power): Summons a Feline Queen, a servitor. Requires 4 Crystals: C-Grade. While active, 5% of earned Exp will be consumed, along with 3 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1331</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2552,6 +2577,7 @@
 		<!-- Level 130 (+30 Power): Summons a Unicorn Seraphim, a servitor. Requires 4 Crystals: C-Grade. While active, 5% of earned Exp will be consumed, along with 3 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1332</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2697,6 +2723,7 @@
 		<!-- Level 130 (+30 Power): Summons a Nightshade, a servitor. Requires 4 Crystals: C-Grade. While active, 5% of earned Exp will be consumed, along with 3 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1333</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2839,6 +2866,7 @@
 		<!-- Level 130 (+30 Power): Summons Cursed Man from a corpse. Consumes 3 Crystals: Grade C during summoning, and 4 additional Crystals will be consumed at a regular interval for 4 times. Also, 15% of acquired Exp. will be consumed. Enchant Power: the servitor's power is increased. -->
 		<icon>icon.skill1334</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<castRange>40</castRange>
 		<effectRange>400</effectRange>
@@ -2929,6 +2957,7 @@
 		<!-- Balances party members' HP. -->
 		<icon>icon.skill1335</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -2948,6 +2977,7 @@
 		<!-- Instantly blocks the use of enemy's physical/magic skills. -->
 		<icon>icon.skill1336</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -2976,6 +3006,7 @@
 		<!-- Instantly decreases an enemy's Speed, P. Def., Evasion, M. Atk., Casting Spd. and critical rate of damage magic. -->
 		<icon>icon.skill1337</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -3031,6 +3062,7 @@
 		<!-- Instantly decreases an enemy's resistance to buff canceling attacks and resistance to debuff attacks. Increases MP consumption of physical and magic skills. MP is continuously decreased. -->
 		<icon>icon.skill1338</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3080,6 +3112,7 @@
 		<!-- Creates a vortex that connects to the dimension of fire. While launching a fire attack, it instantly decreases the enemy's resistance to fire attack, Speed, Atk. Spd. And Casting Spd at the same time. Decreases MP continuously. Over-hit is possible. Power 140. -->
 		<icon>icon.skill1339</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3133,6 +3166,7 @@
 		<!-- Creates a vortex that connects to the dimension of water. While launching a water attack, it instantly decreases the enemy's resistance to water attack, Speed, Atk. Spd., and Casting Spd at the same time. Decreases MP continuously. Over-hit is possible. Power 140. -->
 		<icon>icon.skill1340</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3186,6 +3220,7 @@
 		<!-- Creates a vortex that connects to the dimension of wind. While launching a wind attack, it instantly decreases the enemy's resistance to wind attack, Speed, Atk. Spd., and Casting Spd at the same time. Decreases MP continuously. Over-hit is possible. Power 140. -->
 		<icon>icon.skill1341</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3239,6 +3274,7 @@
 		<!-- Creates a vortex that connects to the dimension of light. While launching a light magic attack, it instantly decreases the enemy's resistance to light attack and decreases MP continuously. Power 139. -->
 		<icon>icon.skill1342</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3281,6 +3317,7 @@
 		<!-- Creates a vortex that connects to the dimension of darkness. While launching a dark magic attack, it absorbs HP, instantly decreases the enemy's resistance to dark attack and decreases MP continuously. Power 111. -->
 		<icon>icon.skill1343</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3320,6 +3357,7 @@
 		<!-- Removes buffs that increase Atk. Spd. and Speed from nearby enemies. -->
 		<icon>icon.skill1344</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3343,6 +3381,7 @@
 		<!-- Removes buffs that increase M. Atk and Casting Spd. from nearby enemies. -->
 		<icon>icon.skill1345</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3366,6 +3405,7 @@
 		<!-- The spirit of an ancient warrior takes possession of the servitor for a certain period of time. Consumes 10 spirit ores. -->
 		<icon>icon.skill1346</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3428,6 +3468,7 @@
 		<!-- The spirit of an ancient wizard takes possession of the servitor for a certain period of time. Consumes 10 spirit ores. -->
 		<icon>icon.skill1347</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3485,6 +3526,7 @@
 		<!-- The spirit of an ancient assassin takes possession of the servitor for a certain period of time. Consumes 10 spirit ores. -->
 		<icon>icon.skill1348</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3540,6 +3582,7 @@
 		<!-- The spirit of an ancient hero takes possession of the servitor for a certain period of time. Consumes 20 spirit ores. -->
 		<icon>icon.skill1349</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3622,6 +3665,7 @@
 		<!-- Removes buffs that increase Atk. Spd. and Speed from an enemy. -->
 		<icon>icon.skill1350</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-662</effectPoint>
@@ -3643,6 +3687,7 @@
 		<!-- Removes buffs that increase M. Atk and Casting Spd. from an enemy. -->
 		<icon>icon.skill1351</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-666</effectPoint>
@@ -3664,6 +3709,7 @@
 		<!-- Temporarily increases resistance to fire/water/wind/earth attack. Effect 3. -->
 		<icon>icon.skill1352</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -3704,6 +3750,7 @@
 		<!-- Temporarily increases resistance to dark/sacred attack. Effect 3. -->
 		<icon>icon.skill1353</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -3734,6 +3781,7 @@
 		<!-- Temporarily increases resistance to buff cancel and de-buff attack. Effect 3. -->
 		<icon>icon.skill1354</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -3764,6 +3812,7 @@
 		<!-- The spirit of an ancient wizard temporarily possesses the user. Consumes 5 spirit ores. -->
 		<icon>icon.skill1355</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
@@ -3822,6 +3871,7 @@
 		<!-- The spirit of an ancient warrior temporarily possesses the user. Consumes 5 spirit ores. -->
 		<icon>icon.skill1356</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
@@ -3885,6 +3935,7 @@
 		<!-- The spirit of an ancient assassin temporarily possesses the user. Consumes 5 spirit ores. -->
 		<icon>icon.skill1357</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
@@ -3941,6 +3992,7 @@
 		<!-- Removes buffs that increase P. Def from a targeted enemy. Temporarily decreases P. Def and prevents enemy from receiving the buff that will increase P. Def. again. -->
 		<icon>icon.skill1358</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>10</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -3970,6 +4022,7 @@
 		<!-- Removes buffs that increase Speed from a targeted enemy. Temporarily decreases Speed and prevents enemy from receiving removed buffs that will increase Speed again. -->
 		<icon>icon.skill1359</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>10</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -3999,6 +4052,7 @@
 		<!-- Removes buffs that increase P. Def from nearby enemies. Temporarily decreases P. Def and prevents enemies from receiving removed buffs that will increase their P. Def. again. -->
 		<icon>icon.skill1360</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -4030,6 +4084,7 @@
 		<!-- Removes buffs that increase Speed from nearby enemies. Temporarily decreases Speed and prevents enemies from receiving removed buffs that will increase their Speed again. -->
 		<icon>icon.skill1361</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -4061,6 +4116,7 @@
 		<!-- Temporarily increases party members' resistance to buff cancel and de-buff attack. Effect 3. -->
 		<icon>icon.skill1362</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>3</abnormalLevel>
@@ -4091,6 +4147,7 @@
 		<!-- The spirits of ancient heroes temporarily possess one's party members. Consumes 40 spirit ores. -->
 		<icon>icon.skill1363</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>2</abnormalLevel>
@@ -4173,6 +4230,7 @@
 		<!-- Temporarily increases alliance members' critical power. Effect 3. -->
 		<icon>icon.skill1364</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -4199,6 +4257,7 @@
 		<!-- Temporarily increases alliance members' M. Atk. Effect 3. -->
 		<icon>icon.skill1365</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -4225,6 +4284,7 @@
 		<!-- Instantly decreases nearby enemies' Speed, M. Def., Accuracy, P. Atk. and Atk. Spd, as well as the success rate and power of critical attacks. -->
 		<icon>icon.skill1366</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -4287,6 +4347,7 @@
 		<!-- Temporarily decreases enemy's alliance members' healing from heal spells and increases chance of buffs being removed. -->
 		<icon>icon.skill1367</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -4526,6 +4587,7 @@
 		<!-- Temporarily yet significantly increases P. Atk., P. Def., and resistance to buff canceling attacks for alliance and clan members. Consumes 80 Spirit Ore. -->
 		<icon>icon.skill1374</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>ALLIANCE</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -4564,6 +4626,7 @@
 		<!-- Instantly and significantly decreases nearby enemies' P. Def., M. Def., Evasion, and Shield defense probability, and increases the chance of negating the effects of magical damage, and blocks all physical and magic skill effects. Consumes 80 Spirit Ore. -->
 		<icon>icon.skill1375</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -4621,6 +4684,7 @@
 		<!-- Instantly instills fear into enemies and causes them to flee with increased Speed (momentum). Consumes 80 Spirit Ore. -->
 		<icon>icon.skill1376</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -4682,6 +4746,7 @@
 		<!-- Level 10: Diabolically charms an enemy's summon to attack its own master. Consumes 5 Spirit Ore. -->
 		<icon>icon.skill1380</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -4825,6 +4890,7 @@
 		<!-- Level 170 (+30 Chance): Terrifies nearby enemies, causing them to flee. Enchant Chance: the success rate is increased. -->
 		<icon>icon.skill1381</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -5046,6 +5112,7 @@
 		<!-- Level 170 (+30 Chance): Decreases the M. Def. of enemies near a Summoner. Consumes 5 Cursed Bones. Enchant Chance: the success rate is increased. Effect 3. -->
 		<icon>icon.skill1382</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -5192,6 +5259,7 @@
 		<!-- Level 5: Decreases the fire attack resistance of enemies surrounding the servitor. Consumes 3 Spirit Ore. Effect 4. -->
 		<icon>icon.skill1383</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -5266,6 +5334,7 @@
 		<!-- Level 5: Decreases the water attack resistance of enemies surrounding the servitor. Consumes 3 Spirit Ore. Effect 4. -->
 		<icon>icon.skill1384</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -5340,6 +5409,7 @@
 		<!-- Level 5: Decreases the wind attack resistance of enemies surrounding the servitor. Consumes 3 Spirit Ore. Effect 4. -->
 		<icon>icon.skill1385</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -5410,6 +5480,7 @@
 		<!-- Decreases your enemies' Casting Spd. Effect 3. -->
 		<icon>icon.skill1386</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -5474,6 +5545,7 @@
 		<!-- Level 3: Summons 100-400 cursed bones. Consumes 160 Spirit Ore. -->
 		<icon>icon.skill1387</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>10000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -5551,6 +5623,7 @@
 		<!-- Level 3: Temporarily increases your target's P. Atk. Consumes 3 Spirit Ore. Effect 3. -->
 		<icon>icon.skill1388</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -5608,6 +5681,7 @@
 		<!-- Level 3: Temporarily increases your target's P. Def. Consumes 3 Spirit Ore. Effect 3. -->
 		<icon>icon.skill1389</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -5665,6 +5739,7 @@
 		<!-- Level 3: Temporarily increases your party's P. Atk. Consumes 12 Spirit Ore. Effect 3. -->
 		<icon>icon.skill1390</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -5722,6 +5797,7 @@
 		<!-- Level 3: Temporarily increases your party's P. Def. Consumes 12 Spirit Ore. Effect 3. -->
 		<icon>icon.skill1391</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -5779,6 +5855,7 @@
 		<!-- Level 3: Temporarily increases your target's resistance to sacred attacks. Effect 3. -->
 		<icon>icon.skill1392</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -5826,6 +5903,7 @@
 		<!-- Level 3: Temporarily increases your target's resistance to dark attacks. Effect 3. -->
 		<icon>icon.skill1393</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -5931,6 +6009,7 @@
 		<!-- Level 170 (+30 Chance): Puts your target to sleep. The target may not be put to sleep again while the spell remains in effect. Enchant Chance: the success rate is increased. -->
 		<icon>icon.skill1394</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -6095,6 +6174,7 @@
 		<!-- Level 130 (+30 Cost): Banishes an enemy's servitor to another dimension. Consumes 5 Spirit Ore. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1395</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-227</effectPoint>
@@ -6261,6 +6341,7 @@
 		<!-- Level 170 (+30 Chance): Temporarily increases an enemy's skill MP consumption. Enchant Chance: the success rate is increased. Effect 3. -->
 		<icon>icon.skill1396</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -6423,6 +6504,7 @@
 		<!-- Level 3: Temporarily decreases your target's MP consumption rate for skills. Consumes 3 Spirit Ore. Effect 3. -->
 		<icon>icon.skill1397</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -6556,6 +6638,7 @@
 		<!-- Level 170 (+30 Cost): Burns up an enemy's MP. Enchant Cost: MP consumption is decreased. Power 162. -->
 		<icon>icon.skill1398</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-100</effectPoint>
@@ -6755,6 +6838,7 @@
 		<!-- Level 170 (+30 Cost): Burns up nearby enemies' MP. Enchant Cost: MP consumption is decreased. Power 81. -->
 		<icon>icon.skill1399</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>

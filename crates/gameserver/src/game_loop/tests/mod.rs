@@ -1089,6 +1089,7 @@ fn cast_test_world() -> (World, db::CmdRx, UnboundedReceiver<LoginLinkCommand>) 
     data.player_templates = crate::data::PlayerTemplateData::from_vec(vec![template]);
 
     let base = Skill {
+        usable_on_mounts: Vec::new(),
         charge_consume: 0,
         damage_directly_to_hp: false,
         self_continuous: false,
@@ -2382,6 +2383,7 @@ fn passive_clan_test_skill(id: i32) -> Skill {
     use crate::model::skill::effects::{SkillEffect, StatModifierEffect};
     use crate::model::stats::{Stat, StatModifierType};
     Skill {
+        usable_on_mounts: Vec::new(),
         charge_consume: 0,
         damage_directly_to_hp: false,
         self_continuous: false,

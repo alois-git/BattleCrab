@@ -18,6 +18,7 @@ fn cure_poison_dispels_matching_poison_debuff() {
     // The values of the real skills: Poison (129) has abnormal level 3 at level 1 and 7 at
     // level 4, and Cure Poison (1012) removes up to 3.
     let poison = |level: i32, abnormal_level: i32| Skill {
+        usable_on_mounts: Vec::new(),
         charge_consume: 0,
         damage_directly_to_hp: false,
         self_continuous: false,
@@ -96,6 +97,7 @@ fn cure_poison_dispels_matching_poison_debuff() {
     world.data.skill_data.insert_for_test(poison(1, 3));
     world.data.skill_data.insert_for_test(poison(4, 7));
     world.data.skill_data.insert_for_test(Skill {
+        usable_on_mounts: Vec::new(),
         charge_consume: 0,
         damage_directly_to_hp: false,
         self_continuous: false,
@@ -229,6 +231,7 @@ mod dispel_by_category {
     /// `can_be_dispelled`/`is_debuff`/`effects` per case.
     fn base_skill(id: i32, name: &str) -> Skill {
         Skill {
+            usable_on_mounts: Vec::new(),
             charge_consume: 0,
             damage_directly_to_hp: false,
             self_continuous: false,

@@ -113,6 +113,7 @@
 	</skill>
 	<skill id="4601" toLevel="3" name="NPC Clan Buff - Acumen Focus">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -179,6 +180,7 @@
 		<!-- Level 12: Reduces P. Atk. Effect 3. -->
 		<icon>icon.skill4037</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -314,6 +316,7 @@
 		<!-- Level 12: Reduces P. Atk. Effect 3. -->
 		<icon>icon.skill4037</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -448,6 +451,7 @@
 		<!-- Level 12: Reduces P. Atk. Effect 3. -->
 		<icon>icon.skill4037</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -822,6 +826,7 @@
 	</skill>
 	<skill id="4608" toLevel="2" name="NPC Clan Buff - Berserk">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -909,6 +914,7 @@
 	</skill>
 	<skill id="4609" toLevel="4" name="NPC Clan Buff - Vampiric Rage">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -960,6 +966,7 @@
 	</skill>
 	<skill id="4610" toLevel="3" name="NPC Clan Buff - Focus">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -1004,6 +1011,7 @@
 	</skill>
 	<skill id="4611" toLevel="3" name="NPC Clan Buff - Death Whisper">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -1106,6 +1114,7 @@
 	</skill>
 	<skill id="4613" toLevel="12" name="NPC Clan Heal">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -1244,6 +1253,7 @@
 		<!-- Level 12: You suffer a wound that continually reduces HP. Effect 10. -->
 		<icon>icon.skill0096</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1340,6 +1350,7 @@
 	</skill>
 	<skill id="4616" toLevel="1" name="Fake Petrificiation">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>360</abnormalTime>
@@ -1357,6 +1368,7 @@
 	</skill>
 	<skill id="4617" toLevel="1" name="Dispel Petrification">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>100</effectPoint>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -1371,6 +1383,7 @@
 	</skill>
 	<skill id="4618" toLevel="1" name="NPC Cancel PC Target">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>400</castRange>
 		<effectPoint>-100</effectPoint>
@@ -1389,6 +1402,7 @@
 	</skill>
 	<skill id="4619" toLevel="1" name="NPC Dispel Sleep">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>100</effectPoint>
@@ -1408,6 +1422,7 @@
 		<!-- A temporary paralysis which prevents movement. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -1472,6 +1487,7 @@
 	</skill>
 	<skill id="4621" toLevel="12" name="NPC AE - 80% HP Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1548,6 +1564,7 @@
 	</skill>
 	<skill id="4622" toLevel="12" name="NPC AE - 80% HP Drain - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1623,6 +1640,7 @@
 	</skill>
 	<skill id="4623" toLevel="12" name="NPC AE - 80% HP Drain - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1700,6 +1718,7 @@
 		<!-- Decreases recovery from heal spells -->
 		<icon>icon.skill1269</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
@@ -1747,6 +1766,7 @@
 		<!-- Level 12: Decreases Speed. Effect 3. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1809,6 +1829,7 @@
 	</skill>
 	<skill id="4626" toLevel="12" name="NPC Buff - Physical Barrier">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1895,6 +1916,7 @@
 	</skill>
 	<skill id="4627" toLevel="12" name="NPC Buff - Magical Barrier">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1982,11 +2004,13 @@
 	<skill id="4628" toLevel="1" name="Mysterious Aura">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="4629" toLevel="12" name="NPC MR - HP Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2060,6 +2084,7 @@
 	</skill>
 	<skill id="4630" toLevel="12" name="NPC MR - Twister">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2131,6 +2156,7 @@
 	</skill>
 	<skill id="4631" toLevel="3" name="NPC Buff - Acumen Shield WildMagic">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2190,6 +2216,7 @@
 	</skill>
 	<skill id="4632" toLevel="3" name="NPC Buff - Acumen Empower WildMagic">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2249,6 +2276,7 @@
 	</skill>
 	<skill id="4633" toLevel="3" name="NPC Buff - Acumen Empower Berserk">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2344,6 +2372,7 @@
 	</skill>
 	<skill id="4634" toLevel="3" name="NPC Buff - Acumen Empower DamageShield">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2403,6 +2432,7 @@
 	</skill>
 	<skill id="4635" toLevel="3" name="NPC Buff - Acumen Berserk WildMagic">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2507,6 +2537,7 @@
 	</skill>
 	<skill id="4636" toLevel="3" name="NPC Buff - Acumen Berserk DamageShield">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2611,6 +2642,7 @@
 	</skill>
 	<skill id="4637" toLevel="3" name="NPC Buff - Acumen WildMagic DamageShield">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -2670,6 +2702,7 @@
 	</skill>
 	<skill id="4638" toLevel="3" name="NPC Clan Buff - Acumen Empower WildMagic">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -2732,6 +2765,7 @@
 	</skill>
 	<skill id="4639" toLevel="3" name="NPC Clan Buff - Acumen Empower Berserk">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>CLAN</affectObject>
@@ -2832,6 +2866,7 @@
 		<!-- You are in an unconscious state that prohibits movement. -->
 		<icon>icon.skill4046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY_ONLY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3231,6 +3266,7 @@
 		<!-- Level 12: A deadly toxin contaminates your bloodstream, gradually reducing your HP. Effect 10. -->
 		<icon>icon.skill4036</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3323,6 +3359,7 @@
 	</skill>
 	<skill id="4650" toLevel="1" name="NPC AE - Dispel Hold">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3340,6 +3377,7 @@
 	</skill>
 	<skill id="4651" toLevel="3" name="NPC AE - Dispel Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3373,6 +3411,7 @@
 	</skill>
 	<skill id="4652" toLevel="1" name="NPC AE - Dispel Silence">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3390,6 +3429,7 @@
 	</skill>
 	<skill id="4653" toLevel="12" name="NPC Corpse Life Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>PC_BODY</targetType>
 		<castRange>400</castRange>
 		<effectRange>900</effectRange>
@@ -3461,6 +3501,7 @@
 	</skill>
 	<skill id="4654" toLevel="12" name="NPC Death Link">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3530,6 +3571,7 @@
 	</skill>
 	<skill id="4655" toLevel="12" name="NPC Death Link - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3598,6 +3640,7 @@
 	</skill>
 	<skill id="4656" toLevel="12" name="NPC Death Link - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3668,6 +3711,7 @@
 		<!-- You are immobilized, as if rooted to the ground by an unseen force. -->
 		<icon>icon.skill4047</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3751,6 +3795,7 @@
 		<!-- You are immobilized, as if rooted to the ground by an unseen force. -->
 		<icon>icon.skill4047</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3833,6 +3878,7 @@
 		<!-- You are immobilized, as if rooted to the ground by an unseen force. -->
 		<icon>icon.skill4047</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3915,6 +3961,7 @@
 		<!-- You are in an unconscious state that prohibits movement. -->
 		<icon>icon.skill4046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -3999,6 +4046,7 @@
 		<!-- You are in an unconscious state that prohibits movement. -->
 		<icon>icon.skill4046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -4082,6 +4130,7 @@
 		<!-- You are in an unconscious state that prohibits movement. -->
 		<icon>icon.skill4046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -4176,6 +4225,7 @@
 	</skill>
 	<skill id="4664" toLevel="12" name="NPC 100% HP Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4249,6 +4299,7 @@
 	</skill>
 	<skill id="4665" toLevel="12" name="NPC 100% HP Drain - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4321,6 +4372,7 @@
 	</skill>
 	<skill id="4666" toLevel="12" name="NPC 100% HP Drain - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4393,6 +4445,7 @@
 	</skill>
 	<skill id="4667" toLevel="12" name="NPC Strong 100% HP Drain">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4466,6 +4519,7 @@
 	</skill>
 	<skill id="4668" toLevel="12" name="NPC Strong 100% HP Drain - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4538,6 +4592,7 @@
 	</skill>
 	<skill id="4669" toLevel="12" name="NPC Strong 100% HP Drain - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4661,6 +4716,7 @@
 	</skill>
 	<skill id="4671" toLevel="1" name="AV - Teleport">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1500</castRange>
 		<effectRange>2000</effectRange>
@@ -4672,6 +4728,7 @@
 	</skill>
 	<skill id="4672" toLevel="1" name="NPC Corpse Remove">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<castRange>900</castRange>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4679,6 +4736,7 @@
 	</skill>
 	<skill id="4673" toLevel="12" name="NPC Dispel Offensive Buff">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -4750,6 +4808,7 @@
 	</skill>
 	<skill id="4674" toLevel="12" name="NPC Dispel Defensive Buff">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -4821,6 +4880,7 @@
 	</skill>
 	<skill id="4675" toLevel="12" name="NPC Dispel Fighter Buff">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -4892,6 +4952,7 @@
 	</skill>
 	<skill id="4676" toLevel="12" name="NPC Dispel Mage Offensive Buff">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -4963,6 +5024,7 @@
 	</skill>
 	<skill id="4677" toLevel="12" name="NPC Dispel Fighter Defensive Buff">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -5034,6 +5096,7 @@
 	</skill>
 	<skill id="4678" toLevel="12" name="NPC Dispel Mage Defensive Buff">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -5402,6 +5465,7 @@
 	</skill>
 	<skill id="4692" toLevel="1" name="Quest BOSS Big Body">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -5416,6 +5480,7 @@
 	</skill>
 	<skill id="4693" toLevel="1" name="Quest BOSS Dispel Big Body">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>100</effectPoint>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -5514,6 +5579,7 @@
 	</skill>
 	<skill id="4697" toLevel="12" name="NPC Monster Hate">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -5578,6 +5644,7 @@
 	</skill>
 	<skill id="4698" toLevel="12" name="Area Buff - HP Regeneration">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">3</value>
@@ -5648,6 +5715,7 @@
 		<!-- Level 13: Queen's buff magic Temporarily increases your party member's critical damage amount rate and power. Effect 3. -->
 		<icon>icon.skill1331</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>

@@ -50,6 +50,9 @@ pub struct Skill {
     pub affect_object: AffectObject,
     /// How far around the center creatures are hit. 0 means only the target.
     pub affect_range: i32,
+    /// The mounts on which the skill can be used. Most weapon skills, songs and dances only
+    /// work on foot.
+    pub usable_on_mounts: Vec<MountKind>,
     /// How many creatures are hit, see [`Skill::affect_limit`].
     pub affect_limit: (i32, i32),
     /// The shape of the area for the scopes that look in a direction: unused, turn in
@@ -288,6 +291,7 @@ impl Default for Skill {
             affect_scope: AffectScope::Single,
             affect_object: AffectObject::All,
             affect_range: 0,
+            usable_on_mounts: Vec::new(),
             affect_limit: (0, 0),
             fan_range: [0; 4],
             magic_type: 0,
@@ -378,6 +382,7 @@ impl Skill {
                 matches!(
                     e,
                     SkillEffect::MagicalAttack { .. }
+                        | SkillEffect::MagicalAttackByDistance { .. }
                         | SkillEffect::MagicalAttackMp { .. }
                         | SkillEffect::HpDrain { .. }
                         | SkillEffect::PhysicalAttack { .. }

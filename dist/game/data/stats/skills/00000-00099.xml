@@ -319,6 +319,7 @@
 		<!-- Throws the enemy into confusion and gets them to change the target of their attack. -->
 		<icon>icon.skill0002</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -1863,6 +1864,7 @@
 		<!-- Level 8: Summons a storm cubic. A storm cubic uses magic that inflicts damage to one's enemy. When summoning, 14 Crystals: D-Grade are consumed. -->
 		<icon>icon.skill0010</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -2074,6 +2076,7 @@
 		<!-- Level 130 (+30 Power): Summons siege weapon. Summoning requires 300 Crystals: C-Grade and each additional minute consumes an additional 70 Gemstones: C-Grade. Enchant Power: the servitor's power is increased. -->
 		<icon>icon.skill0013</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>300000</hitTime>
 		<itemConsumeCount>300</itemConsumeCount>
@@ -2157,6 +2160,7 @@
 		<!-- Level 52: Diminishes the enemy's desire to attack. Power 458. -->
 		<icon>icon.skill0015</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -3534,6 +3538,7 @@
 		<!-- Level 3: Self-cures poison. Effect less than 9. -->
 		<icon>icon.skill0021</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>
 			<value level="1">204</value>
@@ -3578,6 +3583,7 @@
 		<!-- Level 7: Summons a Vampiric Cubic. A Vampiric Cubic uses magic that absorbs the targeted enemy's HP and with it regenerates its master's HP. Requires 13 Crystals: D-Grade. -->
 		<icon>icon.skill0022</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -5218,6 +5224,7 @@
 		<!-- Level 8: Summons Phantom Cubic. Phantom Cubic uses magic that decreases P.Atk, P. Def, and Atk.Speed of a targeted enemy. Requires 7 Crystals: D-Grade. -->
 		<icon>icon.skill0033</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -6002,6 +6009,7 @@
 		<!-- Level 170 (+30 Power): Used on the corpses of Spoiled monsters to obtain extra items. Enchant Power: increased regeneration and a chance to absorb MP from a corpse. -->
 		<icon>icon.skill0042</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<castRange>20</castRange>
 		<effectRange>400</effectRange>
@@ -6068,6 +6076,7 @@
 		<!-- Level 3: Stops user's bleeding. Effect less than 9 -->
 		<icon>icon.skill0044</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>
 			<value level="1">379</value>
@@ -6114,6 +6123,7 @@
 		<!-- Level 9: Recover HP. Power 219. -->
 		<icon>icon.skill0045</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>
 			<value level="1">204</value>
@@ -6242,6 +6252,7 @@
 		<!-- Level 170 (+30 Cost): Drains HP from corpses and uses it to restore one's HP. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill0046</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<castRange>400</castRange>
 		<effectRange>900</effectRange>
@@ -6815,6 +6826,7 @@
 		<!-- Level 170 (+30 Cost): Inflicts damage to undead monsters. Enchant Cost: MP consumption is decreased. Power 87. -->
 		<icon>icon.skill0049</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -7832,6 +7844,7 @@
 		<!-- Level 170 (+30 Cost): Regenerates one's HP. Enchant Cost: MP consumption is decreased. Power 546. -->
 		<icon>icon.skill0058</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>
 			<value level="1">101</value>
@@ -8240,6 +8253,7 @@
 		<!-- Level 3: Heals one's wounds. Effect less than 9. -->
 		<icon>icon.skill0061</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>
 			<value level="1">235</value>
@@ -8290,6 +8304,7 @@
 		<!-- Level 13: Instills fear into an enemy causing it to flee. -->
 		<icon>icon.skill0065</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -8382,6 +8397,7 @@
 		<!-- Level 7: Summons a Life Cubic. The Life Cubic uses magic to regenerate HP to its owner and party members. Requires 13 Crystals: D-Grade. -->
 		<icon>icon.skill0067</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -8524,6 +8540,7 @@
 		<!-- Level 170 (+30 Cost): Regenerates HP by sacrificing one's own HP. Enchant Cost: MP consumption is decreased. Power 1170. -->
 		<icon>icon.skill0069</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -8823,6 +8840,7 @@
 		<!-- Level 170 (+30 Cost): Transfers HP from a target to yourself. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill0070</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -9260,6 +9278,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases one's M. Def. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0072</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -9462,6 +9481,7 @@
 		<!-- Level 2: Temporarily increases P. Atk. Effect 2. -->
 		<icon>icon.skill0077</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -10087,6 +10107,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily reflects the damage one has received back upon the enemy, excluding damage from skill or remote attack. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill0086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -10263,6 +10284,7 @@
 		<!-- Level 2: Temporarily increases P. Def. Effect 2. -->
 		<icon>icon.skill0091</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>

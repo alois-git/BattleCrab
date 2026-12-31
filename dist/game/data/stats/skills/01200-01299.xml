@@ -64,6 +64,7 @@
 		<!-- Level 170 (+30 Cost): Instantly holds an enemy. The target cannot receive any additional hold attacks while the effect lasts. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1201</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -369,6 +370,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases Speed. Enchant Cost: MP consumption is decreased. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -544,6 +546,7 @@
 		<!-- Level 170 (+30 Cost): Receives help from the Spirit of Wind reducing target's Atk. Spd. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1206</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -851,6 +854,7 @@
 		<!-- Level 170 (+30 Cost): Instantaneous hold attack upon nearby enemies. The spell has no effect if cast on a held target. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1208</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1058,6 +1062,7 @@
 		<!-- Level 6: Instantly poisons nearby enemies. Effect 8. -->
 		<icon>icon.skill1209</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1135,6 +1140,7 @@
 		<!-- Level 4: Burns nearby enemy's MP, slowly draining it. Power 53. Effect 8. -->
 		<icon>icon.skill1210</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1203,6 +1209,7 @@
 		<!-- Throws nearby enemies into chaos, causing them to attack anybody randomly. -->
 		<icon>icon.skill1213</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1282,6 +1289,7 @@
 		<!-- Recover HP. Power 42. -->
 		<icon>icon.skill1216</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>10</effectPoint>
 		<hitTime>5000</hitTime>
@@ -1392,6 +1400,7 @@
 		<!-- Level 170 (+30 Cost): Instantly restores lost HP and increases HP regeneration. Enchant Cost: MP consumption is decreased. Power 472. Effect 7. -->
 		<icon>icon.skill1217</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -1839,6 +1848,7 @@
 		<!-- Level 170 (+30 Cost): Restores one's HP quickly. Enchant Cost: MP consumption is decreased. Power 858. -->
 		<icon>icon.skill1218</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -2209,6 +2219,7 @@
 		<!-- Level 170 (+30 Cost): Your party instantly recovers their HP and increases HP regeneration. Enchant Cost: MP consumption is decreased. Power 378. Effect 5. -->
 		<icon>icon.skill1219</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>1</abnormalLevel>
@@ -2554,6 +2565,7 @@
 		<!-- Level 8: Causes your body to erupt in flames to send a ball of fire towards your target. Power 44. -->
 		<icon>icon.skill1220</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2694,6 +2706,7 @@
 		<!-- Level 170 (+30 Cost): Instantaneous curse that reduces an enemy's Accuracy. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1222</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2957,6 +2970,7 @@
 		<!-- Level 170 (+30 Cost): Instantly decreases enemy's resistance to earth attacks and increases resistance to wind attacks. Enchant Cost: MP consumption is decreased. Effect 4. -->
 		<icon>icon.skill1223</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3261,6 +3275,7 @@
 		<!-- Level 170 (+30 Cost): Instantly decreases an enemy's resistance to poison. Enchant Cost: MP consumption is decreased. Effect 4. -->
 		<icon>icon.skill1224</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -3540,6 +3555,7 @@
 		<!-- Level 130 (+30 Power): Summons Mew the Cat who assists in combat using attack magic. Requires 1 Crystal: D-Grade. Consumes 90% of acquired Exp. Enchant Power: the servitor's power is increased. -->
 		<icon>icon.skill1225</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -3713,6 +3729,7 @@
 		<!-- Level 130 (+30 Power): Summons a Boxer the Unicorn, who supplies additional MP. Requires 8 Crystals: D-Grade. While active, 30% of all earned Exp is consumed, along with 6 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1226</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -3944,6 +3961,7 @@
 		<!-- Level 130 (+30 Power): Summons a Mirage the Unicorn. The unicorn will use attack magic to assist one during combat. Requires 1 Crystal: D-Grade. Consumes 90% of acquired Exp Enchant Power: the servitor's power is enhanced. -->
 		<icon>icon.skill1227</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -4100,6 +4118,7 @@
 		<!-- Level 130 (+30 Power): Summons a Shadow. The Shadow will use attack magic to assist during combat. Requires 1 Crystal: D-Grade. 90% of acquired Exp is consumed. Enchant Power: the servitor's power is enhanced. -->
 		<icon>icon.skill1228</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -4303,6 +4322,7 @@
 		<!-- Level 170 (+30 Cost): Significantly enhances party members' HP regeneration for a brief period of time. Enchant Cost: MP consumption is decreased. Effect 18. -->
 		<icon>icon.skill1229</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -4605,6 +4625,7 @@
 		<!-- Level 170 (+30 Cost): Gathers and compresses the air surrounding the caster to detonate a fireball. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill1230</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -4930,6 +4951,7 @@
 		<!-- Level 170 (+30 Cost): Attacks a nearby target. Enchant Cost: MP consumption is decreased. Power 87. -->
 		<icon>icon.skill1231</icon>
 		<operateType>A3</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>0</abnormalLevel>
 		<abnormalTime>3</abnormalTime>
@@ -5235,6 +5257,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily reflects damage back upon the enemy, excluding damage from skill or remote attack. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1232</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -5339,6 +5362,7 @@
 		<!-- Level 4: Causes decay in target, continuously reducing enemy's HP. Effect 8. -->
 		<icon>icon.skill1233</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -5487,6 +5511,7 @@
 		<!-- Level 170 (+30 Cost): Absorbs HP. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill1234</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -5814,6 +5839,7 @@
 		<!-- Level 170 (+30 Cost): Unleashes a spray of highly pressurized water. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill1235</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
@@ -6163,6 +6189,7 @@
 		<!-- Level 170 (+30 Cost): Freezes an enemy, instantly reducing their speed. Enchant Cost: MP consumption is decreased. Power 65. Effect 2. -->
 		<icon>icon.skill1236</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -6472,6 +6499,7 @@
 		<!-- Level 170 (+30 Cost): A blade of ice that instantly causes enemy to bleed. Enchant Cost: MP consumption is decreased. Power 54. Effect 8. -->
 		<icon>icon.skill1237</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -6789,6 +6817,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily reflects damage back upon the enemy, excluding damage from skill or remote attack. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1238</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -6974,6 +7003,7 @@
 		<!-- Level 170 (+30 Cost): Creates a whirlwind of destruction. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill1239</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -7306,6 +7336,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases Accuracy. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1240</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -7469,6 +7500,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases critical attack. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1242</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -7635,6 +7667,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases shield defense rate. Enchant Cost: MP consumption is decreased. Effect 6. -->
 		<icon>icon.skill1243</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -7792,6 +7825,7 @@
 		<!-- Level 4: Freezing flames that continuously drain enemy's HP. Effect 8. -->
 		<icon>icon.skill1244</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -7926,6 +7960,7 @@
 		<!-- Level 170 (+30 Cost): Absorbs target's HP. Enchant Cost: MP consumption is decreased. Power 108. -->
 		<icon>icon.skill1245</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>
@@ -8162,6 +8197,7 @@
 		<!-- Level 170 (+30 Cost): Instantly blocks nearby enemies' magic skills. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1246</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -8401,6 +8437,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily prevents nearby enemies from regenerating their HP naturally. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1247</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -8650,6 +8687,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases nearby enemies' re-use delay of physical and magic skills. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1248</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -8903,6 +8941,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases alliance members' Accuracy. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1249</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -9075,6 +9114,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases alliance members' shield defense rate. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1250</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -9246,6 +9286,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases party members' Atk. Spd. Enchant Cost: MP consumption is decreased. Effect 2. -->
 		<icon>icon.skill1251</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -9411,6 +9452,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases party members' Evasion. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1252</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -9582,6 +9624,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases your party member's critical damage amount. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1253</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -9696,6 +9739,7 @@
 		<!-- Level 6: Resurrects dead alliance members and restores about 55% of their Exp. -->
 		<icon>icon.skill1254</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>DEAD_PLEDGE</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -9756,6 +9800,7 @@
 		<!-- Teleports party members to a village. This skill cannot be used in a specially designated place such as the GM Consultation Service. -->
 		<icon>icon.skill1255</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -9876,6 +9921,7 @@
 		<!-- Level 170 (+30 Cost): Regenerates alliance members' HP and instantly boosts alliance their HP regeneration rate significantly. Enchant Cost: MP consumption is decreased. Power 172. Effect 18. -->
 		<icon>icon.skill1256</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -10144,6 +10190,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily makes your body lighter. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1257</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -10223,6 +10270,7 @@
 		<!-- Level 4: Recovers HP by 30%. -->
 		<icon>icon.skill1258</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -10331,6 +10379,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases resistance to shock attack. Enchant Cost: MP consumption is decreased. Effect 4. -->
 		<icon>icon.skill1259</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -10511,6 +10560,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases alliance members' Evasion. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1260</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -10682,6 +10732,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily reduces alliance members' P. Def., M. Def. and Evasion, and increases P. Atk., M. Atk., Atk. Spd., Casting Spd. and Speed. Enchant Cost: MP consumption is decreased. Effect 2. -->
 		<icon>icon.skill1261</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -10958,6 +11009,7 @@
 		<!-- Level 170 (+30 Cost): Curse that decreases ones enemy's M. Def. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1263</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -11123,6 +11175,7 @@
 		<!-- Level 3: Unleashes a sacred magical attack. Over-hit is possible. Power 55. -->
 		<icon>icon.skill1264</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -11238,6 +11291,7 @@
 		<!-- Level 170 (+30 Cost): Unleashes a sacred magical attack. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 135. -->
 		<icon>icon.skill1265</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>HOLY</attributeType>
 		<attributeValue>20</attributeValue>
@@ -11434,6 +11488,7 @@
 		<!-- Level 3: Unleashes a dark magical attack. Over-hit is possible. Power 55. -->
 		<icon>icon.skill1266</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -11549,6 +11604,7 @@
 		<!-- Level 170 (+30 Cost): Unleashes a dark magical attack. Over-hit is possible. Enchant Cost: MP consumption is decreased. Power 135. -->
 		<icon>icon.skill1267</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -11806,6 +11862,7 @@
 		<!-- Level 170 (+30 Cost): Partially restores HP using damage inflicted upon the enemy. Excludes damage from skill or remote attack. Enchant Cost: MP consumption is decreased. Effect 4. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -11988,6 +12045,7 @@
 		<!-- Level 170 (+30 Cost): Curse that temporarily reduces effectiveness of enemy's HP regeneration magic. Enchant Cost: MP consumption is decreased. -->
 		<icon>icon.skill1269</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -12135,6 +12193,7 @@
 		<!-- Regenerates HP for all party members. Usable when your remaining MP is below 25%. -->
 		<icon>icon.skill1271</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>2000</affectRange>
@@ -12161,6 +12220,7 @@
 		<!-- Instills fear into one's enemies and causes them to flee. -->
 		<icon>icon.skill1272</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -12246,6 +12306,7 @@
 		<!-- Calms surrounding enemies such that they lose their will to attack. -->
 		<icon>icon.skill1273</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -12313,6 +12374,7 @@
 		<!-- Level 4: Unleashes a weak bolt of magical energy. MP consumption rate is low and Casting Speed is short. Power 22. -->
 		<icon>icon.skill1274</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>400</castRange>
 		<effectPoint>
@@ -12430,6 +12492,7 @@
 		<!-- Level 170 (+30 Cost): Unleashes a less powerful general attack. MP consumption rate is low and Casting Spd Is short. Enchant Cost: MP consumption is decreased. Power 54. -->
 		<icon>icon.skill1275</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>400</castRange>
 		<effectPoint>
@@ -12648,6 +12711,7 @@
 		<!-- Level 130 (+30 Power): Summons Kai the Cat, a servitor. Requires 4 Crystals: C-Grade. While active, 10% of earned Exp will be consumed, along with 3 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1276</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -12818,6 +12882,7 @@
 		<!-- Level 130 (+30 Power): Summons Merrow the Unicorn, a servitor. Requires 4 Crystals: C-Grade. While active, 10% of earned Exp will be consumed, along with 3 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1277</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -12988,6 +13053,7 @@
 		<!-- Level 130 (+30 Power): Summons Soulless, a servitor. Requires 4 Crystals: C-Grade. While active, 10% of earned Exp will be consumed, along with 3 additional crystals at 14 regular intervals. Enchant Power: servitor power is enhanced. -->
 		<icon>icon.skill1278</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>15000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -13125,6 +13191,7 @@
 		<!-- Level 9: Summons Binding Cubic. Binding Cubic uses magic that paralyze a targeted enemy. Requires 13 Crystals: D-Grade. -->
 		<icon>icon.skill1279</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -13207,6 +13274,7 @@
 		<!-- Level 9: Summons Aqua Cubic. Aqua Cubic uses magic that damages a targeted enemy over time. Requires 7 Crystals: D-Grade. -->
 		<icon>icon.skill1280</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -13289,6 +13357,7 @@
 		<!-- Level 9: Summons Spark Cubic. Spark Cubic uses magic that stuns a targeted enemy. Requires 13 Crystals: D-Grade. -->
 		<icon>icon.skill1281</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>6000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -13424,6 +13493,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily increases alliance members' Speed. Enchant Cost: MP consumption is decreased. Effect 2. -->
 		<icon>icon.skill1282</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY_PLEDGE_ALLY</affectScope>
 		<affectObject>FRIEND</affectObject>
@@ -13679,6 +13749,7 @@
 		<!-- Level 170 (+30 Cost): Temporarily reflects damage received by party members back upon the enemy. Excludes damage received from skill or remote attack. Enchant Cost: MP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1284</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -13801,6 +13872,7 @@
 		<!-- Instills the force of fire. Unless a new force is instilled in 5 seconds, all forces will disappear. -->
 		<icon>icon.skill1285</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
@@ -13823,6 +13895,7 @@
 		<!-- Instills the force of water. Unless a new force is instilled in 5 seconds, all forces will disappear. -->
 		<icon>icon.skill1286</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
@@ -13845,6 +13918,7 @@
 		<!-- Instills the force of wind. Unless a new force is instilled in 5 seconds, all forces will disappear. -->
 		<icon>icon.skill1287</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
@@ -13867,6 +13941,7 @@
 		<!-- By using two types of forces, Unleashes an attack to inflict significant damage. Power 350. -->
 		<icon>icon.skill1288</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-4200</effectPoint>
@@ -13891,6 +13966,7 @@
 		<!-- Devastating double fire attack. Flames reduce enemy's HP. Effect 10. Power 350. Requires two Seeds of Fire. -->
 		<icon>icon.skill1289</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>10</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -13927,6 +14003,7 @@
 		<!-- Massive wintry double attack inflicts devastating damage and instantly reduces enemy's Speed. Effect 3. Power 350. -->
 		<icon>icon.skill1290</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -13966,6 +14043,7 @@
 		<!-- A devastating double-wind attack. Temporarily reduces cursed enemy's HP regeneration. Power 350. Requires two Seeds of Wind. -->
 		<icon>icon.skill1291</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -14002,6 +14080,7 @@
 		<!-- Unleashes an attack that will inflict great damage. In order to use this skill, one will need the force of water and the force of wind. Power 500. -->
 		<icon>icon.skill1292</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-6000</effectPoint>
@@ -14032,6 +14111,7 @@
 		<!-- Unleashes an attack that will inflict great damage. In order to use this skill, one will need the force of fire and the force of wind. Power 500. -->
 		<icon>icon.skill1293</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-6000</effectPoint>
@@ -14062,6 +14142,7 @@
 		<!-- Unleashes an attack that will inflict great damage. In order to use this skill, one will need the force of fire and the force of water. Power 500. -->
 		<icon>icon.skill1294</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>900</castRange>
 		<effectPoint>-6000</effectPoint>
@@ -14160,6 +14241,7 @@
 		<!-- Level 170 (+30 Cost): Powerful wave attack, useful against multiple enemies. Enchant Cost: MP consumption is decreased. Power 54. -->
 		<icon>icon.skill1295</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -14400,6 +14482,7 @@
 		<!-- Level 170 (+30 Cost): By sending out a gigantic explosion, attacks multiple enemies. Enchant Cost: MP consumption is decreased. Power 54. -->
 		<icon>icon.skill1296</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -14637,6 +14720,7 @@
 		<!-- Level 170 (+30 Cost): Instantly reduces the Speed of distant enemies. Enchant Cost: HP consumption is decreased. Effect 3. -->
 		<icon>icon.skill1298</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -14831,6 +14915,7 @@
 		<!-- Level 170 (+30 Recovery): Temporarily but significantly increases a servitor's P. Def., M. Def. and resistance to buff-lifting attacks. Servitor is immobilized for the duration of the skill effect. Enchant Recovery: the duration of the skill's re-use time is reduced and its effect is increased. Effect 5. -->
 		<icon>icon.skill1299</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SUMMON</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>

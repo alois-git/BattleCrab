@@ -3335,6 +3335,7 @@
 		<!-- Summons 700-2800 Mithril Arrows. Consumes 1 A-Grade Crystal. -->
 		<icon>icon.skill0323</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>3000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -3370,6 +3371,7 @@
 		<!-- Summons Summons 900-3600 Shining Arrows. Consumes 1 S-Grade Crystal. -->
 		<icon>icon.skill0324</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>3000</hitTime>
 		<isMagic>1</isMagic> <!-- Magic Skill -->
@@ -3406,6 +3408,7 @@
 		<icon>icon.skill0325</icon>
 		<baseCritRate>15</baseCritRate>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<castRange>40</castRange>
 		<coolTime>720</coolTime>
@@ -3432,6 +3435,7 @@
 		<!-- Establishes a siege headquarters with double HP that aids in the recovery and dispatch of clan members to the frontline during a siege. Requires 300 Gemstones: C-Grade. -->
 		<icon>icon.skill0326</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>4000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -3453,6 +3457,7 @@
 		<!-- Temporarily but significantly increases P. Def, M. Def. and resistance to buff-lifting attacks. Usable only while mounted on a Wyvern. Consumes 20 Spirit Ore. Effect 3. -->
 		<icon>icon.skill0327</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>9</abnormalTime>

@@ -957,6 +957,7 @@
 		<!-- Used when trapping a roaring Tyrannosaurus. Has no effect for other actions. Consumes 1 Trap Stone. -->
 		<icon>icon.weapon_seize_mace_i00</icon>
 		<operateType>CA5</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>300</castRange>
@@ -975,6 +976,7 @@
 		<!-- Used on a quivering Tyrannosaurus. Has no effect for other actions. Consumes 1 Trap Stone. -->
 		<icon>icon.weapon_seize_mace_i00</icon>
 		<operateType>CA5</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>300</castRange>
@@ -993,6 +995,7 @@
 		<!-- Used on a struggling Tyrannosaurus. Has no effect for other actions. Consumes 1 Trap Stone. -->
 		<icon>icon.weapon_seize_mace_i00</icon>
 		<operateType>CA5</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalVisualEffect>NONE</abnormalVisualEffect>
 		<castRange>300</castRange>

@@ -6,11 +6,15 @@ use super::*;
 
 use crate::data::spawn_data::{Territory, ZoneForm};
 use crate::data::zone_data::{Zone, ZoneKind};
+use crate::game_loop::admin::mounts;
+use crate::game_loop::skills::cast::known_skill_level;
+use crate::game_loop::skills::conditions::can_cast_on_mount;
 use crate::model::Player;
 use crate::model::inventory::{Inventory, PaperdollSlot};
 use crate::network::server_packets::sm_ids;
 
 const CRYSTAL_B: i32 = 1460;
+const WYVERN_BREATH: i32 = 4289;
 
 /// The speed is the 250 of the wyvern. The rider cannot dismount above a height of 10000.
 #[test]
@@ -377,10 +381,49 @@ fn a_wyvern_costs_a_grown_strider_and_25_crystals() {
     );
     let html = packets.iter().find_map(|p| decode_npc_html(p)).unwrap();
     assert!(html.contains("You have ridden the wyvern!"), "{html}");
+    assert_eq!(known_skill_level(&world, 100, WYVERN_BREATH), Some(1));
+    mounts::dismount(&mut world, 100);
+    assert_eq!(known_skill_level(&world, 100, WYVERN_BREATH), None);
 
     sit_on_strider(&mut world, 55);
     wyvern_manager(&mut world, "RideWyvern");
     assert_eq!(mount_type_of(&world, 100), 1, "no crystals left");
+}
+
+#[test]
+fn the_mount_decides_which_skills_can_be_used() {
+    const POWER_STRIKE: i32 = 3;
+    const SONG_OF_EARTH: i32 = 264;
+    const WIND_STRIKE: i32 = 1177;
+    const SUMMON_FRIEND: i32 = 1403;
+
+    let (mut world, _rx) = wyvern_manager_world();
+    world.data.skill_data = crate::data::SkillData::load_from(crate::data::DIST_GAME);
+    let mut can_cast_on = |mount_type: u8, skill_id: i32| {
+        let player = world.objects.get_component_mut::<Player>(&100).unwrap();
+        player.mount_type = mount_type;
+        let skill = world.data.skill_data.get(skill_id, 1).unwrap();
+        can_cast_on_mount(world.objects.get_component::<Player>(&100).unwrap(), skill)
+    };
+    for (skill_id, on_strider, on_wyvern) in [
+        (POWER_STRIKE, false, false),
+        (SONG_OF_EARTH, false, false),
+        (WIND_STRIKE, true, true),
+        (SUMMON_FRIEND, true, false),
+        (WYVERN_BREATH, false, true),
+    ] {
+        assert!(can_cast_on(0, skill_id));
+        assert_eq!(
+            can_cast_on(mounts::STRIDER, skill_id),
+            on_strider,
+            "{skill_id}"
+        );
+        assert_eq!(
+            can_cast_on(mounts::WYVERN, skill_id),
+            on_wyvern,
+            "{skill_id}"
+        );
+    }
 }
 
 /// The lord of the besieged castle still gets a wyvern. The leader of an

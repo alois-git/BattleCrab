@@ -106,6 +106,27 @@ pub(super) fn magical_attack(world: &mut World, ctx: &CastCtx, skill: &Skill, po
     apply_magic_hit(world, ctx, skill, damage, &caster_name);
 }
 
+/// The creature in the middle of the area takes the full damage, one at its edge 30 %.
+pub(super) fn magical_attack_by_distance(
+    world: &mut World,
+    ctx: &CastCtx,
+    skill: &Skill,
+    power: f64,
+) {
+    const LOSS_AT_THE_EDGE: f64 = 0.7;
+
+    let caster_name = effects::caster_display_name(world, ctx.caster_oid);
+    let center = world
+        .objects
+        .get_component::<crate::model::components::combat::Casting>(&ctx.caster_oid)
+        .map_or(ctx.caster_oid, |cast| cast.0.target_object_id);
+    let distance = crate::geo::distance::distance_3d(world, center, ctx.target_oid).unwrap_or(0.0);
+    let share_of_radius = (distance / f64::from(skill.affect_range.max(1))).min(1.0);
+    let full_damage = magic_damage(world, ctx, skill, power, effects::ResistedSpell::Nuke);
+    let damage = (full_damage * (1.0 - share_of_radius * LOSS_AT_THE_EDGE)).trunc();
+    apply_magic_hit(world, ctx, skill, damage, &caster_name);
+}
+
 /// Drains MP. The target can resist the skill or block part of it with its shield. It
 /// cannot lose more MP than it has.
 pub(super) fn magical_attack_mp(

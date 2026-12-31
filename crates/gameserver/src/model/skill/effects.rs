@@ -328,6 +328,10 @@ pub enum SkillEffect {
     MagicalAttack {
         power: f64,
     },
+    /// Magic damage that is up to 70 % lower at the edge of the area.
+    MagicalAttackByDistance {
+        power: f64,
+    },
     /// Places a symbol on the ground. It casts its skill every `skill_delay` seconds until
     /// `despawn_time`. `despawn_delay` counts if the NPC has no such time.
     SummonNpc {

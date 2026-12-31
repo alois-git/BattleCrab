@@ -2,6 +2,7 @@
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
 	<skill id="2200" toLevel="3" name="Item - Jade Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -44,6 +45,7 @@
 	</skill>
 	<skill id="2201" toLevel="3" name="Item - Blue Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -98,6 +100,7 @@
 	</skill>
 	<skill id="2202" toLevel="3" name="Item - Yellow Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -158,6 +161,7 @@
 	</skill>
 	<skill id="2203" toLevel="3" name="Item - Orange Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -200,6 +204,7 @@
 	</skill>
 	<skill id="2204" toLevel="3" name="Item - Violet Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -233,6 +238,7 @@
 	</skill>
 	<skill id="2205" toLevel="3" name="Item - Red Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -266,6 +272,7 @@
 	</skill>
 	<skill id="2206" toLevel="3" name="Item - White Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -299,6 +306,7 @@
 	</skill>
 	<skill id="2207" toLevel="3" name="Item - Black Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -333,35 +341,41 @@
 	<skill id="2208" toLevel="1" name="Item - Blessed Scroll of Enchant Armor">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2209" toLevel="1" name="Item - Blessed Scroll of Enchant Armor">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2210" toLevel="1" name="Item - Blessed Scroll of Enchant Armor">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2211" toLevel="1" name="Item - Blessed Scroll of Enchant Armor">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2212" toLevel="1" name="Item - Blessed Scroll of Enchant Armor">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2213" toLevel="21" name="Escape - Talking Island Village">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>20000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -476,6 +490,7 @@
 	</skill>
 	<skill id="2214" toLevel="10" name="Scroll of Escape to Giran Castle Town">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>20000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -546,6 +561,7 @@
 	</skill>
 	<skill id="2215" toLevel="4" name="Item - Quest Special Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -662,6 +678,7 @@
 	</skill>
 	<skill id="2216" toLevel="4" name="Item - Quest Special Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -718,6 +735,7 @@
 	</skill>
 	<skill id="2217" toLevel="5" name="Item - Quest Treasure Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -875,6 +893,7 @@
 	</skill>
 	<skill id="2218" toLevel="3" name="Item - Quest Sac">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -953,6 +972,7 @@
 	</skill>
 	<skill id="2219" toLevel="2" name="Item - Quest Sac">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -1017,6 +1037,7 @@
 	</skill>
 	<skill id="2220" toLevel="9" name="Item - Easy Green Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1086,6 +1107,7 @@
 	</skill>
 	<skill id="2221" toLevel="9" name="Item - Easy Jade Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1155,6 +1177,7 @@
 	</skill>
 	<skill id="2222" toLevel="9" name="Item - Easy Blue Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1260,6 +1283,7 @@
 	</skill>
 	<skill id="2223" toLevel="9" name="Item - Easy Yellow Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1383,6 +1407,7 @@
 	</skill>
 	<skill id="2224" toLevel="9" name="Item - Easy Orange Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1470,6 +1495,7 @@
 	</skill>
 	<skill id="2225" toLevel="9" name="Item - Easy Violet Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1539,6 +1565,7 @@
 	</skill>
 	<skill id="2226" toLevel="9" name="Item - Easy Red Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1608,6 +1635,7 @@
 	</skill>
 	<skill id="2227" toLevel="9" name="Item - Easy White Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1677,6 +1705,7 @@
 	</skill>
 	<skill id="2228" toLevel="9" name="Item - Easy Black Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -1746,6 +1775,7 @@
 	</skill>
 	<skill id="2229" toLevel="8" name="Treasure Chest Key - 1">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>DOOR_TREASURE</targetType>
 		<castRange>40</castRange>
 		<effectPoint>
@@ -1781,6 +1811,7 @@
 	<skill id="2230" toLevel="1" name="Item - Theme Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
@@ -1788,6 +1819,7 @@
 		<!-- Amulet: Protection of Valakas. Increases one's resistance to attack when Valakas' attacks with its front claws. -->
 		<icon>icon.etc_blesscharm_ward_val_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -1808,6 +1840,7 @@
 		<!-- Amulet: Slay Valakas. Increases one's P. Atk. when fighting against Valakas. -->
 		<icon>icon.etc_blesscharm_slay_val_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -1826,6 +1859,7 @@
 	</skill>
 	<skill id="2233" toLevel="1" name="Amulet: Flames of Valakas">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -1843,6 +1877,7 @@
 		<!-- Shock temporarily Immobilizes target. -->
 		<icon>icon.etc_destory_soul_arrow_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1</abnormalTime>
@@ -1874,6 +1909,7 @@
 	</skill>
 	<skill id="2235" toLevel="1" name="Anteroom Door Key">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>DOOR_TREASURE</targetType>
 		<castRange>40</castRange>
 		<effectPoint>-1</effectPoint>
@@ -1895,6 +1931,7 @@
 	<skill id="2236" toLevel="1" name="Chapel Door Key">
 		<castRange>1000</castRange> <!-- Epilogue Modification -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>DOOR_TREASURE</targetType>
 		<effectPoint>-1</effectPoint>
 		<effectRange>2000</effectRange> <!-- Epilogue Modification -->
@@ -1913,6 +1950,7 @@
 	</skill>
 	<skill id="2237" toLevel="1" name="Altar Door Key">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>DOOR_TREASURE</targetType>
 		<castRange>40</castRange>
 		<effectPoint>-1</effectPoint>
@@ -1932,6 +1970,7 @@
 	</skill>
 	<skill id="2238" toLevel="1" name="Room of Splendor Key">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>DOOR_TREASURE</targetType>
 		<castRange>40</castRange>
 		<effectPoint>-1</effectPoint>
@@ -1953,6 +1992,7 @@
 		<!-- Turns target to stone. -->
 		<icon>icon.ect_piece_of_paper_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>FRIEND</affectObject>
 		<abnormalLevel>1</abnormalLevel>
@@ -1980,6 +2020,7 @@
 	</skill>
 	<skill id="2240" toLevel="1" name="Hot Spring Nectar">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectPoint>100</effectPoint>
@@ -1999,6 +2040,7 @@
 	</skill>
 	<skill id="2241" toLevel="1" name="Hot Spring Mineral Water">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectPoint>100</effectPoint>
@@ -2018,6 +2060,7 @@
 	</skill>
 	<skill id="2242" toLevel="1" name="Hot Spring Fountain Water">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectPoint>100</effectPoint>
@@ -2037,6 +2080,7 @@
 	</skill>
 	<skill id="2243" toLevel="1" name="Hot Spring Sulfur">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectPoint>100</effectPoint>
@@ -2056,6 +2100,7 @@
 	</skill>
 	<skill id="2244" toLevel="1" name="Herb of Life">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>100</effectPoint>
 		<hitTime>100</hitTime>
@@ -2074,6 +2119,7 @@
 	</skill>
 	<skill id="2245" toLevel="1" name="Herb of Mana">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>100</effectPoint>
 		<hitTime>100</hitTime>
@@ -2094,6 +2140,7 @@
 		<!-- Herb increases P. Atk. -->
 		<icon>icon.etc_herb_red_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2138,6 +2185,7 @@
 		<!-- Herb increases M. Atk. -->
 		<icon>icon.etc_herb_blue_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2159,6 +2207,7 @@
 		<!-- Causes normal physical attacks to become fire attacks. -->
 		<icon>icon.etc_fire_crystal_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2182,6 +2231,7 @@
 		<!-- Causes normal physical attacks to become water attacks. -->
 		<icon>icon.etc_water_crystal_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2205,6 +2255,7 @@
 		<!-- Causes normal physical attacks to become wind attacks. -->
 		<icon>icon.etc_wind_crystal_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2228,6 +2279,7 @@
 		<!-- Causes normal physical attacks to become earth attacks. -->
 		<icon>icon.etc_earth_crystal_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2251,6 +2303,7 @@
 		<!-- Causes normal physical attacks to become dark attacks. -->
 		<icon>icon.etc_unholy_crystal_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2274,6 +2327,7 @@
 		<!-- Causes normal physical attacks to become sacred attacks. -->
 		<icon>icon.etc_holy_crystal_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -2295,6 +2349,7 @@
 	</skill>
 	<skill id="2254" toLevel="3" name="Crystal of Fire">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -2314,6 +2369,7 @@
 	</skill>
 	<skill id="2255" toLevel="3" name="Crystal of Water">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -2333,6 +2389,7 @@
 	</skill>
 	<skill id="2256" toLevel="3" name="Crystal of Wind">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -2352,6 +2409,7 @@
 	</skill>
 	<skill id="2257" toLevel="3" name="Crystal of Earth">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -2371,6 +2429,7 @@
 	</skill>
 	<skill id="2258" toLevel="3" name="Crystal of Darkness">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -2390,6 +2449,7 @@
 	</skill>
 	<skill id="2259" toLevel="3" name="Crystal of Sacredness">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -2409,6 +2469,7 @@
 	</skill>
 	<skill id="2260" toLevel="1" name="Key of Riddles">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -2426,6 +2487,7 @@
 	</skill>
 	<skill id="2261" toLevel="9" name="Item - Hard Green Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -2549,6 +2611,7 @@
 	</skill>
 	<skill id="2262" toLevel="9" name="Item - Hard Jade Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -2672,6 +2735,7 @@
 	</skill>
 	<skill id="2263" toLevel="9" name="Item - Hard Blue Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -2795,6 +2859,7 @@
 	</skill>
 	<skill id="2264" toLevel="9" name="Item - Hard Yellow Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -2918,6 +2983,7 @@
 	</skill>
 	<skill id="2265" toLevel="9" name="Item - Hard Orange Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -3053,6 +3119,7 @@
 	</skill>
 	<skill id="2266" toLevel="9" name="Item - Hard Violet Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -3194,6 +3261,7 @@
 	</skill>
 	<skill id="2267" toLevel="9" name="Item - Hard Red Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -3353,6 +3421,7 @@
 	</skill>
 	<skill id="2268" toLevel="9" name="Item - Hard White Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -3521,6 +3590,7 @@
 	</skill>
 	<skill id="2269" toLevel="9" name="Item - Hard Black Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -3689,6 +3759,7 @@
 	</skill>
 	<skill id="2270" toLevel="7" name="Item - Adventurer Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -3782,6 +3853,7 @@
 	</skill>
 	<skill id="2271" toLevel="1" name="Item - Hot Spring Fish">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -3798,11 +3870,13 @@
 	<skill id="2272" toLevel="1" name="Item - Fight Song Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2273" toLevel="1" name="Item - Red Devil Support Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -3866,6 +3940,7 @@
 			<value level="8">icon.etc_oblivion_white_i00</value>
 		</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -3889,6 +3964,7 @@
 	<skill id="2275" toLevel="1" name="Fisherman's Recovery Potion">
 		<icon>icon.etc_oblivion_black_i00</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -3900,6 +3976,7 @@
 	</skill>
 	<skill id="2276" toLevel="1" name="Dewdrop of Destruction">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>40</castRange>
 		<effectPoint>-100</effectPoint>
@@ -3919,6 +3996,7 @@
 	</skill>
 	<skill id="2277" toLevel="6" name="Event Gift Box">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -4064,6 +4142,7 @@
 	</skill>
 	<skill id="2278" toLevel="3" name="Superior Herb of Life">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>100</effectPoint>
 		<hitTime>100</hitTime>
@@ -4083,6 +4162,7 @@
 	</skill>
 	<skill id="2279" toLevel="3" name="Superior Herb of Mana">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<effectPoint>100</effectPoint>
 		<hitTime>100</hitTime>
@@ -4104,6 +4184,7 @@
 		<!-- Temporarily increases P. Atk. Effect 3. -->
 		<icon>icon.etc_herb_red_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalInstant>true</abnormalInstant>
 		<abnormalLevel>3</abnormalLevel>
@@ -4126,6 +4207,7 @@
 		<!-- Temporarily increases M. Atk. Effect 3. -->
 		<icon>icon.etc_herb_blue_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalInstant>true</abnormalInstant>
 		<abnormalLevel>3</abnormalLevel>
@@ -4148,6 +4230,7 @@
 		<!-- Temporarily increases Atk. Spd. Effect 2. -->
 		<icon>icon.etc_attack_sp_herb_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalInstant>true</abnormalInstant>
 		<abnormalLevel>2</abnormalLevel>
@@ -4170,6 +4253,7 @@
 		<!-- Temporarily increases Casting Spd. Effect 3. -->
 		<icon>icon.etc_magic_sp_herb_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalInstant>true</abnormalInstant>
 		<abnormalLevel>3</abnormalLevel>
@@ -4192,6 +4276,7 @@
 		<!-- Temporarily increases critical attack rate. Effect 3. -->
 		<icon>icon.etc_critical_herb_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalInstant>true</abnormalInstant>
 		<abnormalLevel>3</abnormalLevel>
@@ -4214,6 +4299,7 @@
 		<!-- Temporarily increases Speed. Effect 2. -->
 		<icon>icon.etc_move_herb_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalInstant>true</abnormalInstant>
 		<abnormalLevel>2</abnormalLevel>
@@ -4234,6 +4320,7 @@
 	</skill>
 	<skill id="2286" toLevel="6" name="Scroll: Recovery (Grade S)">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<itemConsumeCount>1</itemConsumeCount>
@@ -4278,6 +4365,7 @@
 	</skill>
 	<skill id="2287" toLevel="6" name="Elixir of Life (Grade S)">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -4297,6 +4385,7 @@
 	</skill>
 	<skill id="2288" toLevel="6" name="Elixir of Mental Strength (Grade S)">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -4316,6 +4405,7 @@
 	</skill>
 	<skill id="2289" toLevel="6" name="Elixir of CP (Grade S)">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -4335,6 +4425,7 @@
 	</skill>
 	<skill id="2290" toLevel="1" name="Coffer of Shadows">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
@@ -4380,6 +4471,7 @@
 	</skill>
 	<skill id="2291" toLevel="1" name="Facelifting Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4392,6 +4484,7 @@
 	</skill>
 	<skill id="2292" toLevel="1" name="Facelifting Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4406,6 +4499,7 @@
 	</skill>
 	<skill id="2293" toLevel="1" name="Facelifting Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4420,6 +4514,7 @@
 	</skill>
 	<skill id="2294" toLevel="1" name="Dye Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4432,6 +4527,7 @@
 	</skill>
 	<skill id="2295" toLevel="1" name="Dye Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4446,6 +4542,7 @@
 	</skill>
 	<skill id="2296" toLevel="1" name="Dye Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4460,6 +4557,7 @@
 	</skill>
 	<skill id="2297" toLevel="1" name="Dye Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4474,6 +4572,7 @@
 	</skill>
 	<skill id="2298" toLevel="1" name="Hair Style Change Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -4486,6 +4585,7 @@
 	</skill>
 	<skill id="2299" toLevel="1" name="Hair Style Change Potion">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->

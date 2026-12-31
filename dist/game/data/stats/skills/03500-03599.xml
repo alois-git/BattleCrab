@@ -1677,6 +1677,7 @@
 		<!-- Magically immobilizes target. -->
 		<icon>icon.skill1201</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>

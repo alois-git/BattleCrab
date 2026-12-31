@@ -691,6 +691,7 @@
 	</skill>
 	<skill id="4210" toLevel="12" name="BOSS Chant of Life">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">11</value>
@@ -1291,6 +1292,7 @@
 	</skill>
 	<skill id="4231" toLevel="12" name="NPC Spit Attack">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1645,6 +1647,7 @@
 		<!-- A deadly toxin courses through your bloodstream, gradually reducing your HP. Effect 9. -->
 		<icon>icon.skill4082</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>9</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1767,6 +1770,7 @@
 	</skill>
 	<skill id="4247" toLevel="12" name="NPC Windstrike - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1837,6 +1841,7 @@
 	</skill>
 	<skill id="4248" toLevel="12" name="NPC HP Drain - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1911,6 +1916,7 @@
 		<!-- Instantly reduces Speed. Effect 2. -->
 		<icon>icon.skill1184</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -1994,6 +2000,7 @@
 	</skill>
 	<skill id="4250" toLevel="12" name="NPC Twister - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2064,6 +2071,7 @@
 	</skill>
 	<skill id="4251" toLevel="12" name="NPC Curve Beam Cannon - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2132,6 +2140,7 @@
 	</skill>
 	<skill id="4252" toLevel="12" name="NPC Flamestrike - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2203,6 +2212,7 @@
 	</skill>
 	<skill id="4253" toLevel="12" name="NPC Blaze - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2273,6 +2283,7 @@
 	</skill>
 	<skill id="4254" toLevel="12" name="NPC Prominence - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2343,6 +2354,7 @@
 	</skill>
 	<skill id="4255" toLevel="12" name="NPC Straight Beam Cannon - Slow">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>1000</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2421,6 +2433,7 @@
 	</skill>
 	<skill id="4257" toLevel="12" name="NPC Hydroblast - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2496,6 +2509,7 @@
 		<!-- Slows down the speed of a user who is riding a strider. -->
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>99</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -2532,6 +2546,7 @@
 		<!-- Level 12: Noxious fumes gradually decrease your HP. Effect 10. -->
 		<icon>icon.skill4036</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2642,6 +2657,7 @@
 	</skill>
 	<skill id="4260" toLevel="12" name="Steal Blood">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2742,6 +2758,7 @@
 	<skill id="4261" toLevel="12" name="Mega Storm Strike">
 		<!-- Gathers and sends out a strong gust of wind. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2828,6 +2845,7 @@
 		<!-- Temporarily increases Speed. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -2850,6 +2868,7 @@
 		<!-- Temporarily increases Atk. Spd. Effect 1. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -2872,6 +2891,7 @@
 		<!-- Temporarily increases M. Atk. Effect 1. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -2894,6 +2914,7 @@
 		<!-- Temporarily increases P. Atk. Effect 3. -->
 		<icon>icon.skill1068</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -2916,6 +2937,7 @@
 		<!-- Temporarily increases P. Def. Effect 3. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -3386,6 +3408,7 @@
 		<!-- A spewing out of wyvern breath that attacks multiple enemies. Success rate is best at close range. -->
 		<icon>icon.skill4289</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>WYVERN</usableOnMounts>
 		<targetType>WYVERN_TARGET</targetType>
 		<affectScope>WYVERN_SCOPE</affectScope>
 		<affectObject>WYVERN_OBJECT</affectObject>
@@ -3400,8 +3423,11 @@
 		<mpConsume>400</mpConsume>
 		<power>379</power>
 		<reuseDelay>6000</reuseDelay>
+		<conditions>
+			<condition name="OpWyvern" />
+		</conditions>
 		<effects>
-			<effect name="MagicalDamage" />
+			<effect name="MagicalDamageByDistance" />
 		</effects>
 	</skill>
 	<skill id="4290" toLevel="1" name="Race">

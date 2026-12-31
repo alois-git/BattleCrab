@@ -375,7 +375,11 @@ Each point says where this server differs from CT_0.
 - **Charge:** Frintezza's demons (5015) charge 400, 500 or 700 towards the place where their
   target stood when the cast began.
 - **Wyvern Breath (4289)** can only be aimed at another player. It also hits hostile players
-  and their summons near the target.
+  and their summons near the target. Everybody who rides a wyvern has it for the ride.
+- **Damage by distance** (aCis) — Wyvern Breath, Boom Attack (4139) and the exploding servants
+  of Antharas (5094, 5097) hit the middle of their area with full strength and its edge with 30 %.
+- **Skills on a mount** (aCis) — spells, chants and potions can be used on a strider and on a
+  wyvern. Most weapon skills, songs and dances only work on foot. The player gets no message.
 
 - **Who an area skill reaches** (aCis, chosen by the owner) — wherever aCis and official C4
   differ, aCis decides. Examples: the Seals reach 200, Heroic Dread and Heroic Grandeur 1000,

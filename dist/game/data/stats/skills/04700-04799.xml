@@ -16,6 +16,7 @@
 		<!-- Level 13: Queen's buff magic temporarily increases party members' P. Atk. and Accuracy. Effect 3. -->
 		<icon>icon.skill1331</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -157,6 +158,7 @@
 	<skill id="4701" toLevel="13" name="Cure of Queen">
 		<!-- Has a chance to remove curses that decrease Accuracy, P. Atk. and Atk. Spd. from all party members. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -260,6 +262,7 @@
 		<!-- Level 13: Unicorn Seraphim's buff magic temporarily increases party members' MP regeneration. Effect 3. -->
 		<icon>icon.skill1332</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -395,6 +398,7 @@
 		<!-- Level 13: Unicorn Seraphim's buff magic temporarily reduces party members' magic skill recovery time. Effect 3. -->
 		<icon>icon.skill1332</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<abnormalLevel>
@@ -529,6 +533,7 @@
 		<!-- Level 12: Curse canceling magic used by unicorn seraphim. Cancels party members' Sleep, Hold, Shock, and Paralysis debuff. -->
 		<!-- Level 13: Curse canceling magic used by unicorn seraphim. Cancels party members' Sleep, Hold, Shock, and Paralysis debuff. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>PARTY</affectScope>
 		<affectRange>1000</affectRange>
@@ -632,6 +637,7 @@
 		<!-- Level 13: Nightshade's debuff magic. Provokes an enemy to attack and then casts a curse to instantly decrease their P. Def. and M. Def. Effect 3. -->
 		<icon>icon.skill1333</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -795,6 +801,7 @@
 		<!-- Level 13: Nightshade's debuff magic. Provokes surrounding enemies to attack and then casts a curse to instantly decrease their P. Def. and M. Def. Effect 3. -->
 		<icon>icon.skill1333</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -960,6 +967,7 @@
 		<!-- Level 12: Nightshade special ability. Sacrifice HP in order to regenerate the HP of a selected target. Power 845. -->
 		<!-- Level 13: Nightshade special ability. Sacrifice HP in order to regenerate the HP of a selected target. Power 848. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -1380,6 +1388,7 @@
 		<!-- Level 12: Star Hatchling/Strider's attack skill. Power 43. -->
 		<icon>icon.skill4712</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<coolTime>500</coolTime>
@@ -1475,6 +1484,7 @@
 		<!-- Level 12: Star Hatchling/Strider's recovery magic. Regenerates the pet's HP. Power 341. -->
 		<icon>icon.skill4713</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<coolTime>1000</coolTime>
 		<effectPoint>
@@ -1591,6 +1601,7 @@
 		<!-- Level 12: Recovery magic used by a pet. Regenerates its master's HP a little bit. Power 86. -->
 		<icon>icon.skill4717</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -1701,6 +1712,7 @@
 		<!-- Level 12: Recovery magic used by a pet. Regenerates its master's HP. Power 368. -->
 		<icon>icon.skill4718</icon>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>OWNER_PET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>
@@ -5533,6 +5545,7 @@
 	</skill>
 	<skill id="4784" toLevel="12" name="BOSS Chant of Life">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
@@ -5621,6 +5634,7 @@
 	</skill>
 	<skill id="4785" toLevel="12" name="BOSS Chant of Life">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
@@ -5709,6 +5723,7 @@
 	</skill>
 	<skill id="4786" toLevel="12" name="BOSS Chant of Life">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
@@ -5797,6 +5812,7 @@
 	</skill>
 	<skill id="4787" toLevel="12" name="BOSS Chant of Life">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>CLAN</affectObject>
 		<abnormalLevel>
@@ -5885,6 +5901,7 @@
 	</skill>
 	<skill id="4788" toLevel="12" name="BOSS Chant of Life">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectObject>CLAN</affectObject>
 		<abnormalLevel>

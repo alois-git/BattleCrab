@@ -2,6 +2,7 @@
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
 	<skill id="2001" toLevel="1" name="Red Potion">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -17,6 +18,7 @@
 	</skill>
 	<skill id="2002" toLevel="1" name="Healing Drug">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>20</abnormalTime>
@@ -32,6 +34,7 @@
 	</skill>
 	<skill id="2003" toLevel="1" name="Squash Seed">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -49,6 +52,7 @@
 	</skill>
 	<skill id="2004" toLevel="1" name="Large Squash Seed">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>1500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -66,6 +70,7 @@
 	</skill>
 	<skill id="2005" toLevel="1" name="Pollen">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>200</castRange>
 		<effectPoint>-150</effectPoint>
@@ -79,29 +84,34 @@
 	<skill id="2006" toLevel="1" name="Scroll: Enchant Weapon (Grade A)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2007" toLevel="1" name="Scroll: Enchant Armor (Grade A)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2008" toLevel="1" name="Item - Beast Spirit Shot">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2009" toLevel="1" name="Item - Beast Blessed Spirit Shot">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2010" toLevel="1" name="Endeavor Potion">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>300</abnormalTime>
@@ -120,6 +130,7 @@
 		<!-- Increases Speed. Effect 1. -->
 		<icon>icon.etc_potion_green_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -138,6 +149,7 @@
 		<!-- Temporarily increases Atk. Spd. Effect 1. -->
 		<icon>icon.etc_reagent_green_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -154,6 +166,7 @@
 	</skill>
 	<skill id="2013" toLevel="1" name="Scroll of Escape">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>20000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -184,6 +197,7 @@
 	</skill>
 	<skill id="2014" toLevel="1" name="Scroll of Resurrection">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>PC_BODY</targetType>
 		<castRange>400</castRange>
 		<effectPoint>1</effectPoint>
@@ -203,54 +217,63 @@
 	<skill id="2015" toLevel="1" name="Scroll: Enchant Weapon (Grade B)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2016" toLevel="1" name="Scroll: Enchant Armor (Grade B)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2017" toLevel="1" name="Scroll: Enchant Weapon (Grade C)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2018" toLevel="1" name="Scroll: Enchant Armor (Grade C)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2019" toLevel="1" name="Scroll: Enchant Weapon (Grade D)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2020" toLevel="1" name="Scroll: Enchant Armor (Grade D)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2021" toLevel="1" name="Scroll: Enchant Weapon (Grade S)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2022" toLevel="1" name="Scroll: Enchant Armor (Grade S)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2023" toLevel="1" name="Elven Firework">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>6403</itemConsumeId> <!-- Star Shard -->
@@ -259,6 +282,7 @@
 	<skill id="2024" toLevel="1" name="Firework">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>6406</itemConsumeId> <!-- Firework -->
@@ -268,6 +292,7 @@
 	<skill id="2025" toLevel="1" name="Large Firework">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>6407</itemConsumeId> <!-- Large Firework -->
@@ -277,30 +302,35 @@
 	<skill id="2026" toLevel="1" name="Scroll: Enchant Weapon (Grade S)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2027" toLevel="1" name="Scroll: Enchant Weapon (Grade A)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2028" toLevel="1" name="Scroll: Enchant Weapon (Grade B)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2029" toLevel="1" name="Scroll: Enchant Weapon (Grade C)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2030" toLevel="1" name="Scroll: Enchant Weapon (Grade D)">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
@@ -308,6 +338,7 @@
 		<!-- Increases HP regeneration significantly. Effect 1. -->
 		<icon>icon.etc_lesser_potion_red_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -326,6 +357,7 @@
 		<!-- Increases HP regeneration significantly. Effect 2. -->
 		<icon>icon.etc_potion_scarlet_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -343,6 +375,7 @@
 	<skill id="2033" toLevel="1" name="Item - Beast Soul Shot">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
@@ -350,6 +383,7 @@
 		<!-- Increases Speed. Effect 2. -->
 		<icon>icon.etc_lesser_potion_green_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -368,6 +402,7 @@
 		<!-- Increases Atk. Spd. Effect 2. -->
 		<icon>icon.etc_lesser_potion_purple_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -384,6 +419,7 @@
 	</skill>
 	<skill id="2036" toLevel="2" name="Blessed Scroll of Escape">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>200</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -419,6 +455,7 @@
 		<!-- Increases HP regeneration significantly. Effect 3. -->
 		<icon>icon.etc_reagent_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -436,6 +473,7 @@
 	<skill id="2038" toLevel="1" name="Quick Healing Potion">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
@@ -447,11 +485,13 @@
 	<skill id="2039" toLevel="1" name="Soulshot: No Grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2040" toLevel="1" name="Scroll of Escape: Clan Hall">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>20000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -482,6 +522,7 @@
 	</skill>
 	<skill id="2041" toLevel="1" name="Scroll of Escape: Castle">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>20000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -513,6 +554,7 @@
 	<skill id="2042" toLevel="1" name="Antidote">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
@@ -524,6 +566,7 @@
 	<skill id="2043" toLevel="1" name="Greater Antidote">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
@@ -535,6 +578,7 @@
 	<skill id="2044" toLevel="1" name="Bandage">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
@@ -546,6 +590,7 @@
 	<skill id="2045" toLevel="1" name="Emergency Dressing">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
@@ -556,6 +601,7 @@
 	</skill>
 	<skill id="2046" toLevel="1" name="Wolves' Necklace">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>5000</hitTime>
 		<magicLevel>1</magicLevel>
@@ -566,11 +612,13 @@
 	<skill id="2047" toLevel="1" name="Spiritshot: No Grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2048" toLevel="1" name="Wolves' Food">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<feed>100</feed>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -578,6 +626,7 @@
 	</skill>
 	<skill id="2049" toLevel="1" name="Blessed Scroll of Resurrection">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>PC_BODY</targetType>
 		<castRange>400</castRange>
 		<effectPoint>1</effectPoint>
@@ -600,6 +649,7 @@
 		<!-- Increases Accuracy. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -621,6 +671,7 @@
 		<!-- Increases the impact of a critical attack. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -642,6 +693,7 @@
 		<!-- Increases critical attack rate. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -663,6 +715,7 @@
 		<!-- Increases Casting Spd. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -684,6 +737,7 @@
 		<!-- Increases Atk. Spd. Effect 2. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -705,6 +759,7 @@
 		<!-- Increases Evasion. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -726,6 +781,7 @@
 		<!-- Increases M. Atk. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -747,6 +803,7 @@
 		<!-- Increases P. Atk. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -768,6 +825,7 @@
 		<!-- Increases Speed. Effect 2. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -789,6 +847,7 @@
 		<!-- Increases P. Def. Effect 3. -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -809,6 +868,7 @@
 	<skill id="2060" toLevel="1" name="Healing Medicine">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<effects>
@@ -820,11 +880,13 @@
 	<skill id="2061" toLevel="1" name="Blessed Spiritshot: No Grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2062" toLevel="1" name="">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>PC_BODY</targetType>
 		<castRange>400</castRange>
 		<effectPoint>1</effectPoint>
@@ -845,6 +907,7 @@
 	</skill>
 	<skill id="2063" toLevel="1" name="Hatchling Food">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<feed>150</feed>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -854,6 +917,7 @@
 		<!-- Increases MP regeneration. Effect 4 -->
 		<icon>icon.etc_scroll_white_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -873,6 +937,7 @@
 	</skill>
 	<skill id="2065" toLevel="8" name="Box Key">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>DOOR_TREASURE</targetType>
 		<castRange>40</castRange>
 		<effectPoint>
@@ -897,48 +962,56 @@
 	<skill id="2066" toLevel="1" name="Item - Theme Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2067" toLevel="1" name="Item - Theme Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2068" toLevel="1" name="Item - Race Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2069" toLevel="1" name="Item - Race Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2070" toLevel="1" name="Item - Race Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2071" toLevel="1" name="Item - Race Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2072" toLevel="1" name="Item - Race Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
 	<skill id="2073" toLevel="1" name="Item - Theme Sound Crystal">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 	</skill>
@@ -946,6 +1019,7 @@
 		<!-- Misdirects enemy attack and slows Speed of user. -->
 		<icon>icon.etc_potion_red_i00</icon>
 		<operateType>A3</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -970,6 +1044,7 @@
 	</skill>
 	<skill id="2075" toLevel="1" name="Decrease Hate Scroll">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>800</effectRange>
@@ -985,6 +1060,7 @@
 		<!-- Increase lung capacity. Effect 1. -->
 		<icon>icon.etc_bless_of_eva_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>400</abnormalTime>
@@ -1003,6 +1079,7 @@
 		<!-- Lowers user's P. Def. and reflects a certain amount of damage back to the enemy, excluding damage from skill use or remote attacks. Effect 3. -->
 		<icon>icon.etc_potion_blue_i00</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -1025,6 +1102,7 @@
 	<skill id="2078" toLevel="1" name="Compressed Package of Soulshots: No Grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1043,6 +1121,7 @@
 	<skill id="2079" toLevel="1" name="Compressed Package of Soulshots: D-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1061,6 +1140,7 @@
 	<skill id="2080" toLevel="1" name="Compressed Package of Soulshots: C-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1079,6 +1159,7 @@
 	<skill id="2081" toLevel="1" name="Compressed Package of Soulshots: B-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1097,6 +1178,7 @@
 	<skill id="2082" toLevel="1" name="Compressed Package of Soulshots: A-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1115,6 +1197,7 @@
 	<skill id="2083" toLevel="1" name="Compressed Package of Soulshots: S-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1133,6 +1216,7 @@
 	<skill id="2084" toLevel="1" name="Compressed Package of Spiritshots: No Grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1151,6 +1235,7 @@
 	<skill id="2085" toLevel="1" name="Compressed Package of Spiritshots: D-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1169,6 +1254,7 @@
 	<skill id="2086" toLevel="1" name="Compressed Package of Spiritshots: C-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1187,6 +1273,7 @@
 	<skill id="2087" toLevel="1" name="Compressed Package of Spiritshots: B-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1205,6 +1292,7 @@
 	<skill id="2088" toLevel="1" name="Compressed Package of Spiritshots: A-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1223,6 +1311,7 @@
 	<skill id="2089" toLevel="1" name="Compressed Package of Spiritshots: S-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1241,6 +1330,7 @@
 	<skill id="2090" toLevel="1" name="Compressed Package of Blessed Spiritshots: No Grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1259,6 +1349,7 @@
 	<skill id="2091" toLevel="1" name="Compressed Package of Blessed Spiritshots: D-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1277,6 +1368,7 @@
 	<skill id="2092" toLevel="1" name="Compressed Package of Blessed Spiritshots: C-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1295,6 +1387,7 @@
 	<skill id="2093" toLevel="1" name="Compressed Package of Blessed Spiritshots: B-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1313,6 +1406,7 @@
 	<skill id="2094" toLevel="1" name="Compressed Package of Blessed Spiritshots: A-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1331,6 +1425,7 @@
 	<skill id="2095" toLevel="1" name="Compressed Package of Blessed Spiritshots: S-grade">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<magicLevel>1</magicLevel>
 		<conditions>
@@ -1348,6 +1443,7 @@
 	</skill>
 	<skill id="2096" toLevel="1" name="Soul Crystal">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>300</castRange>
 		<effectPoint>-150</effectPoint>
@@ -1360,6 +1456,7 @@
 	</skill>
 	<skill id="2097" toLevel="3" name="Sowing">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>150</castRange>
 		<effectRange>400</effectRange>
@@ -1383,6 +1480,7 @@
 	</skill>
 	<skill id="2098" toLevel="1" name="Harvesting">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<castRange>20</castRange>
 		<effectRange>400</effectRange>
@@ -1397,6 +1495,7 @@
 	</skill>
 	<skill id="2099" toLevel="1" name="Escape: 5 minutes">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<blockedInOlympiad>true</blockedInOlympiad>
 		<hitTime>300000</hitTime>

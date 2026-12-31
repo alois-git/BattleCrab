@@ -178,6 +178,7 @@ fn is_attack(e: &SkillEffect) -> bool {
         e,
         SkillEffect::PhysicalAttack { .. }
             | SkillEffect::MagicalAttack { .. }
+            | SkillEffect::MagicalAttackByDistance { .. }
             | SkillEffect::HpDrain { .. }
             | SkillEffect::Blow { .. }
     )

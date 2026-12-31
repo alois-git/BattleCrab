@@ -13,6 +13,7 @@ use crate::game_loop::siege;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::Player;
+use crate::model::components::skills::SkillBook;
 use crate::model::components::space::Collision;
 use crate::model::inventory::{Inventory, PaperdollSlot};
 use crate::model::skill::target::OperateType;
@@ -20,6 +21,7 @@ use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
 const WYVERN_MOUNT_TYPE: u8 = 2;
+const WYVERN_BREATH: i32 = 4289;
 
 /// The mount types of the client.
 pub(crate) const STRIDER: u8 = 1;
@@ -98,6 +100,9 @@ pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_ty
         p.mount_npc_id = npc_id;
         p.mount_level = pet_level.unwrap_or(p.level);
     }
+    if mount_type == WYVERN {
+        learn_wyvern_breath(world, target);
+    }
     // The rider gets the size of the mount.
     if let Some(t) = world.data.npc_data.get(npc_id) {
         let (radius, height) = (t.collision_radius, t.collision_height);
@@ -121,6 +126,19 @@ pub(crate) fn mount_player(world: &mut World, target: i32, npc_id: i32, mount_ty
     // little later.
     crate::game_loop::abnormal::schedule_visual_refresh(world, target);
     true
+}
+
+/// The rider has the skill only as long as the ride lasts, so it is not saved.
+fn learn_wyvern_breath(world: &mut World, rider: i32) {
+    if let Some(book) = world.objects.get_component_mut::<SkillBook>(&rider) {
+        book.0.insert(WYVERN_BREATH, 1);
+    }
+    super::refresh_skill_list(world, rider);
+}
+
+fn forget_wyvern_breath(world: &mut World, rider: i32) {
+    crate::game_loop::skills::remove_player_skill(world, rider, WYVERN_BREATH);
+    super::refresh_skill_list(world, rider);
 }
 
 /// Takes the weapon and the shield off. Returns false if that is impossible, because a
@@ -244,6 +262,13 @@ pub(crate) fn dismount(world: &mut World, target: i32) {
         && let Some(row) = pets.0.get_mut(&collar)
     {
         row.fed = feed;
+    }
+    let was_flying = world
+        .objects
+        .get_component::<Player>(&target)
+        .is_some_and(Player::is_flying);
+    if was_flying {
+        forget_wyvern_breath(world, target);
     }
     if let Some(p) = world.objects.get_component_mut::<Player>(&target) {
         p.mount_type = 0;

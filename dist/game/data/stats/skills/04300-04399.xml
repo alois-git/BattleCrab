@@ -352,6 +352,7 @@
 		<!-- Paralyzes a target, instantly immobilizing it. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -386,6 +387,7 @@
 		<!-- Level 12: A toxin that gradually reduces HP. Effect 10. -->
 		<icon>icon.skill4035</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -476,6 +478,7 @@
 		<!-- Temporarily but significantly reduces P. Def. -->
 		<icon>icon.skill0122</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>120</abnormalTime>
@@ -500,6 +503,7 @@
 		<!-- Temporarily increases Speed. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -520,6 +524,7 @@
 		<!-- Temporarily increases P. Def. Effect 3. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -540,6 +545,7 @@
 		<!-- Temporarily increases maximum HP. Effect 6. -->
 		<icon>icon.skill1045</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>7</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -560,6 +566,7 @@
 		<!-- Temporarily restores HP using damage inflicted upon the enemy. Excludes damage inflicted by skill or remote attack. Effect 4. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>5</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -580,6 +587,7 @@
 		<!-- Temporarily increases ability to restore HP. Effect 3. -->
 		<icon>icon.skill1044</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -600,6 +608,7 @@
 		<!-- Temporarily increases Atk. Spd. Effect 1. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -620,6 +629,7 @@
 		<!-- Temporarily increases maximum MP. Effect 6. -->
 		<icon>icon.skill1048</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>7</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -640,6 +650,7 @@
 		<!-- Temporarily increases Casting Spd. Effect 3. -->
 		<icon>icon.skill1085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>4</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -660,6 +671,7 @@
 		<!-- Temporarily reduces the probability of damage and cancellation of magic. Effect 1. -->
 		<icon>icon.skill1078</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -680,6 +692,7 @@
 		<!-- Temporarily increases M. Atk. Effect 1. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -799,6 +812,7 @@
 	</skill>
 	<skill id="4338" toLevel="1" name="Life Cubic for Beginners">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<castRange>400</castRange>
 		<effectRange>900</effectRange>
@@ -874,6 +888,7 @@
 		<!-- Level 2: Temporarily increases movement speed. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -910,6 +925,7 @@
 		<!-- Level 3: Reduces current weight. Effect 3. -->
 		<icon>icon.skill1257</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -950,6 +966,7 @@
 		<!-- Level 3: Temporarily increases P. Def. Effect 3. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -994,6 +1011,7 @@
 		<!-- Level 3: Temporarily increases P. Atk. Effect 3. -->
 		<icon>icon.skill1068</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1035,6 +1053,7 @@
 		<!-- Level 4: Temporarily increases resistance to Hold, Sleep, Fear, and Mental attacks. Effect 4. -->
 		<icon>icon.skill1035</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1092,6 +1111,7 @@
 		<!-- Level 6: Temporarily increases maximum HP. Effect 6. -->
 		<icon>icon.skill1045</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1147,6 +1167,7 @@
 		<!-- Level 6: Temporarily increases maximum MP. Effect 6. -->
 		<icon>icon.skill1048</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1198,6 +1219,7 @@
 		<!-- Level 2: Temporarily increases M. Def. Effect 3. -->
 		<icon>icon.skill1036</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -1235,6 +1257,7 @@
 		<!-- Level 4: Temporarily provides powerful resistance against Shock Attack. Effect 4. -->
 		<icon>icon.skill1259</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1280,6 +1303,7 @@
 		<!-- Level 6: Temporarily lowers the probability of magic being canceled due to damage taken. Effect 6. -->
 		<icon>icon.skill1078</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1331,6 +1355,7 @@
 		<!-- Level 2: Temporarily reduces P. Def., M. Def. and Evasion, and increases P. Atk., M. Atk., Atk. Spd., Casting Spd. and Speed. Effect 2. -->
 		<icon>icon.skill1062</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1426,6 +1451,7 @@
 		<!-- Level 6: Temporarily increases shield defense rate. Effect 6. -->
 		<icon>icon.skill1243</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1479,6 +1505,7 @@
 		<!-- Level 4: Partially restores HP using damage inflicted upon the enemy. Excludes damage from skill or remote attack. Effect 4. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1523,6 +1550,7 @@
 		<!-- Level 3: Temporarily increases Casting Spd. Effect 3. -->
 		<icon>icon.skill1085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1563,6 +1591,7 @@
 		<!-- Level 3: Temporarily increases M. Atk. Effect 3. -->
 		<icon>icon.skill1059</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1602,6 +1631,7 @@
 		<!-- Level 2: Temporarily increases Atk. Spd. Effect 2. -->
 		<icon>icon.skill1086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1638,6 +1668,7 @@
 		<!-- Level 3: Temporarily increases Accuracy. Effect 3. -->
 		<icon>icon.skill1240</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1678,6 +1709,7 @@
 		<!-- Level 3: Temporarily increases critical attack rate. Effect 3. -->
 		<icon>icon.skill1077</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1718,6 +1750,7 @@
 		<!-- Level 3: Temporarily increases critical attack power. Effect 3. -->
 		<icon>icon.skill1242</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1757,6 +1790,7 @@
 		<!-- Level 2: Curse of the Preacher of Doom. Temporarily decreases Accuracy and resistance to Sleep/Hold/Shock attacks. Effect 2. -->
 		<icon>icon.skill0046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1797,6 +1831,7 @@
 		<!-- Level 2: Curse of the Preacher of Doom. Temporarily decreases Casting Spd. and resistance to Sleep/Hold/Shock attacks. Effect 2. -->
 		<icon>icon.skill0046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1836,6 +1871,7 @@
 		<!-- Curse of the Preacher of Doom. Temporarily decreases Accuracy. Effect 1. -->
 		<icon>icon.skill0046</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -1859,6 +1895,7 @@
 		<!-- Level 2: Blessing of the Orator of Revelations. Temporarily decreases body weight and increases resistance to Poison/Bleed/Hold/Shock/Paralysis attacks. Effect 2. -->
 		<icon>icon.skill1044</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1900,6 +1937,7 @@
 		<!-- Level 2: Blessing of the Orator of Revelations. Temporarily increases your resistance to Hold/Mental attacks and lessens the probability of magic cancellation due to damage. Effect 2. -->
 		<icon>icon.skill1044</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1936,6 +1974,7 @@
 		<!-- Blessing of the Orator of Revelations. Temporarily decreases body weight and increases resistance to Poison/Bleed attacks. Effect 1. -->
 		<icon>icon.skill1044</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>1200</abnormalTime>
@@ -1959,6 +1998,7 @@
 	</skill>
 	<skill id="4367" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1974,6 +2014,7 @@
 	</skill>
 	<skill id="4368" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -1994,6 +2035,7 @@
 	</skill>
 	<skill id="4369" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2014,6 +2056,7 @@
 	</skill>
 	<skill id="4370" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2034,6 +2077,7 @@
 	</skill>
 	<skill id="4371" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2054,6 +2098,7 @@
 	</skill>
 	<skill id="4372" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2074,6 +2119,7 @@
 	</skill>
 	<skill id="4373" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2094,6 +2140,7 @@
 	</skill>
 	<skill id="4374" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2114,6 +2161,7 @@
 	</skill>
 	<skill id="4375" toLevel="1" name="Clan Hall Manager Buff">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>3600</abnormalTime>
@@ -2267,6 +2315,7 @@
 	</skill>
 	<skill id="4380" toLevel="1" name="Arena: CP Recovery">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectRange>1100</effectRange>
@@ -2493,6 +2542,7 @@
 		<!-- Level 2: Temporarily increases movement speed. Effect 2. -->
 		<icon>icon.skill1204</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2522,6 +2572,7 @@
 		<!-- Level 3: Temporarily increases P. Def. Effect 3. -->
 		<icon>icon.skill1040</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2553,6 +2604,7 @@
 		<!-- Level 3: Temporarily increases P. Atk. Effect 3. -->
 		<icon>icon.skill1068</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2586,6 +2638,7 @@
 		<!-- Level 6: Temporarily increases maximum HP. Effect 6. -->
 		<icon>icon.skill1045</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2625,6 +2678,7 @@
 		<!-- Level 6: Temporarily increases maximum MP. Effect 6. -->
 		<icon>icon.skill1048</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2660,6 +2714,7 @@
 		<!-- Level 2: Temporarily increases M. Def. Effect 3. -->
 		<icon>icon.skill1036</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">3</value>
@@ -2687,6 +2742,7 @@
 		<!-- Level 2: Temporarily reduces P. Def., M. Def. and Evasion, and increases P. Atk., M. Atk., Atk. Spd., Casting Spd. and Speed. Effect 2. -->
 		<icon>icon.skill1062</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2774,6 +2830,7 @@
 		<!-- Level 6: Temporarily increases the probability of shield defense. Effect 6. -->
 		<icon>icon.skill1243</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -2811,6 +2868,7 @@
 		<!-- Level 4: Temporarily restores HP using damage inflicted upon the enemy. Excludes damage inflicted by skill or remote attack. Effect 4. -->
 		<icon>icon.skill1268</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>

@@ -55,6 +55,7 @@ fn synthetic_buff(
     use model::skill::effects::{SkillEffect, StatModifierEffect};
     use model::stats::{Stat, StatModifierType};
     Skill {
+        usable_on_mounts: Vec::new(),
         charge_consume: 0,
         damage_directly_to_hp: false,
         self_continuous: false,

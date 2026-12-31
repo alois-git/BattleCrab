@@ -2,6 +2,7 @@
 <list xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../../xsd/skills.xsd">
 	<skill id="4100" toLevel="12" name="NPC Prominence">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -134,6 +135,7 @@
 		<!-- Level 3: Instantly decreases resistance to fire attacks and increases resistance to water attacks. Effect 4. -->
 		<icon>icon.skill4279_new</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -234,6 +236,7 @@
 		<!-- Level 12: Burning flames engulf you, inflicting continuous damage. Effect 10. -->
 		<icon>icon.skill1100</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">2</value>
@@ -328,6 +331,7 @@
 	</skill>
 	<skill id="4105" toLevel="12" name="NPC Straight Beam Cannon">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -656,6 +660,7 @@
 	</skill>
 	<skill id="4114" toLevel="1" name="Aden Flame">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -678,6 +683,7 @@
 	</skill>
 	<skill id="4115" toLevel="1" name="Aden Heal">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>100</effectPoint>
@@ -723,6 +729,7 @@
 		<!-- Paralyzes a target, instantly immobilizing it. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -789,6 +796,7 @@
 		<!-- Paralyzes a target, instantly immobilizing it. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -860,6 +868,7 @@
 		<!-- Level 3: Instantly reduces Accuracy. Effect 3. -->
 		<icon>icon.skill1222</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1276,6 +1285,7 @@
 	</skill>
 	<skill id="4134" toLevel="1" name="Seal Skill">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>700</castRange>
 		<effectPoint>-100</effectPoint>
@@ -1311,6 +1321,7 @@
 	</skill>
 	<skill id="4137" toLevel="12" name="Hydro Screw">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1386,6 +1397,7 @@
 	</skill>
 	<skill id="4138" toLevel="12" name="NPC AE - Corpse Burst">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NPC_BODY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1499,7 +1511,7 @@
 		</power>
 		<reuseDelay>8000</reuseDelay>
 		<effects>
-			<effect name="MagicalDamage" />
+			<effect name="MagicalDamageByDistance" />
 		</effects>
 	</skill>
 	<skill id="4140" toLevel="12" name="Contract Payment">
@@ -1517,6 +1529,7 @@
 		<!-- Level 12: Your MP is continuously consumed as payment for summoning an unholy creature. Effect 9. -->
 		<icon>icon.skill1100</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1633,6 +1646,7 @@
 	</skill>
 	<skill id="4143" toLevel="10" name="Treasure Bomb">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2148,6 +2162,7 @@
 	</skill>
 	<skill id="4151" toLevel="12" name="NPC Windstrike - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2218,6 +2233,7 @@
 	</skill>
 	<skill id="4152" toLevel="12" name="NPC HP Drain - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2292,6 +2308,7 @@
 		<!-- Instantly reduces Speed. Effect 2. -->
 		<icon>icon.skill1184</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>2</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -2375,6 +2392,7 @@
 	</skill>
 	<skill id="4154" toLevel="12" name="NPC MP Drain - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2443,6 +2461,7 @@
 	</skill>
 	<skill id="4155" toLevel="12" name="NPC Twister - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2513,6 +2532,7 @@
 	</skill>
 	<skill id="4156" toLevel="12" name="NPC Curve Beam Cannon - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2581,6 +2601,7 @@
 	</skill>
 	<skill id="4157" toLevel="12" name="NPC Blaze - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2651,6 +2672,7 @@
 	</skill>
 	<skill id="4158" toLevel="12" name="NPC Prominence - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>FIRE</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2721,6 +2743,7 @@
 	</skill>
 	<skill id="4159" toLevel="12" name="NPC Straight Beam Cannon - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>600</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2789,6 +2812,7 @@
 	</skill>
 	<skill id="4160" toLevel="12" name="NPC Aura Burn - Magic">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<castRange>150</castRange>
 		<effectPoint>-100</effectPoint>
@@ -2944,6 +2968,7 @@
 		<!-- Paralyzes a target, instantly immobilizing it. -->
 		<icon>icon.skill1170</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2974,6 +2999,7 @@
 		<!-- Inflicts continuous damage by Icy Air. Effect 5. -->
 		<icon>icon.skill1183</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">5</value>
@@ -3027,6 +3053,7 @@
 		<!-- A state of shock that temporarily prevents movement. -->
 		<icon>icon.skill0279</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>9</abnormalTime>

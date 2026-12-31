@@ -26,6 +26,15 @@ const MOUNT_WYVERN: u8 = 2;
 /// that the player only gets the general message.
 pub(crate) struct Refusal(pub Option<i16>);
 
+/// Whether the skill works on the player's mount. A player on foot has none.
+pub(crate) fn can_cast_on_mount(player: &Player, skill: &skill::Skill) -> bool {
+    match player.mount_type {
+        MOUNT_STRIDER => skill.usable_on_mounts.contains(&skill::MountKind::Strider),
+        MOUNT_WYVERN => skill.usable_on_mounts.contains(&skill::MountKind::Wyvern),
+        _ => true,
+    }
+}
+
 /// Checks the conditions of the skill on the final target. The first one that fails decides
 /// the refusal.
 pub(crate) fn check_cast(
@@ -43,15 +52,6 @@ pub(crate) fn check_cast(
         && !world.cfg.general.gm_skill_restriction
     {
         return Ok(());
-    }
-    // A mounted player cannot use harmful skills.
-    if skill.is_bad()
-        && world
-            .objects
-            .get_component::<Player>(&caster_oid)
-            .is_some_and(Player::is_mounted)
-    {
-        return Err(Refusal(None));
     }
     if crate::game_loop::olympiad::in_match(world, caster_oid) && is_forbidden_in_match(skill) {
         return Err(Refusal(Some(

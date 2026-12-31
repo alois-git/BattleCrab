@@ -295,6 +295,9 @@ pub(super) fn build(cx: &Cx<'_>) -> Option<Vec<SkillEffect>> {
         "MagicalDamage" => vec![SkillEffect::MagicalAttack {
             power: skill_power(cx),
         }],
+        "MagicalDamageByDistance" => vec![SkillEffect::MagicalAttackByDistance {
+            power: skill_power(cx),
+        }],
         // The damage uses the power of the skill. The `<power>` of the effect is the share
         // of the damage that heals the caster (0.4 = 40 %).
         "HpDrain" => vec![SkillEffect::HpDrain {

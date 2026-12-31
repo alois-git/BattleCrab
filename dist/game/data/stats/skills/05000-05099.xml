@@ -103,6 +103,7 @@
 	<skill id="5005" toLevel="1" name="Frintezza's Ghost Summoning">
 		<!-- Frintezza is in temporary state of paralysis. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalTime>15</abnormalTime>
 		<abnormalType>PARALYZE</abnormalType>
@@ -119,6 +120,7 @@
 	<skill id="5006" toLevel="1" name="Frintezza's Melody">
 		<!-- A general performance. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>34000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -131,6 +133,7 @@
 		<!-- Level 4: A triumphant ballad of Heal Suppressing. -->
 		<!-- Level 5: Two Can Dance + Cancel Performance. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<hitTime>
 			<value level="1">32000</value>
@@ -356,6 +359,7 @@
 	<skill id="5010" toLevel="1" name="Frintezza's Ghostly Mage">
 		<!-- A portrait ghost that can make magical attacks. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -417,6 +421,7 @@
 	<skill id="5013" toLevel="1" name="Frintezza Ghost Drain">
 		<!-- Portrait ghost drains HP. -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<castRange>40</castRange>
@@ -535,6 +540,7 @@
 	<skill id="5017" toLevel="1" name="Frintezza's Daemon Morph">
 		<!-- Demon 1 metamorphosis. -->
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>15</abnormalTime>
@@ -634,6 +640,7 @@
 			<value level="12">78</value>
 		</mpConsume>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -667,6 +674,7 @@
 		<castRange>40</castRange>
 		<icon>icon.skill1160</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -730,6 +738,7 @@
 		<castRange>40</castRange>
 		<icon>icon.skill4047</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>1</abnormalLevel>
 		<abnormalTime>5</abnormalTime>
@@ -776,6 +785,7 @@
 		<castRange>40</castRange>
 		<icon>icon.skill4038</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1029,12 +1039,14 @@
 	<skill id="5039" toLevel="1" name="NPC - Ultra Bomb">
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<magicLevel>1</magicLevel>
 		<reuseDelay>3000</reuseDelay>
 	</skill>
 	<skill id="5040" toLevel="12" name="NPC - Healing Potion">
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<abnormalLevel>
 			<value level="1">1</value>
@@ -1476,6 +1488,7 @@
 	<skill id="5050" toLevel="12" name="Castle DD Fire">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
@@ -1513,6 +1526,7 @@
 	<skill id="5051" toLevel="12" name="Castle Self AE Fire">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1584,6 +1598,7 @@
 	</skill>
 	<skill id="5052" toLevel="12" name="Castle Long AE Fire">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1657,6 +1672,7 @@
 	</skill>
 	<skill id="5053" toLevel="12" name="Castle DD Water">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WATER</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1728,6 +1744,7 @@
 	<skill id="5054" toLevel="12" name="Castle Self AE Water">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1768,6 +1785,7 @@
 	<skill id="5055" toLevel="12" name="Castle Long AE Water">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1807,6 +1825,7 @@
 	</skill>
 	<skill id="5056" toLevel="12" name="Castle DD Wind">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>WIND</attributeType>
 		<attributeValue>20</attributeValue>
@@ -1878,6 +1897,7 @@
 	<skill id="5057" toLevel="12" name="Castle Self AE Wind">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1918,6 +1938,7 @@
 	<skill id="5058" toLevel="12" name="Castle Long AE Wind">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -1958,6 +1979,7 @@
 	<skill id="5059" toLevel="12" name="Castle DD Earth">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
@@ -1995,6 +2017,7 @@
 	<skill id="5060" toLevel="12" name="Castle Self AE Earth">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2035,6 +2058,7 @@
 	<skill id="5061" toLevel="12" name="Castle Long AE Earth">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2075,6 +2099,7 @@
 	<skill id="5062" toLevel="12" name="Castle DD Holy">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>-100</effectPoint>
 		<hitTime>4000</hitTime>
@@ -2112,6 +2137,7 @@
 	<skill id="5063" toLevel="12" name="Castle Self AE Holy">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2152,6 +2178,7 @@
 	<skill id="5064" toLevel="12" name="Castle Long AE Holy">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2191,6 +2218,7 @@
 	</skill>
 	<skill id="5065" toLevel="12" name="Castle DD Unholy">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<attributeType>DARK</attributeType>
 		<attributeValue>20</attributeValue>
@@ -2262,6 +2290,7 @@
 	<skill id="5066" toLevel="12" name="Castle Self AE Unholy">
 		<castRange>-1</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2302,6 +2331,7 @@
 	<skill id="5067" toLevel="12" name="Castle Long AE Unholy">
 		<castRange>1500</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>ENEMY</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -2358,6 +2388,7 @@
 			<value level="12">39</value>
 		</mpConsume>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>60</abnormalTime>
@@ -2411,6 +2442,7 @@
 			<value level="12">39</value>
 		</mpConsume>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2464,6 +2496,7 @@
 			<value level="12">39</value>
 		</mpConsume>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2517,6 +2550,7 @@
 			<value level="12">39</value>
 		</mpConsume>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2569,6 +2603,7 @@
 			<value level="12">39</value>
 		</mpConsume>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<abnormalLevel>3</abnormalLevel>
 		<abnormalTime>30</abnormalTime>
@@ -2903,6 +2938,7 @@
 	<skill id="5077" toLevel="1" name="NPC Remove Death Penalty">
 		<castRange>600</castRange>
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<hitTime>500</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
@@ -3116,6 +3152,7 @@
 		<!-- Temporarily stunned and immobilized. -->
 		<icon>icon.skill5085</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3141,6 +3178,7 @@
 		<!-- Infected with poison and gradually losing HP. If HP falls to 0, death will ensue. -->
 		<icon>icon.skill5086</icon>
 		<operateType>A2</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>SELF</targetType>
 		<affectScope>POINT_BLANK</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3262,6 +3300,7 @@
 	</skill>
 	<skill id="5093" toLevel="1" name="Antharas Meteor">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>TARGET</targetType>
 		<affectScope>RANGE</affectScope>
 		<affectObject>NOT_FRIEND</affectObject>
@@ -3290,10 +3329,10 @@
 		<hitTime>100</hitTime>
 		<isSuicideAttack>true</isSuicideAttack>
 		<magicLevel>75</magicLevel>
-		<power>500</power>
+		<power>328</power>
 		<reuseDelay>100</reuseDelay>
 		<effects>
-			<effect name="PhysicalDamage" />
+			<effect name="MagicalDamageByDistance" />
 		</effects>
 	</skill>
 	<skill id="5095" toLevel="1" name="Antharas Subordinate Melee Attack">
@@ -3337,10 +3376,10 @@
 		<hitTime>100</hitTime>
 		<isSuicideAttack>true</isSuicideAttack>
 		<magicLevel>75</magicLevel>
-		<power>500</power>
+		<power>328</power>
 		<reuseDelay>100</reuseDelay>
 		<effects>
-			<effect name="PhysicalDamage" />
+			<effect name="MagicalDamageByDistance" />
 		</effects>
 	</skill>
 	<skill id="5098" toLevel="2" name="Capture Penalty">
@@ -3367,6 +3406,7 @@
 	</skill>
 	<skill id="5099" toLevel="1" name="Cancel Capture A">
 		<operateType>A1</operateType>
+		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
 		<targetType>NONE</targetType>
 		<effectPoint>1</effectPoint>
 		<hitTime>4000</hitTime>
