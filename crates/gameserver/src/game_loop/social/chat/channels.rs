@@ -57,6 +57,7 @@ pub(super) fn say(world: &mut World, line: &ChatLine<'_>, whisper_target: Option
         // legitimately originates these here, so drop them.
         ChatType::Boat
         | ChatType::Announcement
+        | ChatType::CriticalAnnouncement
         | ChatType::PetitionPlayer
         | ChatType::PetitionGm => {}
     }

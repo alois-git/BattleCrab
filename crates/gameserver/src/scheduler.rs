@@ -514,6 +514,12 @@ pub enum ScheduledTask {
     SevenSignsPeriodChange,
     /// The 30-minute Seven Signs status save.
     SevenSignsStatusSave,
+    /// Shows an automatic announcement again.
+    RepeatAnnouncement {
+        index: usize,
+        times_left: u32,
+        generation: u32,
+    },
     /// Spawns a group of `random_spawn`. Nothing happens if the group was switched on or
     /// off since then.
     AutoSpawn {

@@ -187,7 +187,7 @@ pub(super) fn admin_teleto_mode(
         AdminTeleportType::Sayune => "Sayune move ready. Click where you want to go.",
         AdminTeleportType::Charge => "Charge move ready. Click where you want to go.",
         // Going back to normal has no message.
-        AdminTeleportType::Normal => return,
+        AdminTeleportType::Normal | AdminTeleportType::ZoneBuild => return,
     };
     send_message(world, client_id, msg);
 }

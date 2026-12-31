@@ -17,6 +17,7 @@ use crate::network::server_packets::{self, sm_ids};
 use crate::session::ClientSession;
 use crate::world::World;
 
+pub(crate) mod announcements;
 mod castle;
 mod ch_siege;
 mod character;
@@ -31,6 +32,7 @@ mod gm_util;
 mod grand_boss;
 mod guard;
 pub(crate) mod hero;
+mod info_pages;
 mod instance;
 mod items;
 mod manor;
@@ -41,6 +43,7 @@ pub(crate) mod moderation;
 pub(crate) mod mounts;
 pub(crate) mod npc_info;
 mod pforge;
+pub(crate) mod zone_builder;
 
 /// A GM with this right sees invisible players, see
 /// [`COND_OVERRIDES`](gm_util::COND_OVERRIDES).
@@ -260,7 +263,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_serverinfo" => admin_serverinfo(world, client_id),
         "admin_manor" => admin_manor(world, client_id),
         "admin_instance" | "admin_instances" => admin_instance_panel(world, client_id),
-        "admin_instancelist" | "admin_listinstances" => {
+        "admin_instancelist" | "admin_listinstances" | "admin_instancezones" => {
             admin_instance_list(world, client_id, &args)
         }
         "admin_instancecreate" => admin_instance_create(world, client_id, object_id, &args),
@@ -522,9 +525,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_targetsay" => admin_targetsay(world, client_id, object_id, &args),
         "admin_msg" => admin_msg(world, client_id, &args),
         "admin_announce_screen" => admin_announce_variant(world, client_id, object_id, &args, true),
-        "admin_announce_crit" | "admin_announces" => {
-            admin_announce_variant(world, client_id, object_id, &args, false)
-        }
+        "admin_announce_crit" => admin_announce_variant(world, client_id, object_id, &args, false),
         "admin_html" | "admin_loadhtml" => admin_html(world, client_id, &args),
         "admin_showdoors" => admin_showdoors(world, client_id, object_id),
         "admin_debug" => admin_debug(world, client_id, object_id, &args),
@@ -575,6 +576,40 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_sethero" => admin_sethero(world, client_id, object_id),
         "admin_setnoble" => admin_setnoble(world, client_id, object_id),
         "admin_givehero" => admin_givehero(world, client_id, object_id),
+        "admin_announces"
+        | "admin_list_announcements"
+        | "admin_list_critannouncements"
+        | "admin_list_autoannouncements" => announcements::show_page(world, client_id, command),
+        "admin_add_announcement" | "admin_add_critannouncement" | "admin_add_autoann" => {
+            announcements::add(world, client_id, command, &args)
+        }
+        "admin_del_announcement" => announcements::delete(world, client_id, &args),
+        "admin_announce_announcements" => announcements::announce_all(world, client_id),
+        "admin_reload_autoann" => announcements::reload(world, client_id),
+        "admin_zone_build"
+        | "admin_zone_build_toggle"
+        | "admin_zone_build_clear"
+        | "admin_zone_build_delete"
+        | "admin_zone_build_save" => {
+            zone_builder::zone_build(world, client_id, object_id, command, &args)
+        }
+        "admin_set_mod" => admin_set_mod(world, client_id, &args),
+        "admin_skill_class" => admin_skill_class(world, client_id, &args),
+        "admin_fight_calculator_show" | "admin_fight_calculator" | "admin_fcs" => {
+            info_pages::admin_fight_calculator(world, client_id, object_id)
+        }
+        "admin_help" => show_admin_html(world, client_id, "help.htm"),
+        "admin_commands" => info_pages::admin_commands(world, client_id, object_id, &args),
+        "admin_search" => info_pages::admin_search(world, client_id, &args),
+        "admin_show_inv" => info_pages::admin_show_inventory(world, client_id, object_id, &args),
+        "admin_mammon_find" => info_pages::admin_mammon_find(world, client_id, object_id, &args),
+        "admin_mammon_respawn" => info_pages::admin_mammon_respawn(world, client_id),
+        "admin_checkolympiad" => info_pages::admin_check_olympiad(world, client_id),
+        "admin_geo_type" | "admin_geo_nswe" => {
+            info_pages::admin_geo_info(world, client_id, object_id, command)
+        }
+        "admin_reload_menu" => info_pages::admin_reload_menu(world, client_id),
+        "admin_account_level" => admin_account_level(world, client_id, &args),
         "admin_siege"
         | "admin_add_attacker"
         | "admin_add_defender"
@@ -607,9 +642,11 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         | "admin_chsiege_forwardsiege" => {
             ch_siege::admin_chsiege(world, client_id, object_id, command, &args)
         }
-        "admin_geo_pos" => admin_geo_pos(world, client_id, object_id, false),
+        "admin_geo_pos" | "admin_geo_z" | "admin_geo_position" => {
+            admin_geo_pos(world, client_id, object_id, false)
+        }
         "admin_geo_spawn_pos" => admin_geo_pos(world, client_id, object_id, true),
-        "admin_geo_can_move" | "admin_geo_can_see" => {
+        "admin_geo_can_move" | "admin_geo_can_see" | "admin_geo_los" => {
             admin_geo_can_see(world, client_id, object_id)
         }
         // The short forms are the buttons on the page of a cell. They carry `<geoX> <geoY>`
@@ -790,6 +827,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         | "admin_server_all"
         | "admin_server_max_player"
         | "admin_server_list_age"
+        | "admin_server_list_clock"
         | "admin_server_list_type" => admin_server_status(world, client_id, command, &args),
         "admin_endolympiad" => {
             let text = if super::olympiad::request_season_end(world) {

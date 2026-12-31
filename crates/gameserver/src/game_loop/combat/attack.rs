@@ -447,6 +447,51 @@ fn roll_hit(
     }
 }
 
+/// What many normal attacks of one creature on another come to.
+pub(crate) struct AttackForecast {
+    pub miss_percent: f64,
+    pub critical_percent: f64,
+    pub shield_percent: f64,
+    pub damage_per_second: f64,
+}
+
+/// Rolls many attacks with the normal rules, without hitting anybody. A dual weapon counts
+/// as its two hits.
+pub(crate) fn forecast_attacks(
+    world: &mut World,
+    attacker_oid: i32,
+    target_oid: i32,
+) -> Option<AttackForecast> {
+    const ROLLS: u32 = 10_000;
+    let attacker = combatant(world, attacker_oid)?;
+    let target = combatant(world, target_oid)?;
+    let weapon_type = super::ranged::equipped_weapon_type(world, attacker_oid).unwrap_or_default();
+    let swing = Swing {
+        attacker_oid,
+        attacker: &attacker,
+        is_dual: formulas::timing::is_dual(weapon_type),
+        has_soulshot: false,
+    };
+    let (mut misses, mut criticals, mut blocks, mut damage) = (0, 0, 0, 0.0);
+    for _ in 0..ROLLS {
+        // Two half hits are one full hit.
+        let hit = roll_hit(world, &swing, target_oid, &target, false);
+        misses += u32::from(hit.miss);
+        criticals += u32::from(hit.crit);
+        blocks += u32::from(hit.shield != formulas::physical::SHIELD_NONE);
+        damage += f64::from(hit.damage);
+    }
+    let percent = |count: u32| f64::from(count) * 100.0 / f64::from(ROLLS);
+    let swing_ms = formulas::timing::calculate_time_between_attacks(attacker.p_atk_spd);
+    let swings_per_second = 1000.0 / f64::from(swing_ms.max(1));
+    Some(AttackForecast {
+        miss_percent: percent(misses),
+        critical_percent: percent(criticals),
+        shield_percent: percent(blocks),
+        damage_per_second: damage / f64::from(ROLLS) * swings_per_second,
+    })
+}
+
 /// The other targets of a polearm swing.
 ///
 /// A polearm hits 6 targets, or 11 or 16 with Polearm Mastery (216), the main target

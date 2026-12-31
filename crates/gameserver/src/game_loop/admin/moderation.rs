@@ -944,3 +944,20 @@ pub(super) fn admin_unban_menu(world: &mut World, client_id: u32, args: &[&str])
     }
     super::menu::show_admin_html(world, client_id, "charmanage.htm");
 }
+
+/// `//account_level <account> <level>`: the access level of an account on the login server.
+pub(super) fn admin_account_level(world: &World, client_id: u32, args: &[&str]) {
+    let [account, level] = args else {
+        return send_message(world, client_id, "Usage: //account_level <account> <level>");
+    };
+    let Ok(level) = level.parse::<i32>() else {
+        return send_message(world, client_id, "Usage: //account_level <account> <level>");
+    };
+    let command = crate::loginlink::LoginLinkCommand::SetAccountAccessLevel {
+        account: account.to_string(),
+        level,
+    };
+    let _ = world.login.link.send(command);
+    let text = format!("The account {account} has access level {level} now.");
+    send_message(world, client_id, &text);
+}

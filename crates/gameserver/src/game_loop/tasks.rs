@@ -446,6 +446,13 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
             ScheduledTask::SevenSignsStatusSave => {
                 crate::game_loop::seven_signs::handle_status_save(world)
             }
+            ScheduledTask::RepeatAnnouncement {
+                index,
+                times_left,
+                generation,
+            } => {
+                crate::game_loop::admin::announcements::repeat(world, index, times_left, generation)
+            }
             ScheduledTask::AutoSpawn { group, generation } => {
                 crate::game_loop::auto_spawn::handle_spawn(world, group, generation)
             }

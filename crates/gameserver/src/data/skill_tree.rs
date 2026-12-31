@@ -209,6 +209,18 @@ impl SkillTreeData {
             .collect()
     }
 
+    /// The skills that this class and the classes before it learn, each with its highest
+    /// level, by skill id.
+    pub fn highest_class_skills(&self, class_id: i32) -> std::collections::BTreeMap<i32, i32> {
+        let mut highest = std::collections::BTreeMap::new();
+        let classes = self.class_lineage(class_id);
+        for learn in classes.iter().filter_map(|id| self.trees.get(id)).flatten() {
+            let level = highest.entry(learn.skill_id).or_insert(0);
+            *level = learn.skill_level.max(*level);
+        }
+        highest
+    }
+
     /// All extra skills for GMs, or those as auras.
     pub fn gm_skills(&self, aura: bool) -> &[Skill] {
         if aura {

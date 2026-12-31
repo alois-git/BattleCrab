@@ -341,6 +341,9 @@ pub struct World {
 
     /// The Seven Signs competition, seals and signed-up players.
     pub seven_signs: crate::model::seven_signs::SevenSignsState,
+    /// The corners of the zones that game masters are drawing, by game master.
+    pub zone_corners: std::collections::HashMap<i32, Vec<(i32, i32, i32)>>,
+    pub announcements: crate::data::announcements::Announcements,
     pub auto_spawns: crate::model::auto_spawn::AutoSpawns,
     pub festival: crate::model::festival::FestivalState,
     pub rift: crate::model::rift::RiftState,
@@ -542,6 +545,8 @@ impl World {
             fish_championship: Default::default(),
             raid_points: Default::default(),
             seven_signs: crate::model::seven_signs::SevenSignsState::default(),
+            zone_corners: Default::default(),
+            announcements: Default::default(),
             auto_spawns: crate::model::auto_spawn::AutoSpawns::default(),
             festival: crate::model::festival::FestivalState::default(),
             rift: crate::model::rift::RiftState::default(),

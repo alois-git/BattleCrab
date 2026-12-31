@@ -20,7 +20,7 @@ use crate::network::server_packets;
 
 use crate::world::World;
 
-mod attack;
+pub(crate) mod attack;
 mod damage;
 pub(crate) mod death;
 pub(crate) mod duel;

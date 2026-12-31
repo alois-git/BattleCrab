@@ -624,6 +624,7 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     crate::game_loop::clans::on_enter_world(world, client_id, object_id);
     // `EnterWorld`'s Seal of Strife skill and Seven Signs period message.
     crate::game_loop::seven_signs::on_enter_world(world, client_id, object_id);
+    crate::game_loop::admin::announcements::on_enter_world(world, client_id);
     // Tell the sponsor or the apprentice that the player is online.
     crate::game_loop::clans::academy::notify_partner_on_login(world, object_id);
     // Re-apply Olympiad hero status to a crowned character.

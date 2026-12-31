@@ -621,3 +621,40 @@ pub(super) fn admin_stopallbuffs(world: &mut World, client_id: u32, object_id: i
     let count = crate::game_loop::skills::effects::expire_active_buffs(world, target);
     send_message(world, client_id, &format!("Removed {count} buff(s)."));
 }
+
+/// `//skill_class <class id> [page]`: the skills that a class learns, each with a link that
+/// gives the highest level to the target.
+pub(super) fn admin_skill_class(world: &World, client_id: u32, args: &[&str]) {
+    const PER_PAGE: usize = 10;
+    let Some(class_id) = nth_arg::<i32>(args, 0) else {
+        return send_message(world, client_id, "Usage: //skill_class <class id> [page]");
+    };
+    let learned = world.data.skill_trees.highest_class_skills(class_id);
+    let pages = learned.len().div_ceil(PER_PAGE).max(1);
+    let page = nth_arg::<usize>(args, 1).unwrap_or(1).clamp(1, pages);
+    let rows: String = learned
+        .iter()
+        .skip((page - 1) * PER_PAGE)
+        .take(PER_PAGE)
+        .map(|(skill_id, level)| {
+            let skill = world.data.skill_data.get(*skill_id, *level);
+            let name = skill.map_or("?", |s| s.name.as_str());
+            format!(
+                "<a action=\"bypass -h admin_add_skill {skill_id} {level}\">{name}</a> \
+                 ({skill_id}, level {level})<br1>"
+            )
+        })
+        .collect();
+    let links: Vec<String> = (1..=pages)
+        .map(|n| match n == page {
+            true => n.to_string(),
+            false => format!("<a action=\"bypass -h admin_skill_class {class_id} {n}\">{n}</a>"),
+        })
+        .collect();
+    let page = [
+        ("classname", world.data.class_list.class_name(class_id)),
+        ("skilllist", rows),
+        ("pages", links.join("&nbsp;")),
+    ];
+    super::menu::show_admin_html_replace(world, client_id, "charskills_class.htm", &page);
+}

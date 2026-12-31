@@ -228,6 +228,7 @@ fn run(shutdown: Shutdown, ch: GameThreadChannels) {
     world.login.ready = Some(login_ready_tx);
 
     boot::boot(&mut world);
+    admin::announcements::load(&mut world);
 
     info!("GameLoop: started ({} ms tick).", TICK.as_millis());
 

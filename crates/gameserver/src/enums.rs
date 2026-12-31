@@ -101,6 +101,8 @@ pub enum ChatType {
     Announcement = 10,
     /// Announcements of the boats. Only the server sends them.
     Boat = 11,
+    /// Important announcements, in another colour. Only the server sends them.
+    CriticalAnnouncement = 18,
 }
 
 /// What a click on the ground does for a game master (`html/admin/move.htm`). It is not
@@ -119,6 +121,8 @@ pub enum AdminTeleportType {
     /// `//teleto charge`: every click moves the game master there with the charge
     /// animation, until `//teleto end`.
     Charge,
+    /// A click adds a corner to the zone that `//zone_build` draws.
+    ZoneBuild,
 }
 
 #[cfg(test)]
@@ -140,6 +144,7 @@ mod tests {
             (ChatType::Alliance, 9),
             (ChatType::Announcement, 10),
             (ChatType::Boat, 11),
+            (ChatType::CriticalAnnouncement, 18),
             (ChatType::PartyMatchRoom, 14),
             (ChatType::PartyroomCommander, 15),
             (ChatType::PartyroomAll, 16),
@@ -150,7 +155,7 @@ mod tests {
             assert_eq!(ChatType::from_client_id(id), Some(channel));
         }
         // Unknown ids.
-        for id in [i32::MIN, -1, 5, 12, 13, 18, 24, 25, 26, i32::MAX] {
+        for id in [i32::MIN, -1, 5, 12, 13, 19, 24, 25, 26, i32::MAX] {
             assert_eq!(ChatType::from_client_id(id), None, "{id}");
         }
     }

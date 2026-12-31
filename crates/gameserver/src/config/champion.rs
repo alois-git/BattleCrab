@@ -126,6 +126,31 @@ impl ChampionConfig {
         }
     }
 
+    /// Changes one setting by its name in the ini file.
+    pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
+        fn read<T: std::str::FromStr>(value: &str, into: &mut T) -> Result<(), String> {
+            *into = value
+                .parse()
+                .map_err(|_| format!("'{value}' is not a valid value."))?;
+            Ok(())
+        }
+        match name {
+            "ChampionEnable" => read(value, &mut self.enable),
+            "ChampionFrequency" => read(value, &mut self.frequency),
+            "ChampionMinLevel" => read(value, &mut self.min_level),
+            "ChampionMaxLevel" => read(value, &mut self.max_level),
+            "ChampionHp" => read(value, &mut self.hp),
+            "ChampionHpRegen" => read(value, &mut self.hp_regen),
+            "ChampionAtk" => read(value, &mut self.atk),
+            "ChampionSpdAtk" => read(value, &mut self.spd_atk),
+            "ChampionRewardItems" => {
+                self.reward_items = parse_reward_items(value);
+                Ok(())
+            }
+            _ => Err(format!("There is no setting {name}.")),
+        }
+    }
+
     /// Whether the champion gives no extra reward item. `roll` is a random number from 0 to
     /// 99.
     ///

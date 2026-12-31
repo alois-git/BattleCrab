@@ -117,6 +117,7 @@ fn chat_type_by_java_name(name: &str) -> Option<ChatType> {
         "ALLIANCE" => ChatType::Alliance,
         "ANNOUNCEMENT" => ChatType::Announcement,
         "BOAT" => ChatType::Boat,
+        "CRITICAL_ANNOUNCE" => ChatType::CriticalAnnouncement,
         "PARTYMATCH_ROOM" => ChatType::PartyMatchRoom,
         "PARTYROOM_COMMANDER" => ChatType::PartyroomCommander,
         "PARTYROOM_ALL" => ChatType::PartyroomAll,

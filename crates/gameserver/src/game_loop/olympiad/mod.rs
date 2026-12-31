@@ -139,7 +139,7 @@ mod observer;
 mod registration;
 mod season;
 
-pub(crate) use calendar::days_from_civil;
+pub(crate) use calendar::{days_from_civil, season_end_ms};
 pub(crate) use heroes::{
     add_diary_entry, apply_hero_records_loaded, apply_heroes_loaded, claim_hero, compute_heroes,
     on_enter_world, record_raid_kill, save_hero_messages, show_hero_diary, show_hero_fights,

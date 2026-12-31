@@ -909,3 +909,18 @@ pub(super) fn admin_skill_test(world: &mut World, client_id: u32, object_id: i32
     );
     broadcast::broadcast_including_self(world, caster_oid, &pkt);
 }
+
+/// `//set_mod <setting>=<value>`: changes a setting of the champion monsters until the next
+/// start of the server.
+pub(super) fn admin_set_mod(world: &mut World, client_id: u32, args: &[&str]) {
+    let text = args.join(" ");
+    let Some((name, value)) = text.split_once('=') else {
+        return send_message(world, client_id, "Usage: //set_mod <setting>=<value>");
+    };
+    let answer = match world.cfg.champion.set(name.trim(), value.trim()) {
+        Ok(()) => format!("{name} is {value} now."),
+        Err(problem) => problem,
+    };
+    send_message(world, client_id, &answer);
+    super::menu::show_admin_html(world, client_id, "mods_menu.htm");
+}

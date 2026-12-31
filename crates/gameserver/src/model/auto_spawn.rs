@@ -29,6 +29,8 @@ pub struct AutoSpawnGroup {
     /// Raised when the group is switched on or off, so that timers from before are ignored.
     pub generation: u32,
     pub npcs: Vec<i32>,
+    /// When the group appears next, or did for the last time.
+    pub next_spawn_tick: u64,
 }
 
 impl AutoSpawnGroup {

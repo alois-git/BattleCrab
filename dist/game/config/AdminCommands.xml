@@ -592,4 +592,21 @@
 	<admin command="removefence" description="Removes the selected fence." accessLevel="100" />
 	<admin command="listfence" description="List of all fances." accessLevel="100" />
 	<admin command="gofence" description="Teleports you to the selected fence's location." accessLevel="100" />
+	<admin command="account_level" description="Sets the access level of an account." accessLevel="100" />
+	<admin command="list_announcements" description="Lists the announcements." accessLevel="100" />
+	<admin command="list_critannouncements" description="Lists the critical announcements." accessLevel="100" />
+	<admin command="list_autoannouncements" description="Lists the automatic announcements." accessLevel="100" />
+	<admin command="add_announcement" description="Adds an announcement for every login." accessLevel="100" />
+	<admin command="add_critannouncement" description="Adds a critical announcement for every login." accessLevel="100" />
+	<admin command="add_autoann" description="Adds an automatic announcement." accessLevel="100" />
+	<admin command="del_announcement" description="Deletes an announcement." accessLevel="100" />
+	<admin command="announce_announcements" description="Shows the announcements to everybody now." accessLevel="100" />
+	<admin command="reload_autoann" description="Reads the announcements again." accessLevel="100" />
+	<admin command="geo_los" description="Checks the line of sight to the target." accessLevel="30" />
+	<admin command="geo_nswe" description="Shows the open directions of this position." accessLevel="30" />
+	<admin command="geo_position" description="Shows the position in the geodata." accessLevel="30" />
+	<admin command="geo_type" description="Shows if there is geodata here." accessLevel="30" />
+	<admin command="geo_z" description="Shows the height in the geodata." accessLevel="30" />
+	<admin command="instancezones" description="Lists the instance templates." accessLevel="30" />
+	<admin command="server_list_clock" description="Switches the clock in the server list." accessLevel="100" />
 </list>

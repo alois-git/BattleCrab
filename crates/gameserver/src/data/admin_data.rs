@@ -73,6 +73,7 @@ pub struct AdminCommandAccessRight {
     /// The access level that the command needs, 7 if the file does not say.
     pub access_level: i32,
     pub require_confirm: bool,
+    pub description: String,
 }
 
 #[derive(Default, Clone, serde::Serialize, serde::Deserialize)]
@@ -190,9 +191,22 @@ impl AdminData {
                     command,
                     access_level,
                     require_confirm,
+                    description: attr("description").unwrap_or_default(),
                 },
             );
         }
+    }
+
+    /// The commands that this access level may use, by name.
+    pub fn commands_for(&self, access_level: i32) -> Vec<&AdminCommandAccessRight> {
+        let mut commands: Vec<_> = self
+            .command_rights
+            .iter()
+            .filter(|(name, _)| self.has_access(name, access_level))
+            .map(|(_, command)| command)
+            .collect();
+        commands.sort_by(|a, b| a.command.cmp(&b.command));
+        commands
     }
 
     /// The access level with this number. Every negative number means banned, and an
@@ -295,7 +309,7 @@ mod tests {
         assert_eq!(data.access_levels.len(), 10);
         assert_eq!(data.highest_level(), 100);
         // AdminCommands.xml command count (verified against the raw file).
-        assert_eq!(data.command_rights.len(), 436);
+        assert_eq!(data.command_rights.len(), 453);
     }
 
     #[test]

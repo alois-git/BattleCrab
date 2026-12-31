@@ -21,7 +21,7 @@ const GEO_TICKS: u64 = 15; // 1500 ms
 const MOVE_TICKS: u64 = 1; // 100 ms
 
 /// Erases a drawing: a black line without length, far below the ground.
-fn erase(name: &str, x: i32, y: i32) -> Vec<u8> {
+pub(super) fn erase(name: &str, x: i32, y: i32) -> Vec<u8> {
     server_packets::ex_server_primitive(
         name,
         x,

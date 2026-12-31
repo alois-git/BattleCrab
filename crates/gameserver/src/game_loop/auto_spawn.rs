@@ -67,10 +67,8 @@ pub(crate) fn set_active(world: &mut World, index: usize, active: bool) {
             group: index,
             generation: group.generation,
         };
-        let delay_ms = group.initial_delay_ms;
-        world
-            .scheduler
-            .schedule(world.tick + ms_to_ticks(delay_ms), task);
+        group.next_spawn_tick = world.tick + ms_to_ticks(group.initial_delay_ms);
+        world.scheduler.schedule(group.next_spawn_tick, task);
     } else {
         despawn(world, index);
     }
@@ -87,7 +85,7 @@ pub(crate) fn is_active(world: &World, index: usize) -> bool {
 /// Spawns the group. A group with a despawn delay does this again after every respawn
 /// delay, the others spawn once.
 pub(crate) fn handle_spawn(world: &mut World, index: usize, generation: u32) {
-    let Some(group) = world.auto_spawns.groups.get(index) else {
+    let Some(group) = world.auto_spawns.groups.get_mut(index) else {
         return;
     };
     if group.generation != generation || !group.active {
@@ -98,10 +96,8 @@ pub(crate) fn handle_spawn(world: &mut World, index: usize, generation: u32) {
             group: index,
             generation,
         };
-        let delay_ms = group.respawn_delay_ms;
-        world
-            .scheduler
-            .schedule(world.tick + ms_to_ticks(delay_ms), next);
+        group.next_spawn_tick = world.tick + ms_to_ticks(group.respawn_delay_ms);
+        world.scheduler.schedule(group.next_spawn_tick, next);
     }
     spawn(world, index);
 }

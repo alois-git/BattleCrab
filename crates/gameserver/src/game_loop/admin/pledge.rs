@@ -34,11 +34,12 @@ pub(super) fn admin_pledge(world: &mut World, client_id: u32, gm_object_id: i32,
 fn pledge_action(world: &mut World, client_id: u32, gm_object_id: i32, args: &[&str]) -> Guard<()> {
     let target = target::current_player(world, gm_object_id).or_sm(sm_ids::INVALID_TARGET)?;
 
-    // Every action needs a parameter, even `info` and `dismiss`, which do not use it. The
-    // buttons on the page send none, so these two only answer "Missing parameters!".
-    let (Some(action), Some(param)) = (args.first().copied(), args.get(1).copied()) else {
+    // Every action needs a parameter, except `info` and `dismiss`.
+    let action = args.first().copied().unwrap_or_default();
+    let param = args.get(1).copied().unwrap_or_default();
+    if param.is_empty() && !matches!(action, "info" | "dismiss") {
         return Err(Reject::Msg("Missing parameters!".to_string()));
-    };
+    }
 
     let clan_id = clans::clan_of(world, target);
     let target_name = helpers::player_name_or_empty(world, target);

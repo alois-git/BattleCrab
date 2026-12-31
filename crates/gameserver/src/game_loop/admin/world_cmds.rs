@@ -526,6 +526,20 @@ pub(super) fn admin_server_status(world: &mut World, client_id: u32, cmd: &str, 
             };
             vec![(status::SERVER_AGE, age)]
         }
+        // In the server list of Interlude the type "Relax" is the clock beside the name.
+        "admin_server_list_clock" => {
+            const CLOCK: i32 = 0x02;
+            let server_type = &mut world.cfg.server.server_list_type;
+            match args.first() {
+                Some(&"on") => *server_type |= CLOCK,
+                Some(&"off") => *server_type &= !CLOCK,
+                _ => {
+                    send_message(world, client_id, "Format: //server_list_clock <on/off>");
+                    return;
+                }
+            }
+            vec![(status::SERVER_TYPE, *server_type)]
+        }
         "admin_server_list_type" => {
             let Some(n) = nth_arg::<i32>(args, 0) else {
                 send_message(world, client_id, "Format: //server_list_type <type mask>");

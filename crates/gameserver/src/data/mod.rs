@@ -1,6 +1,7 @@
 //! The game's fixed data, read from the XML files in `dist/game/data`.
 
 pub mod admin_data;
+pub mod announcements;
 pub mod armor_set_data;
 pub mod augmentation_data;
 pub mod boat_data;
