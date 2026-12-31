@@ -4,14 +4,17 @@ use super::PARTY_REQUEST_TIMEOUT_TICKS;
 use super::REQUEST_TIMEOUT_TICKS;
 use super::add_party_member;
 use super::find_player_by_name;
+use crate::game_loop::combat::pvp::is_invisible_gm;
+use crate::game_loop::helpers::player;
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::game_loop::helpers::send_action_failed;
 use crate::game_loop::helpers::send_sm_to_player;
 use crate::game_loop::helpers::send_to_player;
+use crate::game_loop::moderation::punishment;
+use crate::game_loop::social::chat::block_list;
 use crate::model::components::social::PartyRef;
 use crate::model::components::social::PendingRequest;
 use crate::model::components::social::RequestKind;
-/// Install a linked request on both sides + its timeout tasks.
 use crate::model::party::LootRule;
 use crate::model::party::Party;
 use crate::network::client_packets as cp;
@@ -20,6 +23,8 @@ use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
 use crate::scheduler::ScheduledTask;
 use crate::world::World;
+
+/// Installs a linked request on both sides, and its timeout tasks.
 pub(crate) fn install_request(
     world: &mut World,
     requestor: i32,
@@ -124,206 +129,159 @@ pub(crate) fn handle_request_join_party(world: &mut World, client_id: u32, body:
     let Some(pkt) = cp::party::RequestJoinParty::read(body) else {
         return;
     };
+    let target = match find_party_candidate(world, requestor, &pkt.name) {
+        Ok(target) => target,
+        Err(refusal) => {
+            match refusal {
+                InviteRefusal::Silent => {}
+                InviteRefusal::Message(message_id, params) => {
+                    send_sm_to_player(world, requestor, message_id, &params);
+                }
+                InviteRefusal::Text(text) => {
+                    crate::game_loop::helpers::send_message_to_player(world, requestor, &text);
+                }
+                InviteRefusal::InRift => {
+                    crate::game_loop::seven_signs::rift::refuse_invite(world, requestor);
+                }
+            }
+            send_action_failed(world, client_id);
+            return;
+        }
+    };
 
-    let Some((_, target)) = find_player_by_name(world, &pkt.name) else {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::YOU_MUST_FIRST_SELECT_A_USER_TO_INVITE_TO_YOUR_PARTY,
-            &[],
-        );
-        return;
-    };
-    if world.objects.has_component::<PartyRef>(&target) {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::S1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED,
-            &[SmParam::Text(player_name_or_empty(world, target))],
-        );
-        return;
-    }
-    if target == requestor {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::YOU_HAVE_INVITED_THE_WRONG_TARGET,
-            &[],
-        );
-        return;
-    }
-    // A player with a party ban can neither invite nor be invited.
-    if crate::game_loop::moderation::punishment::is_party_banned(world, requestor) {
-        crate::game_loop::helpers::send_message_to_player(
-            world,
-            requestor,
-            "You have been reported as an illegal program user, so participating in a party is not allowed.",
-        );
-        send_action_failed(world, client_id);
-        return;
-    }
-    if crate::game_loop::moderation::punishment::is_party_banned(world, target) {
-        let msg = format!(
-            "{} has been reported as an illegal program user and cannot join a party.",
-            player_name_or_empty(world, target)
-        );
-        crate::game_loop::helpers::send_message_to_player(world, requestor, &msg);
-        return;
-    }
-    // Whoever blocks all messages can neither invite nor be invited.
-    let refusal = |oid: i32| {
+    let own_party = world.objects.get_component::<PartyRef>(&requestor);
+    let party_id = if let Some(&PartyRef(party_id)) = own_party {
+        party_id
+    } else {
+        // The new party exists from now on, but the inviting player only joins it when the
+        // other one accepts.
+        let Some(rule) = LootRule::from_id(pkt.loot_rule_id) else {
+            return;
+        };
+        let party_id = world.next_party_id;
+        world.next_party_id += 1;
+        let seq = world.next_request_seq();
         world
-            .objects
-            .get_component::<crate::model::components::player::AdminFlags>(&oid)
-            .is_some_and(|f| f.silence)
+            .parties
+            .insert(party_id, Party::new(requestor, rule, seq));
+        party_id
     };
-    if refusal(requestor) {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::WHILE_BLOCKING_EVERYTHING_IT_IS_NOT_POSSIBLE_TO_SEND_INVITATIONS_FOR_ORGANIZING_PARTIES,
-            &[],
-        );
+    let invite_expiry_tick = world.tick + REQUEST_TIMEOUT_TICKS;
+    let Some(party) = world.parties.get_mut(&party_id) else {
         return;
-    }
-    if refusal(target) {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::S1_IS_BLOCKING_EVERYTHING,
-            &[SmParam::Text(player_name_or_empty(world, target))],
-        );
-        return;
-    }
-    // The invited player has blocked the other one.
-    if crate::game_loop::social::chat::block_list::is_blocked(world, target, requestor) {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
-            &[SmParam::Text(player_name_or_empty(world, target))],
-        );
-        return;
-    }
-    let player_flag = |oid: i32, f: fn(&crate::model::Player) -> bool| {
-        world
-            .objects
-            .get_component::<crate::model::Player>(&oid)
-            .is_some_and(f)
     };
-    let cursed = |p: &crate::model::Player| p.cursed_weapon_equipped_id != 0;
-    if player_flag(target, cursed) || player_flag(requestor, cursed) {
-        send_sm_to_player(world, requestor, sm_ids::INVALID_TARGET, &[]);
-        return;
-    }
-    let jailed = |p: &crate::model::Player| p.jailed;
-    if player_flag(target, jailed) || player_flag(requestor, jailed) {
-        crate::game_loop::helpers::send_message_to_player(
-            world,
-            requestor,
-            "You cannot invite a player while is in Jail.",
-        );
-        return;
-    }
-    let in_olympiad = |oid: i32| crate::game_loop::olympiad::in_match(world, oid);
-    if in_olympiad(target) || in_olympiad(requestor) {
-        crate::game_loop::helpers::send_message_to_player(
-            world,
-            requestor,
-            "A user currently participating in the Olympiad cannot send party and friend invitations.",
-        );
-        return;
-    }
-    // (Event-registration guards skipped.)
-
-    // The message comes even if the invitation fails below.
+    party.pending_invitation = true;
+    party.pending_invite_expiry_tick = invite_expiry_tick;
+    let loot_rule_id = party.distribution.id();
+    install_request(
+        world,
+        requestor,
+        target,
+        RequestKind::PartyInvite { party_id },
+        PARTY_REQUEST_TIMEOUT_TICKS,
+    );
     send_sm_to_player(
         world,
         requestor,
         sm_ids::YOU_HAVE_INVITED_S1_TO_YOUR_PARTY,
         &[SmParam::Text(player_name_or_empty(world, target))],
     );
+    let requestor_name = player_name_or_empty(world, requestor);
+    send_to_player(
+        world,
+        target,
+        server_packets::ask_join_party(&requestor_name, loot_rule_id),
+    );
+}
 
-    match world.objects.get_component::<PartyRef>(&requestor).copied() {
-        None => {
-            // The new party exists from now on, but the inviting player only joins it when
-            // the other one accepts.
-            let Some(rule) = LootRule::from_id(pkt.loot_rule_id) else {
-                return;
-            };
-            if world.objects.has_component::<PendingRequest>(&target) {
-                send_sm_to_player(world, requestor, sm_ids::WAITING_FOR_ANOTHER_REPLY, &[]);
-                return;
-            }
-            let party_id = world.next_party_id;
-            world.next_party_id += 1;
-            let seq = world.next_request_seq();
-            let mut party = Party::new(requestor, rule, seq);
-            party.pending_invitation = true;
-            party.pending_invite_expiry_tick = world.tick + REQUEST_TIMEOUT_TICKS;
-            world.parties.insert(party_id, party);
-            install_request(
-                world,
-                requestor,
-                target,
-                RequestKind::PartyInvite { party_id },
-                PARTY_REQUEST_TIMEOUT_TICKS,
-            );
-            send_to_player(
-                world,
-                target,
-                server_packets::ask_join_party(&player_name_or_empty(world, requestor), rule.id()),
-            );
+enum InviteRefusal {
+    Silent,
+    Message(i16, Vec<SmParam>),
+    Text(String),
+    InRift,
+}
+
+/// The player with this name if the requestor can invite them to a party, or why not. The
+/// checks and their order are those of aCis (`RequestJoinParty`).
+fn find_party_candidate(world: &World, requestor: i32, name: &str) -> Result<i32, InviteRefusal> {
+    let refuse = |message_id: i16| Err(InviteRefusal::Message(message_id, vec![]));
+    let refuse_with_name = |message_id: i16, oid: i32| {
+        let name = SmParam::Text(player_name_or_empty(world, oid));
+        Err(InviteRefusal::Message(message_id, vec![name]))
+    };
+    let is_either = |target: i32, is_so: &dyn Fn(i32) -> bool| is_so(target) || is_so(requestor);
+
+    if block_list::is_blocking_everyone(world, requestor) {
+        return refuse(sm_ids::WHILE_BLOCKING_EVERYTHING_IT_IS_NOT_POSSIBLE_TO_SEND_INVITATIONS_FOR_ORGANIZING_PARTIES);
+    }
+    let Some((_, target)) = find_player_by_name(world, name) else {
+        return refuse(sm_ids::YOU_MUST_FIRST_SELECT_A_USER_TO_INVITE_TO_YOUR_PARTY);
+    };
+    if block_list::is_blocking_everyone(world, target) {
+        return refuse_with_name(sm_ids::S1_IS_BLOCKING_EVERYTHING, target);
+    }
+    if block_list::is_in_block_list(world, target, requestor) {
+        return refuse_with_name(sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST, target);
+    }
+    let has_cursed_weapon =
+        |oid: i32| player(world, oid).is_some_and(|p| p.cursed_weapon_equipped_id != 0);
+    if is_either(target, &has_cursed_weapon) {
+        return Err(InviteRefusal::Silent);
+    }
+    if target == requestor || is_invisible_gm(world, target) {
+        return refuse(sm_ids::YOU_HAVE_INVITED_THE_WRONG_TARGET);
+    }
+    if world.objects.has_component::<PartyRef>(&target) {
+        return refuse_with_name(
+            sm_ids::S1_IS_A_MEMBER_OF_ANOTHER_PARTY_AND_CANNOT_BE_INVITED,
+            target,
+        );
+    }
+    if punishment::is_party_banned(world, requestor) {
+        return Err(InviteRefusal::Text("You have been reported as an illegal program user, so participating in a party is not allowed.".into()));
+    }
+    if punishment::is_party_banned(world, target) {
+        return Err(InviteRefusal::Text(format!(
+            "{} has been reported as an illegal program user and cannot join a party.",
+            player_name_or_empty(world, target)
+        )));
+    }
+    if is_either(target, &|oid| player(world, oid).is_some_and(|p| p.jailed)) {
+        return Err(InviteRefusal::Text(
+            "The player you tried to invite is currently jailed.".into(),
+        ));
+    }
+    if is_either(target, &|oid| {
+        crate::game_loop::olympiad::in_match(world, oid)
+    }) {
+        return Err(InviteRefusal::Silent);
+    }
+    if world.objects.has_component::<PendingRequest>(&requestor) {
+        return refuse(sm_ids::WAITING_FOR_ANOTHER_REPLY);
+    }
+    if world.objects.has_component::<PendingRequest>(&target) {
+        return refuse_with_name(sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER, target);
+    }
+
+    let own_party = world
+        .objects
+        .get_component::<PartyRef>(&requestor)
+        .and_then(|party_ref| world.parties.get(&party_ref.0));
+    if let Some(party) = own_party {
+        if !party.is_leader(requestor) {
+            return refuse(sm_ids::ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS);
         }
-        Some(PartyRef(party_id)) => {
-            // `addTargetToParty`.
-            let Some(party) = world.parties.get(&party_id) else {
-                return;
-            };
-            if !party.is_leader(requestor) {
-                send_sm_to_player(
-                    world,
-                    requestor,
-                    sm_ids::ONLY_THE_LEADER_CAN_GIVE_OUT_INVITATIONS,
-                    &[],
-                );
-            } else if crate::game_loop::seven_signs::rift::is_party_in_rift(world, requestor) {
-                crate::game_loop::seven_signs::rift::refuse_invite(world, requestor);
-            } else if party.members.len() >= world.cfg.character.alt_party_max_members {
-                send_sm_to_player(world, requestor, sm_ids::THE_PARTY_IS_FULL, &[]);
-            } else if party.pending_invitation && party.pending_invite_expiry_tick > world.tick {
-                send_sm_to_player(world, requestor, sm_ids::WAITING_FOR_ANOTHER_REPLY, &[]);
-            } else if !world.objects.has_component::<PendingRequest>(&target) {
-                let rule = party.distribution;
-                install_request(
-                    world,
-                    requestor,
-                    target,
-                    RequestKind::PartyInvite { party_id },
-                    PARTY_REQUEST_TIMEOUT_TICKS,
-                );
-                if let Some(party) = world.parties.get_mut(&party_id) {
-                    party.pending_invitation = true;
-                    party.pending_invite_expiry_tick = world.tick + REQUEST_TIMEOUT_TICKS;
-                }
-                send_to_player(
-                    world,
-                    target,
-                    server_packets::ask_join_party(
-                        &player_name_or_empty(world, requestor),
-                        rule.id(),
-                    ),
-                );
-            } else {
-                send_sm_to_player(
-                    world,
-                    requestor,
-                    sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
-                    &[SmParam::Text(player_name_or_empty(world, target))],
-                );
-            }
+        if crate::game_loop::seven_signs::rift::is_party_in_rift(world, requestor) {
+            return Err(InviteRefusal::InRift);
+        }
+        if party.members.len() >= world.cfg.character.alt_party_max_members {
+            return refuse(sm_ids::THE_PARTY_IS_FULL);
+        }
+        if party.pending_invitation && party.pending_invite_expiry_tick > world.tick {
+            return refuse(sm_ids::WAITING_FOR_ANOTHER_REPLY);
         }
     }
+    Ok(target)
 }
 
 pub(crate) fn handle_request_answer_join_party(world: &mut World, client_id: u32, body: &[u8]) {

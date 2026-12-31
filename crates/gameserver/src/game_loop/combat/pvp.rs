@@ -232,7 +232,7 @@ fn are_allied_clans(world: &World, a: i32, b: i32) -> bool {
     ally_of(a) != 0 && ally_of(a) == ally_of(b)
 }
 
-fn is_invisible_gm(world: &World, oid: i32) -> bool {
+pub(crate) fn is_invisible_gm(world: &World, oid: i32) -> bool {
     crate::game_loop::helpers::is_gm(world, oid)
         && world
             .objects

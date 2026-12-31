@@ -1476,6 +1476,12 @@ Brought in line with CT_0:
 - A workshop cannot be opened during the whole attack stance (15 seconds after
   the last blow), and not only during a swing. C4 has the same rule.
 
+## Destroying items
+
+Nobody can destroy or drop items while dead, stunned, in fear or fishing, with an open
+private store or during a trade. The collar of a pet that is summoned or ridden cannot be
+destroyed. These are the rules of aCis.
+
 ## Item transfers
 
 **Picking up from the ground — aCis.** In a party, adena is shared equally among the

@@ -275,7 +275,7 @@ fn party_invite_decline_and_guards() {
     drain(&mut b_rx);
     drain(&mut c_rx);
 
-    // A invites B; C tries to invite the busy B → SM 153 after the SM 105.
+    // A invites B, and C tries to invite the busy B.
     on_packet(
         &mut world,
         1,
@@ -287,10 +287,20 @@ fn party_invite_decline_and_guards() {
         [vec![cop::REQUEST_JOIN_PARTY], join_party_body("P3002", 0)].concat(),
     );
     let c_sms = ids_after_opcode(&drain(&mut c_rx), server_packets::opcodes::SYSTEM_MESSAGE);
-    assert!(
-        c_sms.contains(&server_packets::sm_ids::WAITING_FOR_ANOTHER_REPLY),
-        "busy target: {c_sms:?}"
+    assert_eq!(
+        c_sms,
+        [server_packets::sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER]
     );
+    // A cannot invite anybody else before B has answered.
+    drain(&mut a_rx);
+    on_packet(
+        &mut world,
+        1,
+        [vec![cop::REQUEST_JOIN_PARTY], join_party_body("P3003", 0)].concat(),
+    );
+    let a_sms = ids_after_opcode(&drain(&mut a_rx), server_packets::opcodes::SYSTEM_MESSAGE);
+    assert_eq!(a_sms, [server_packets::sm_ids::WAITING_FOR_ANOTHER_REPLY]);
+    assert_eq!(world.parties.len(), 1);
 
     // B declines: A gets JoinParty(0), the embryo party dies.
     drain(&mut a_rx);
@@ -339,6 +349,35 @@ fn party_invite_decline_and_guards() {
         ),
         "{c_sms:?}"
     );
+}
+
+#[test]
+fn nobody_can_find_an_invisible_gm_with_a_party_invitation() {
+    let (mut world, ..) = admin_world();
+    let mut rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _gm_rx = ingame_player_access(&mut world, 2, 3002, 70);
+    let flags = AdminFlags {
+        hidden: true,
+        ..Default::default()
+    };
+    world.objects.add_components(&3002, flags);
+    drain(&mut rx);
+    let gm_name = world
+        .objects
+        .get_component::<Player>(&3002)
+        .unwrap()
+        .name
+        .clone();
+    on_packet(
+        &mut world,
+        1,
+        [vec![cop::REQUEST_JOIN_PARTY], join_party_body(&gm_name, 0)].concat(),
+    );
+    assert_eq!(
+        ids_after_opcode(&drain(&mut rx), server_packets::opcodes::SYSTEM_MESSAGE),
+        [server_packets::sm_ids::YOU_HAVE_INVITED_THE_WRONG_TARGET]
+    );
+    assert!(!world.objects.has_component::<PendingRequest>(&3002));
 }
 
 /// An unanswered invite times out after 30 s: both request slots clear and
