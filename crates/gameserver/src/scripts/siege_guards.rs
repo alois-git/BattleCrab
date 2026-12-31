@@ -62,6 +62,10 @@ pub(crate) fn is_siege_guard(npc_id: i32) -> bool {
     GUARD_IDS.contains(&npc_id)
 }
 
+/// The nine castles, and 0 for the guards that stand at no castle. The castles of the
+/// database are not loaded yet when the scripts start.
+const RESIDENCE_IDS: std::ops::RangeInclusive<u64> = 0..=9;
+
 const AGGRO_CHECK_PREFIX: &str = "AGGRO_CHECK_";
 const AGGRO_CHECK_PERIOD_MS: u64 = 3000;
 const AGGRO_CHECK_STAGGER_MS: u64 = 100;
@@ -98,20 +102,10 @@ impl QuestScript for SiegeGuards {
     }
 
     fn on_load(&self, ctx: &mut QuestCtx) {
-        // Residence 0 holds the guards that stand at no castle.
-        ctx.start_script_timer_periodic(
-            &format!("{AGGRO_CHECK_PREFIX}0"),
-            0,
-            AGGRO_CHECK_PERIOD_MS,
-            0,
-            0,
-        );
-        let castle_ids: Vec<i32> = ctx.world.castles.iter().map(|castle| castle.id).collect();
-        for castle_id in castle_ids {
-            let delay_ms = castle_id as u64 * AGGRO_CHECK_STAGGER_MS;
+        for residence_id in RESIDENCE_IDS {
             ctx.start_script_timer_periodic(
-                &format!("{AGGRO_CHECK_PREFIX}{castle_id}"),
-                delay_ms,
+                &format!("{AGGRO_CHECK_PREFIX}{residence_id}"),
+                residence_id * AGGRO_CHECK_STAGGER_MS,
                 AGGRO_CHECK_PERIOD_MS,
                 0,
                 0,

@@ -33,7 +33,6 @@ fn guard_template(npc_id: i32, attack_type: &str) -> crate::data::npc_data::NpcT
 fn siege() -> Siege {
     let (mut world, _db, _link) = quest_test_world();
     world.data.zone_data = ZoneData::load_from(crate::data::DIST_GAME);
-    world.castles = vec![castle_row(GLUDIO, "Gludio")];
     world
         .data
         .npc_data
@@ -75,6 +74,7 @@ fn hate_of(siege: &Siege, guard: i32, oid: i32) -> Option<f64> {
         .map(|entry| entry.hate)
 }
 
+/// As at a real start, the scripts load before the castles of the database are known.
 fn run_the_aggro_checks(siege: &mut Siege) {
     crate::game_loop::quests::notify_load(&mut siege.world);
     // The Gludio check starts 100 ms in.
