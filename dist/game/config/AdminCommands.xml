@@ -44,6 +44,7 @@
 
 	<!-- ADMIN BUFFS -->
 	<admin command="buff" description="Apply a specific buff to the target player." accessLevel="100" />
+	<admin command="player" description="Show a player with the buffs and debuffs, and change them." accessLevel="100" />
 	<admin command="getbuffs" description="View active buffs on the target player." accessLevel="100" />
 	<admin command="getbuffs_ps" description="View passive buffs on the target player." accessLevel="100" />
 	<admin command="stopbuff" description="Stop a specific buff to the target player." accessLevel="100" />

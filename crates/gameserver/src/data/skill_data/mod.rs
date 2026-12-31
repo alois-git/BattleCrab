@@ -226,6 +226,35 @@ impl SkillData {
             .unwrap_or(0)
     }
 
+    /// The highest level that is not an enchanted one, or 0 if the skill is unknown.
+    pub fn max_plain_level(&self, id: i32) -> i32 {
+        const FIRST_ENCHANTED_LEVEL: i32 = 101;
+        (1..FIRST_ENCHANTED_LEVEL)
+            .rev()
+            .find(|&level| self.skills.contains_key(&(id, level)))
+            .unwrap_or(0)
+    }
+
+    /// The buffs of players whose name contains the text, sorted by name. Upper and lower
+    /// case make no difference. If one has exactly this name, it is the only one.
+    pub fn player_buffs_named(&self, text: &str) -> Vec<i32> {
+        const FIRST_NPC_SKILL: i32 = 4000;
+        let text = text.to_lowercase();
+        let mut found: Vec<(String, i32)> = self
+            .skills
+            .values()
+            .filter(|s| s.id < FIRST_NPC_SKILL && s.level == 1)
+            .filter(|s| s.is_continuous && !s.is_debuff)
+            .map(|s| (s.name.to_lowercase(), s.id))
+            .filter(|(name, _)| name.contains(&text))
+            .collect();
+        found.sort();
+        if let Some((_, id)) = found.iter().find(|(name, _)| *name == text) {
+            return vec![*id];
+        }
+        found.into_iter().map(|(_, id)| id).collect()
+    }
+
     /// Applies `SkillDurationList`, if `EnableModifySkillDuration` is on. The value in the
     /// list replaces the duration of the skill. For levels from 100 to 140 it is added
     /// instead. Toggles are left alone. This runs once at boot.

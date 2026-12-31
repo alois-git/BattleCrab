@@ -713,3 +713,78 @@ fn give_all_skills_gives_the_skills_of_the_trainer() {
     let book = world.objects.get_component::<SkillBook>(&7842).unwrap();
     assert_eq!(book.0.get(&91), Some(&1));
 }
+
+/// `//player` shows the selected player, and its buttons give and remove buffs and the
+/// Death Penalty.
+#[test]
+fn player_page_changes_buffs_and_the_death_penalty() {
+    use crate::game_loop::combat::death::death_penalty;
+    const PLAYER: i32 = 8602;
+
+    let (mut world, ..) = admin_world();
+    world.data.skill_data = dist::skills_owned();
+    world.data.root = crate::data::DIST_GAME.to_string();
+    let mut gm_rx = ingame_player_access(&mut world, 1, 8601, 100);
+    let mut player_rx = ingame_player_access(&mut world, 2, PLAYER, 0);
+    for _ in 0..3 {
+        death_penalty::increase(&mut world, PLAYER);
+    }
+    drain(&mut gm_rx);
+    drain(&mut player_rx);
+    let mut page = |world: &mut World, arg: &str| -> String {
+        on_packet(world, 1, build_admin(arg));
+        let page = community_board_tests::filter_show_board_html(&mut gm_rx);
+        assert!(!page.is_empty(), "{arg} shows a page");
+        page
+    };
+
+    let first = page(&mut world, "player P8602");
+    assert!(first.contains("level 3"), "the penalty is shown: {first}");
+    for value in [
+        "name", "oid", "level", "class", "weight", "effects", "pages",
+    ] {
+        assert!(!first.contains(&format!("%{value}%")), "{value}: {first}");
+    }
+    assert_eq!(
+        crate::game_loop::combat::target::current(&world, 8601),
+        Some(PLAYER)
+    );
+
+    // Without a name it is the selected player.
+    page(&mut world, "player 8602 penalty_down");
+    assert_eq!(death_penalty::level(&world, PLAYER), 2);
+    assert!(page(&mut world, "player 8602 penalty_off").contains("none"));
+    assert_eq!(death_penalty::level(&world, PLAYER), 0);
+
+    let buffed = page(&mut world, "player 8602 fighter");
+    assert_eq!(pbuffs(&world, PLAYER), 12);
+    assert!(buffed.contains("Might 3"), "{buffed}");
+    assert!(buffed.contains("icon.skill1068"), "{buffed}");
+    page(&mut world, "player 8602 remove 1068");
+    assert_eq!(pbuffs(&world, PLAYER), 11);
+
+    on_packet(&mut world, 1, build_admin("buff 1069 1")); // Sleep
+    let with_debuff = page(&mut world, "player");
+    assert!(with_debuff.contains("FF6060"), "{with_debuff}");
+    page(&mut world, "player 8602 remove_debuffs");
+    assert_eq!(pbuffs(&world, PLAYER), 11, "the buffs stay");
+
+    page(&mut world, "player 8602 remove_all");
+    assert_eq!(pbuffs(&world, PLAYER), 0);
+    page(&mut world, "player 8602 buff wind walk");
+    assert_eq!(pbuffs(&world, PLAYER), 1);
+
+    let choice = page(&mut world, "player 8602 buff resist");
+    assert!(choice.contains("Resist Shock"), "{choice}");
+    assert_eq!(pbuffs(&world, PLAYER), 1, "a choice gives nothing yet");
+
+    // The buttons of the page work as well, not only the typed command.
+    on_packet(&mut world, 1, build_admin("player 8602"));
+    let button = bypass_body("admin_player 8602 mage");
+    on_packet(
+        &mut world,
+        1,
+        [vec![cop::REQUEST_BYPASS_TO_SERVER], button].concat(),
+    );
+    assert_eq!(pbuffs(&world, PLAYER), 10);
+}

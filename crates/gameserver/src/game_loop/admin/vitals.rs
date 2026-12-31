@@ -116,7 +116,7 @@ pub(super) fn admin_res_monster(world: &mut World, client_id: u32, object_id: i3
 
 /// Brings one creature back to life with full HP. A player gets back all XP that the death
 /// cost. The body of an NPC does not disappear any more.
-fn res_creature(world: &mut World, target: i32) {
+pub(super) fn res_creature(world: &mut World, target: i32) {
     if !world
         .objects
         .get_component::<Vitals>(&target)

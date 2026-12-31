@@ -146,10 +146,9 @@ pub(super) fn admin_character_info(
         .get_component::<components::combat::PvpState>(&target)
         .map(|s| s.flag)
         .unwrap_or(0);
-    let clan = if p.clan_id == 0 {
-        "None".to_string()
-    } else {
-        p.clan_id.to_string()
+    let clan = match crate::game_loop::clans::clan_name_or_empty(world, p.clan_id) {
+        name if name.is_empty() => "None".to_string(),
+        name => name,
     };
     // A player with an offline shop has no client.
     let (ip, hwid, protocol) = match helpers::client_for_player(world, target) {
@@ -186,8 +185,6 @@ pub(super) fn admin_character_info(
             ("N/A".to_string(), "Unknown".to_string(), "0".to_string())
         }
     };
-    // Values that the server does not know are `0` or `N/A`, and the class is shown as its
-    // number.
     let r: Vec<(&str, String)> = vec![
         ("name", p.name.clone()),
         ("account", p.account.clone()),
@@ -195,8 +192,11 @@ pub(super) fn admin_character_info(
         ("hwid", hwid),
         ("protocol", protocol),
         ("level", p.level.to_string()),
-        ("class", p.class_id.to_string()),
-        ("baseclass", p.base_class_id.to_string()),
+        ("class", world.data.class_list.class_name(p.class_id)),
+        (
+            "baseclass",
+            world.data.class_list.class_name(p.base_class_id),
+        ),
         ("xp", p.exp.to_string()),
         ("sp", p.sp.to_string()),
         ("karma", p.karma.to_string()),
@@ -204,7 +204,7 @@ pub(super) fn admin_character_info(
         ("pvpkills", p.pvp_kills.to_string()),
         ("pkkills", p.pk_kills.to_string()),
         ("clan", clan),
-        ("noblesse", "false".into()),
+        ("noblesse", if p.is_noble { "yes" } else { "no" }.into()),
         ("currenthp", (vit.cur_hp as i64).to_string()),
         ("maxhp", vit.max_hp.to_string()),
         ("currentmp", (vit.cur_mp as i64).to_string()),
@@ -221,13 +221,10 @@ pub(super) fn admin_character_info(
         ("accuracy", cs.accuracy.to_string()),
         ("evasion", cs.evasion.to_string()),
         ("runspeed", (spd as i64).to_string()),
-        ("hpregen", "0".into()),
-        ("mpregen", "0".into()),
-        ("cpregen", "0".into()),
-        ("currentload", "0".into()),
-        ("maxload", "0".into()),
-        ("ai", "N/A".into()),
-        ("inst", "0".into()),
+        (
+            "weight",
+            format!("{}%", super::player_page::weight_percent(world, target)),
+        ),
         ("x", pos.x.to_string()),
         ("y", pos.y.to_string()),
         ("z", pos.z.to_string()),
@@ -389,7 +386,7 @@ pub(super) fn admin_edit_character(world: &mut World, client_id: u32, object_id:
         ("karma", p.karma.to_string()),
         ("pvpkills", p.pvp_kills.to_string()),
         ("pkkills", p.pk_kills.to_string()),
-        ("noblesse", "false".into()),
+        ("noblesse", if p.is_noble { "yes" } else { "no" }.into()),
     ];
     super::menu::show_admin_html_replace(world, client_id, "charedit.htm", &r);
 }

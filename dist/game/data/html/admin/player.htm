@@ -1,0 +1,42 @@
+<html><body><br>
+<center>
+<table width=610><tr>
+<td width=410><font name="hs12" color="LEVEL">%name%</font></td>
+<td><button value="Refresh" action="bypass admin_player %oid%" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+<td><button value="Main menu" action="bypass admin_admin" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+</tr></table>
+<img src="L2UI.SquareGray" width=610 height=1>
+<table width=610><tr>
+<td width=315><table width=310>
+<tr><td width=60><font color="AAAAAA">Name</font></td><td width=110>%name%</td><td width=50><font color="AAAAAA">Level</font></td><td width=90>%level%</td></tr>
+<tr><td width=60><font color="AAAAAA">Class</font></td><td width=110>%class%</td><td width=50><font color="AAAAAA">State</font></td><td width=90>%state%</td></tr>
+<tr><td width=60><font color="AAAAAA">HP</font></td><td width=110>%hp%</td><td width=50><font color="AAAAAA">Clan</font></td><td width=90>%clan%</td></tr>
+<tr><td width=60><font color="AAAAAA">MP</font></td><td width=110>%mp%</td><td width=50><font color="AAAAAA">Karma</font></td><td width=90>%karma%</td></tr>
+<tr><td width=60><font color="AAAAAA">CP</font></td><td width=110>%cp%</td><td width=50><font color="AAAAAA">Weight</font></td><td width=90>%weight%</td></tr>
+</table>
+<table width=310><tr><td width=100><font color="AAAAAA">Death penalty</font></td><td width=210>%penalty%</td></tr></table></td>
+<td width=295><table width=295>
+<tr><td><button value="Heal" action="bypass admin_player %oid% heal" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td><td><button value="Resurrect" action="bypass admin_player %oid% res" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td><td><button value="Go to" action="bypass admin_goto_char_menu %name%" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td></tr>
+<tr><td><button value="Recall" action="bypass admin_recall_char_menu %name%" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td><td><button value="Items" action="bypass admin_show_inv" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td><td><button value="Skills" action="bypass admin_show_skills" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td></tr>
+<tr><td><button value="Party" action="bypass admin_partyinfo" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td><td><button value="Details" action="bypass admin_character_info %name%" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td><td></td></tr>
+</table></td>
+</tr></table>
+<table width=610 bgcolor="333333"><tr><td height=22><font color="CDB67F">&nbsp;Give buffs</font></td></tr></table>
+<table width=610><tr>
+<td><button value="Fighter set" action="bypass admin_player %oid% fighter" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+<td><button value="Mage set" action="bypass admin_player %oid% mage" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+<td width=90 align=right>Name or id:&nbsp;</td>
+<td width=165><edit var="buff" width=160 height=14></td>
+<td><button value="Add" action="bypass admin_player %oid% buff $buff" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+</tr></table>
+<table width=610 bgcolor="333333"><tr><td height=22><font color="CDB67F">&nbsp;Running effects</font></td></tr></table>
+<table width=610>
+%effects%
+</table>
+%pages%<br>
+<table width=200><tr>
+<td><button value="No debuffs" action="bypass admin_player %oid% remove_debuffs" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+<td><button value="Remove all" action="bypass admin_player %oid% remove_all" width=95 height=21 back="L2UI_ch3.smallbutton2_over" fore="L2UI_ch3.smallbutton2"></td>
+</tr></table>
+</center>
+</body></html>

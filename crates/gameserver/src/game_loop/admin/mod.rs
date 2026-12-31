@@ -48,6 +48,7 @@ pub(crate) mod zone_builder;
 /// A GM with this right sees invisible players, see
 /// [`COND_OVERRIDES`](gm_util::COND_OVERRIDES).
 pub(crate) const SEE_ALL_PLAYERS_ORDINAL: u8 = 13;
+mod player_page;
 mod pledge;
 mod points;
 mod skills;
@@ -256,7 +257,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         // The pages of `//admin`.
         "admin_admin" | "admin_admin1" | "admin_admin2" | "admin_admin3" | "admin_admin4"
         | "admin_admin5" | "admin_admin6" | "admin_admin7" => {
-            admin_admin(world, client_id, command)
+            admin_admin(world, client_id, object_id, command)
         }
         "admin_serverinfo" => admin_serverinfo(world, client_id),
         "admin_manor" => admin_manor(world, client_id),
@@ -270,6 +271,7 @@ fn dispatch(world: &mut World, client_id: u32, object_id: i32, command: &str, fu
         "admin_event_start" => events::admin_event_start(world, client_id, &args),
         "admin_event_stop" => events::admin_event_stop(world, client_id, &args),
         "admin_event_bypass" => events::admin_event_bypass(world, client_id, object_id, &args),
+        "admin_player" => player_page::admin_player(world, client_id, object_id, &args),
         "admin_heal" => admin_heal(world, client_id, object_id, &args),
         "admin_kill" => admin_kill(world, client_id, object_id, &args, false),
         "admin_kill_monster" => admin_kill(world, client_id, object_id, &args, true),

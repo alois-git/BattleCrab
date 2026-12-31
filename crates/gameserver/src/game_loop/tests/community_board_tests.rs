@@ -857,7 +857,7 @@ fn cb_test_clan(id: i32, name: &str, leader: i32, level: i32, castle_id: i32) ->
         ally_crest_id: 0,
     }
 }
-fn filter_show_board_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
+pub(super) fn filter_show_board_html(rx: &mut UnboundedReceiver<bytes::Bytes>) -> String {
     filter_show_board_html_from_bytes(drain(rx))
 }
 fn filter_show_board_html_from_bytes(data: Vec<Vec<u8>>) -> String {

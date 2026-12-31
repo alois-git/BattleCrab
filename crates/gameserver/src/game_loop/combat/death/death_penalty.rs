@@ -117,6 +117,16 @@ pub(crate) fn decrease(world: &mut World, player_oid: i32) {
     notify(world, player_oid, next);
 }
 
+/// Takes the whole Death Penalty away.
+pub(crate) fn remove(world: &mut World, player_oid: i32) {
+    if level(world, player_oid) <= 0 {
+        return;
+    }
+    set_level(world, player_oid, 0);
+    apply_pump(world, player_oid, 0);
+    notify(world, player_oid, 0);
+}
+
 /// Puts the stored penalty back at login, without a message.
 pub(crate) fn restore(world: &mut World, player_oid: i32) {
     let current = level(world, player_oid);

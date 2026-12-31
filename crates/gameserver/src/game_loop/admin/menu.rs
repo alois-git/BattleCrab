@@ -4,7 +4,7 @@ use crate::game_loop::helpers::send_item_html;
 use crate::world::World;
 
 /// `//admin` and `admin_admin1` to `admin_admin7`: opens one of the menus.
-pub(super) fn admin_admin(world: &mut World, client_id: u32, command: &str) {
+pub(super) fn admin_admin(world: &mut World, client_id: u32, gm: i32, command: &str) {
     // "admin_admin" has 11 characters. The number behind it chooses the page.
     let filename = match command.get(11..).and_then(|s| s.trim().parse::<i32>().ok()) {
         Some(1) => "main",
@@ -16,7 +16,13 @@ pub(super) fn admin_admin(world: &mut World, client_id: u32, command: &str) {
         Some(7) => "gm",
         _ => "main",
     };
-    show_admin_html(world, client_id, &format!("{filename}_menu.htm"));
+    let target = super::player_page::target_line(world, gm);
+    show_admin_html_replace(
+        world,
+        client_id,
+        &format!("{filename}_menu.htm"),
+        &[("target", target)],
+    );
 }
 
 /// Shows a page from `data/html/admin/`. The item id 1 in the packet keeps the window open
