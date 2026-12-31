@@ -1027,8 +1027,8 @@
 			</territory>
 		</territories>
 		<group selection="random">
-			<npc id="18278" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
-			<npc id="21814" count="1" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="18278" count="4" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
+			<npc id="21814" count="4" respawnTime="15min" respawnRandom="3min" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="schuttgart12_tb2314_27">

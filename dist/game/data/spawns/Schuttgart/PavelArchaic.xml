@@ -493,10 +493,10 @@
 			</territory>
 		</territories>
 		<group selection="random">
-			<npc id="18273" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21809" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18273" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21809" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="schuttgart14_tb12">
@@ -511,10 +511,10 @@
 			</territory>
 		</territories>
 		<group selection="random">
-			<npc id="18273" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21809" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18273" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21809" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="schuttgart14_tb14">
@@ -528,8 +528,8 @@
 			</territory>
 		</territories>
 		<group selection="random">
-			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="schuttgart14_tb17">
@@ -571,10 +571,10 @@
 			</territory>
 		</territories>
 		<group selection="random">
-			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="18275" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21811" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18275" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21811" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="schuttgart14_tb25">
@@ -587,10 +587,10 @@
 			</territory>
 		</territories>
 		<group selection="random">
-			<npc id="18274" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21810" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="18275" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
-			<npc id="21811" count="1" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18274" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21810" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="18275" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
+			<npc id="21811" count="2" respawnTime="90sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="schuttgart14_tb26">

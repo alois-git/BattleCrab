@@ -1606,6 +1606,9 @@ price named (CT_0 looks at the first line of the item only).
   Dusk, only undead and beasts if nobody owns it. In the 15 minutes between two periods the
   dungeons are empty. In CT_0 the monsters never change. The C4 server has the events for it,
   but the C4 data that we have do not use them.
+- **Treasure chests and mimics** (aCis) — their places, numbers and respawn times. In CT_0
+  about a tenth more stand in the world and they come back in two thirds of the time. C4 has
+  other chests.
 - **Where Mammon's people stand** (aCis) — in the seal validation there are two merchants and
   two blacksmiths, each in its own four or three dungeons. Every 30 minutes they move to one
   of these places.

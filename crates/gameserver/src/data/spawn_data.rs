@@ -529,7 +529,7 @@ mod tests {
         let data = dist::spawns();
         // Every `<npc>` of every group in data/spawns.
         let lines = data.npc_line_count();
-        assert_eq!(lines, 23437);
+        assert_eq!(lines, 23455);
 
         // Giran/GiranNPCs.xml is a plain fixed-location file: first line is
         // <npc id="30080" x="83396" y="147904" z="-3404" heading="16384" respawnTime="60sec"/>.
@@ -557,7 +557,7 @@ mod tests {
             .filter(|g| g.picks_one_line)
             .count();
         assert_eq!(
-            random_groups, 1316,
+            random_groups, 1330,
             "treasure boxes, the Wasteland, Primeval Isle, Schuttgart, Uruka and Eilhalder"
         );
         let banned_areas: usize = data.spawns.iter().map(|s| s.banned_territories.len()).sum();

@@ -644,15 +644,15 @@
 				<node x="55252" y="-46179" />
 			</territory>
 		</territories>
-		<group name="nightTime" spawnByDefault="false">
-			<npc id="18279" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="18280" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="18281" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="18282" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="21815" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
-			<npc id="21816" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
-			<npc id="21817" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
-			<npc id="21818" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="18279" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="18280" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="18281" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="18282" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21815" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21816" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21817" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21818" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="rune09_tb2116_26" ai="DayNightSpawns">
@@ -666,15 +666,15 @@
 				<node x="60332" y="-43914" />
 			</territory>
 		</territories>
-		<group name="nightTime" spawnByDefault="false">
-			<npc id="18279" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="18280" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="18281" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="18282" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Treasure Box -->
-			<npc id="21815" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
-			<npc id="21816" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
-			<npc id="21817" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
-			<npc id="21818" count="3" respawnTime="1800sec" respawnRandom="600sec" /> <!-- Mimic -->
+		<group name="dayTime" spawnByDefault="false">
+			<npc id="18279" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="18280" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="18281" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="18282" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21815" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21816" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21817" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
+			<npc id="21818" count="2" respawnTime="2700sec" respawnRandom="900sec" /> <!-- Treasure Chest -->
 		</group>
 	</spawn>
 	<spawn name="ForestOfTheDead" ai="DayNightSpawns">
