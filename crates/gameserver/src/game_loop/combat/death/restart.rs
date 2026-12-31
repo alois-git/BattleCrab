@@ -508,6 +508,7 @@ fn on_teleported(world: &mut World, client_id: Option<u32>, object_id: i32) {
     if let Some(cid) = client_id {
         crate::game_loop::space::visibility::on_enter_world(world, cid, object_id);
     }
+    crate::game_loop::servitor::bring_summon_to_owner(world, object_id);
     // This also matters for an offline shop, which is only allowed in some zones.
     crate::game_loop::space::zones::revalidate_zone(world, object_id, true);
     // Some items can only be worn in certain zones or instances.

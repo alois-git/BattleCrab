@@ -209,10 +209,33 @@ pub(crate) fn unsummon_servitor(world: &mut World, owner_oid: i32) -> Option<i32
     Some(servitor_oid)
 }
 
+/// Brings the pet or servitor to the owner, who has just arrived from a teleport. It stops
+/// whatever it was doing.
+pub(crate) fn bring_summon_to_owner(world: &mut World, owner_oid: i32) {
+    let Some(summon_oid) = summon_of(world, owner_oid) else {
+        return;
+    };
+    let Some(place) = maybe_position(world, owner_oid) else {
+        return;
+    };
+    crate::game_loop::skills::cast::abort_cast(world, summon_oid);
+    crate::game_loop::ai::clear_aggro(world, summon_oid);
+    crate::game_loop::npc::ai::set_active_intention(world, summon_oid);
+    crate::game_loop::npc::relocate_unseen_npc(
+        world,
+        summon_oid,
+        (place.x, place.y, place.z),
+        place.heading,
+    );
+    send_pet_info(world, owner_oid, summon_oid, PetInfoKind::Teleported);
+    broadcast_summon_info(world, summon_oid, false);
+}
+
 /// Why `PetInfo` is sent. The packet has 0 for teleported, 1 for default and 2 for
 /// summoned.
 #[derive(Clone, Copy)]
 pub(crate) enum PetInfoKind {
+    Teleported,
     Summoned,
     Default,
 }
@@ -235,6 +258,7 @@ fn build_pet_info(
     kind: PetInfoKind,
 ) -> Option<Vec<u8>> {
     let value = match kind {
+        PetInfoKind::Teleported => 0,
         PetInfoKind::Summoned => 2,
         PetInfoKind::Default => 1,
     };

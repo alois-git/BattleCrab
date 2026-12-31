@@ -1094,6 +1094,17 @@ pub(crate) fn handle_npc_respawn(
 /// new place. Without the first step the ring of the selection stays on the ground at the
 /// old place, and without the second the client can show the NPC twice.
 pub(crate) fn relocate_npc(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i32, heading: i32) {
+    relocate_unseen_npc(world, npc_oid, (x, y, z), heading);
+    introduce_npc(world, npc_oid);
+}
+
+/// Like [`relocate_npc`], but the caller shows the NPC at the new place.
+pub(crate) fn relocate_unseen_npc(
+    world: &mut World,
+    npc_oid: i32,
+    (x, y, z): (i32, i32, i32),
+    heading: i32,
+) {
     let Some(old_region) = region_cell_of(world, npc_oid) else {
         return;
     };
@@ -1124,7 +1135,6 @@ pub(crate) fn relocate_npc(world: &mut World, npc_oid: i32, x: i32, y: i32, z: i
             r.0 = new_region;
         }
     }
-    introduce_npc(world, npc_oid);
 }
 
 /// Moves the NPC for the players around it without taking it out of their view,

@@ -55,6 +55,39 @@ fn resummoning_replaces_rather_than_stacks() {
     );
 }
 
+/// A teleport brings the servitor along, even out of a fight. The owner and the others at
+/// the new place see it there.
+#[test]
+fn a_servitor_comes_along_when_its_owner_teleports() {
+    let (mut world, _db, _l) = servitor_world();
+    let mut owner_rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let mut watcher_rx = ingame_player(&mut world, 77, 7700, 50_100, 0, 0);
+    let servitor = summon_servitor(&mut world, OWNER, PANTHER, 283, 1200, 0, 0).unwrap();
+    add_test_npc(&mut world, FOE, 20001, "Monster", 5, 100, 0, 0);
+    assert!(servitor_attack(&mut world, OWNER, FOE));
+
+    crate::game_loop::death::teleport_player(&mut world, OWNER, 50_000, 0, 0);
+    drain(&mut owner_rx);
+    drain(&mut watcher_rx);
+    crate::game_loop::death::handle_appearing(&mut world, CID);
+
+    let place = *world.objects.get_component::<Position>(&servitor).unwrap();
+    assert_eq!((place.x, place.y), (50_000, 0));
+    let shows_it = |packets: Vec<Vec<u8>>, opcode: u8| {
+        packets
+            .iter()
+            .any(|p| p[0] == opcode && p.windows(4).any(|id| id == servitor.to_le_bytes()))
+    };
+    const PET_INFO: u8 = 0xB1;
+    const SUMMON_INFO: u8 = 0x16;
+    assert!(shows_it(drain(&mut owner_rx), PET_INFO));
+    assert!(shows_it(drain(&mut watcher_rx), SUMMON_INFO));
+
+    advance_ticks(&mut world, 50);
+    let later = *world.objects.get_component::<Position>(&servitor).unwrap();
+    assert_eq!((later.x, later.y), (50_000, 0), "it forgot its target");
+}
+
 /// Unsummoning removes the servitor from the world entirely.
 #[test]
 fn unsummoning_removes_the_servitor() {

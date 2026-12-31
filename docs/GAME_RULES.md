@@ -783,6 +783,7 @@ Rules of aCis:
 - **Garrison** — a castle with a lord has 21 to 52 guards, and the mercenaries of
   the lord. Tickets are used up when the mercenaries appear. After a capture, the
   guards of the new lord take over.
+- **Archers on the walls** — they shoot from 1100, as on C4, and never leave their post.
 - **Upgrades** of gates, walls and traps end with every siege.
 - **Capture** — a castle changes hands at most once in five minutes. The siege
   golems are gone and the former lord loses the Lord's Crown. The new lord leaves the
@@ -1517,6 +1518,7 @@ From aCis:
   skip levels.
 - **Freight** can be collected only at the warehouse it was sent from.
 - **Boats** — a passenger cannot attack, duel or keep an offline shop, and is safe as in a peace zone.
+- **Teleports** — a pet or servitor stops what it was doing and arrives together with its owner.
 - **Pets** — talking to a pet opens its window. The owner walks to a pet that is farther than 150.
 - `RequestMoveToLocationInVehicle` puts a player ashore on a boat only where
   `RequestGetOnVehicle` would (stopped, within 1000 units), and is refused for
