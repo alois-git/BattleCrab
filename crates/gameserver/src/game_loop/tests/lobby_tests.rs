@@ -1,5 +1,6 @@
 use super::*;
 use crate::game_loop::net::autosave_tick;
+use crate::network::server_packets::sm_ids;
 
 #[test]
 fn auth_then_load_reaches_lobby_with_char_list() {
@@ -244,6 +245,11 @@ fn restart_blocked_while_in_combat_stance() {
         "still in game"
     );
     assert!(db_rx.try_recv().is_err(), "no store/reload while refused");
+    let explanation = out_rx.try_recv().unwrap().to_vec();
+    assert!(has_system_message(
+        &[explanation],
+        sm_ids::YOU_CANNOT_RESTART_WHILE_IN_COMBAT
+    ));
     let pkt = out_rx.try_recv().unwrap();
     assert_eq!(pkt[0], server_packets::opcodes::RESTART_RESPONSE);
     assert_eq!(pkt[1], 0, "RestartResponse.FALSE");
@@ -277,6 +283,11 @@ fn logout_blocked_while_in_combat_stance() {
         "still in game"
     );
     assert!(db_rx.try_recv().is_err(), "no store while refused");
+    let explanation = out_rx.try_recv().unwrap().to_vec();
+    assert!(has_system_message(
+        &[explanation],
+        sm_ids::YOU_CANNOT_EXIT_WHILE_IN_COMBAT
+    ));
     assert_eq!(
         out_rx.try_recv().unwrap()[0],
         server_packets::opcodes::ACTION_FAIL

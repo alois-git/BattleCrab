@@ -60,6 +60,8 @@ const HOUR_MS: i64 = 60 * MINUTE_MS;
 
 const GATE_OPEN_TICKS: u64 = 15 * 10;
 const WAVE_CHECK_MS: u64 = 5000;
+/// Followed by the number of the sepulcher.
+const WAVE_CHECK_TIMER: &str = "WAVE_DEFEATED_CHECK_";
 const VICTIM_FLEE_MS: u64 = 3000;
 const VICTIM_FLEE_RANGE: i32 = 400;
 const VICTIM_MAX_DISTANCE: f64 = 600.0;
@@ -544,27 +546,31 @@ fn spawn_next_wave(ctx: &mut QuestCtx) {
         set_effect_zones_at(ctx.world, (pos.x, pos.y, pos.z), true);
     }
     if wave == 2 || wave == 5 {
-        ctx.start_script_timer("WAVE_DEFEATED_CHECK", WAVE_CHECK_MS, 0, player, false);
+        schedule_wave_check(ctx, sepulcher);
     } else {
         ctx.world.sepulcher_runs.wave_monsters[slot].clear();
     }
 }
 
-/// `WAVE_DEFEATED_CHECK`. It ends when the player who opened the chest is no
-/// longer in the sepulcher.
-fn check_wave_defeated(ctx: &mut QuestCtx) {
-    let player = ctx.player;
-    let sepulcher = sepulcher_id(ctx.world, player);
-    if sepulcher == 0 {
+fn schedule_wave_check(ctx: &mut QuestCtx, sepulcher: i32) {
+    let timer = format!("{WAVE_CHECK_TIMER}{sepulcher}");
+    ctx.start_script_timer(&timer, WAVE_CHECK_MS, 0, 0, false);
+}
+
+/// Goes on as long as anyone is in the sepulcher. The player who opened the chest may have
+/// died and returned to town.
+fn check_wave_defeated(ctx: &mut QuestCtx, sepulcher: &Sepulcher) {
+    let Some(&player) = players_in_zone(ctx.world, sepulcher.zone).first() else {
         return;
-    }
-    let slot = sepulcher as usize;
+    };
+    ctx.player = player;
+    let slot = sepulcher.id as usize;
     let mut monsters = std::mem::take(&mut ctx.world.sepulcher_runs.wave_monsters[slot]);
     let last_location = monsters.last().and_then(|&oid| ctx.npc_location(oid));
     monsters.retain(|&oid| !helpers::is_dead(ctx.world, oid));
     if !monsters.is_empty() {
         ctx.world.sepulcher_runs.wave_monsters[slot] = monsters;
-        ctx.start_script_timer("WAVE_DEFEATED_CHECK", WAVE_CHECK_MS, 0, player, false);
+        schedule_wave_check(ctx, sepulcher.id);
         return;
     }
     match ctx.world.sepulcher_runs.progress[slot] {
@@ -757,10 +763,17 @@ impl QuestScript for FourSepulchers {
                 let statue = ctx.npc;
                 effects::handle_buff_expire(ctx.world, statue, PETRIFY.0);
             }
-            "WAVE_DEFEATED_CHECK" => check_wave_defeated(ctx),
             "ANNOUNCE" => {
                 announce_entry(ctx.world);
                 schedule_announcement(ctx);
+            }
+            _ if name.starts_with(WAVE_CHECK_TIMER) => {
+                let sepulcher = SEPULCHERS
+                    .iter()
+                    .find(|s| name == format!("{WAVE_CHECK_TIMER}{}", s.id));
+                if let Some(sepulcher) = sepulcher {
+                    check_wave_defeated(ctx, sepulcher);
+                }
             }
             _ if name.starts_with("OUST_PLAYERS_") => {
                 let Some(sepulcher) = sepulcher_of_manager(ctx.npc_id) else {

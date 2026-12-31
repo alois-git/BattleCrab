@@ -15,6 +15,7 @@ use crate::loginlink::LoginLinkCommand;
 use crate::loginlink::LoginLinkEvent;
 use crate::network::NetEvent;
 use crate::network::server_packets;
+use crate::network::server_packets::sm_ids;
 use crate::session::ClientSession;
 use crate::session::Session;
 use crate::world::World;
@@ -96,15 +97,19 @@ pub(crate) fn handle_net_event(world: &mut World, event: NetEvent) {
     }
 }
 
-/// Whether the player may log out: not while enchanting an item, and not in a fight. With
-/// `GMRestartFighting` game masters may leave a fight.
-fn can_logout(world: &World, object_id: i32) -> bool {
+/// Whether the player may log out: not while enchanting an item, and not in a fight, where
+/// `fighting_message` tells the player why. With `GMRestartFighting` game masters may leave
+/// a fight.
+fn can_logout(world: &World, object_id: i32, fighting_message: i16) -> bool {
     if crate::game_loop::items::enchant::has_active_enchant(world, object_id) {
         return false;
     }
     let fighting = crate::game_loop::combat::has_attack_stance(world, object_id)
         && !(world.cfg.general.gm_restart_fighting
             && crate::game_loop::helpers::is_gm(world, object_id));
+    if fighting {
+        crate::game_loop::helpers::send_sm_bare_to_player(world, object_id, fighting_message);
+    }
     !fighting
 }
 
@@ -114,7 +119,7 @@ pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
         return;
     };
     let player = s.player_object_id();
-    if !can_logout(world, player) {
+    if !can_logout(world, player, sm_ids::YOU_CANNOT_RESTART_WHILE_IN_COMBAT) {
         s.send(server_packets::restart_response(false));
         s.send(server_packets::action_failed());
         return;
@@ -150,7 +155,11 @@ pub(crate) fn handle_request_restart(world: &mut World, client_id: u32) {
 pub(crate) fn handle_logout(world: &mut World, client_id: u32) {
     match world.clients.get(&client_id) {
         Some(ClientSession::InGame(s)) => {
-            if !can_logout(world, s.player_object_id()) {
+            if !can_logout(
+                world,
+                s.player_object_id(),
+                sm_ids::YOU_CANNOT_EXIT_WHILE_IN_COMBAT,
+            ) {
                 s.send(server_packets::action_failed());
                 return;
             }

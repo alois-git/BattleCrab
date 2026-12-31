@@ -377,6 +377,29 @@ fn the_fifth_wave_is_followed_by_the_sixth() {
 }
 
 #[test]
+fn a_wave_still_ends_after_the_player_who_started_it_has_left() {
+    let (mut world, _rx) = sepulcher_world();
+    move_to(&mut world, LEADER, ROOM_1);
+    move_to(&mut world, PARTY[1], ROOM_1);
+    world.sepulcher_runs.progress[1] = 5;
+    crate::game_loop::npc::spawn_npc_at(&mut world, MYSTERIOUS_CHEST, 182074, -85579, -7216, 0);
+    first_talk(&mut world, LEADER, MYSTERIOUS_CHEST);
+
+    move_to(&mut world, LEADER, MANAGER_LOC);
+    advance_ticks(&mut world, 50);
+    for oid in world.sepulcher_runs.wave_monsters[1].clone() {
+        world
+            .objects
+            .get_component_mut::<Vitals>(&oid)
+            .unwrap()
+            .dead = true;
+    }
+    advance_ticks(&mut world, 50);
+
+    assert_eq!(world.sepulcher_runs.progress[1], 6);
+}
+
+#[test]
 fn a_destroyed_charm_switches_off_its_effect_zone_in_room_4() {
     let (mut world, _rx) = sepulcher_world();
     move_to(&mut world, LEADER, ROOM_4);
