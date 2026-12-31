@@ -444,11 +444,26 @@ pub(crate) fn recompute_npc_buffed_stats(world: &mut World, target_oid: i32) {
     }
 }
 
+/// Gives a player the HP, MP and CP they had when they logged out. This must come after
+/// everything that raises the maximum.
+pub(crate) fn restore_saved_points(world: &mut World, oid: i32, saved: crate::model::SavedPoints) {
+    let Some((mut vitals, mut player_vitals)) = world.objects.get_many_mut::<(
+        &mut components::stats::Vitals,
+        &mut components::stats::PlayerVitals,
+    )>(&oid) else {
+        return;
+    };
+    vitals.cur_hp = saved.hp.min(f64::from(vitals.max_hp));
+    vitals.cur_mp = saved.mp.min(f64::from(vitals.max_mp));
+    player_vitals.cur_cp = saved.cp.min(f64::from(player_vitals.max_cp));
+    crate::game_loop::character::player_info::send_user_info(world, oid);
+}
+
 /// Computes a player's maximum HP, MP and CP from the base values, CON, MEN, equipment and
 /// buffs. Call it whenever a buff comes or goes. The current values only change if they are
 /// above the new maximum.
 pub(crate) fn recompute_max_vitals(world: &mut World, oid: i32) {
-    use crate::model::components::stats::{PlayerVitals, StatModifiers, Vitals};
+    use crate::model::components::stats::{BaseStats, PlayerVitals, StatModifiers, Vitals};
     use crate::model::inventory::Inventory;
     let Some(p) = world.objects.get_component::<crate::model::Player>(&oid) else {
         return;
@@ -464,11 +479,14 @@ pub(crate) fn recompute_max_vitals(world: &mut World, oid: i32) {
         let Some(mods) = world.objects.get_component::<StatModifiers>(&oid) else {
             return;
         };
+        let Some(base) = world.objects.get_component::<BaseStats>(&oid) else {
+            return;
+        };
         let inv = world.objects.get_component::<Inventory>(&oid);
         (
-            crate::model::max_vitals::calc_max_hp(&world.data, &t, level, mods),
-            crate::model::max_vitals::calc_max_mp(&world.data, &t, level, inv, mods),
-            crate::model::max_vitals::calc_max_cp(&world.data, &t, level, mods),
+            crate::model::max_vitals::calc_max_hp(&world.data, &t, base, level, mods),
+            crate::model::max_vitals::calc_max_mp(&world.data, &t, base, level, inv, mods),
+            crate::model::max_vitals::calc_max_cp(&world.data, &t, base, level, mods),
         )
     };
     if let Some(v) = world.objects.get_component_mut::<Vitals>(&oid) {

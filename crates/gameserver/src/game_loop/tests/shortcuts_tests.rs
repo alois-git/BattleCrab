@@ -415,3 +415,39 @@ fn enter_world_sends_macros_and_shortcut_panel() {
     let m_pkt = &packets[macro_pos];
     assert_eq!(m_pkt[6], 1, "one macro in the LIST burst");
 }
+
+/// Blessed Body raises the maximum HP. A character who logged out with more HP than the
+/// normal maximum still has them after the login.
+#[test]
+fn enter_world_keeps_the_hp_above_the_unbuffed_maximum() {
+    const BLESSED_BODY: i32 = 1045;
+    let (mut world, ..) = test_world();
+    world.data.player_templates = dist::player_templates_owned();
+    world.data.stat_bonus = dist::game_data().stat_bonus.clone();
+    world.data.skill_data = dist::skills_owned();
+    let mut chr = dummy_char(3001, "P");
+    let unbuffed = Player::from_char(&world.data, &chr).vitals.max_hp;
+    let hp_at_logout = f64::from(unbuffed) + 5.0;
+    chr.cur_hp = hp_at_logout;
+    chr.skill_buffs = vec![crate::db::SkillBuffRow {
+        skill_id: BLESSED_BODY,
+        skill_level: 6,
+        remaining_time_secs: 600,
+    }];
+    let mut bundle = Player::from_char(&world.data, &chr);
+    bundle.restore_buffs(&chr);
+    let (out_tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let s = get_test_session(1, out_tx, bundle);
+    world
+        .clients
+        .insert(1, ClientSession::Entering(Box::new(s)));
+
+    handle_enter_world(&mut world, 1);
+
+    let vitals = world
+        .objects
+        .get_component::<crate::model::components::stats::Vitals>(&3001)
+        .unwrap();
+    assert!(vitals.max_hp > unbuffed + 5, "the buff is back: {vitals:?}");
+    assert_eq!(vitals.cur_hp, hp_at_logout);
+}

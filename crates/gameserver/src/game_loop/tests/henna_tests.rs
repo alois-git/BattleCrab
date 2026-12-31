@@ -5,7 +5,7 @@ use crate::data::item_data::kinds::{CrystalType, EtcItemType, ItemHandler, ItemK
 use crate::data::item_data::template::ItemTemplate;
 use crate::game_loop::character::henna;
 use crate::model::components::skills::HennaSlots;
-use crate::model::components::stats::BaseStats;
+use crate::model::components::stats::{BaseStats, PlayerVitals, Vitals};
 use crate::model::inventory::Inventory;
 
 const DYE_ITEM: i32 = 4445;
@@ -212,4 +212,42 @@ fn stored_henna_folds_into_base_stats_on_load() {
     assert_eq!(bundle.base_stats.str_, 45);
     assert_eq!(bundle.base_stats.con, 41);
     assert_eq!(bundle.henna.0[0], Some(DYE_ID));
+}
+
+/// A dye that lowers CON also lowers the maximum HP and CP, until it is removed.
+#[test]
+fn a_dye_changes_the_maximum_hp_and_cp() {
+    let (mut world, ..) = cast_test_world();
+    world.data.player_templates = dist::player_templates_owned();
+    world.data.stat_bonus = dist::game_data().stat_bonus.clone();
+    install(&mut world);
+    let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    give_item(&mut world, 3001, 9001, DYE_ITEM, 5);
+    give_item(&mut world, 3001, 9002, 57, 5000);
+    crate::game_loop::skills::effects::recompute_max_vitals(&mut world, 3001);
+    let maximum = |world: &World| {
+        (
+            world.objects.get_component::<Vitals>(&3001).unwrap().max_hp,
+            world
+                .objects
+                .get_component::<PlayerVitals>(&3001)
+                .unwrap()
+                .max_cp,
+        )
+    };
+    let without_dye = maximum(&world);
+
+    henna::handle_equip(&mut world, 1, DYE_ID);
+    let with_dye = maximum(&world);
+    assert!(
+        with_dye.0 < without_dye.0,
+        "HP {with_dye:?} {without_dye:?}"
+    );
+    assert!(
+        with_dye.1 < without_dye.1,
+        "CP {with_dye:?} {without_dye:?}"
+    );
+
+    henna::handle_remove(&mut world, 1, DYE_ID);
+    assert_eq!(maximum(&world), without_dye);
 }

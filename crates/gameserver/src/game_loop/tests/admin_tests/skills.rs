@@ -714,6 +714,30 @@ fn give_all_skills_gives_the_skills_of_the_trainer() {
     assert_eq!(book.0.get(&91), Some(&1));
 }
 
+/// Boost HP counts at once, not only after the next login.
+#[test]
+fn a_passive_skill_from_give_all_skills_works_at_once() {
+    const BOOST_HP: i32 = 211;
+    let (mut world, ..) = admin_world();
+    world.data.skill_data = dist::skills_owned();
+    let _gm_rx = ingame_player_access(&mut world, 1, 7841, 100);
+    let _target_rx = ingame_player_access(&mut world, 2, 7842, 0);
+    world
+        .data
+        .skill_trees
+        .insert_for_test(0, skill_learn(BOOST_HP, 1, "Boost HP", 1, 100));
+    world
+        .objects
+        .add_components(&7841, model::components::combat::TargetRef(Some(7842)));
+    crate::game_loop::skills::effects::recompute_max_vitals(&mut world, 7842);
+    let max_hp = |world: &World| world.objects.get_component::<Vitals>(&7842).unwrap().max_hp;
+    let before = max_hp(&world);
+
+    on_packet(&mut world, 1, build_admin("give_all_skills"));
+
+    assert!(max_hp(&world) > before, "{} > {before}", max_hp(&world));
+}
+
 /// `//player` shows the selected player, and its buttons give and remove buffs and the
 /// Death Penalty.
 #[test]
@@ -763,6 +787,7 @@ fn player_page_changes_buffs_and_the_death_penalty() {
     page(&mut world, "player 8602 remove 1068");
     assert_eq!(pbuffs(&world, PLAYER), 11);
 
+    world.force_rolls([0; 10]); // Otherwise the player sometimes resists.
     on_packet(&mut world, 1, build_admin("buff 1069 1")); // Sleep
     let with_debuff = page(&mut world, "player");
     assert!(with_debuff.contains("FF6060"), "{with_debuff}");

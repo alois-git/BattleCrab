@@ -508,6 +508,14 @@ impl Player {
     }
 }
 
+/// The current HP, MP and CP of a saved character.
+#[derive(Debug, Clone, Copy)]
+pub struct SavedPoints {
+    pub hp: f64,
+    pub mp: f64,
+    pub cp: f64,
+}
+
 /// All components of a player who is not in the world yet. It is built from the database at
 /// character selection, and `EnterWorld` spawns it.
 #[derive(Debug, Clone)]
@@ -559,6 +567,9 @@ pub struct PlayerData {
     /// reports them. They are only removed if `SkillCheckRemove` is on, but they are listed
     /// here in any case.
     pub illegal_skills: Vec<(i32, i32)>,
+    /// The HP, MP and CP at the logout. They are set last, because buffs and passive skills
+    /// raise the maximum.
+    pub saved_points: SavedPoints,
 }
 
 /// All components of a player, borrowed for the packets. Use [`Self::of_world`] for a

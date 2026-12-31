@@ -307,10 +307,12 @@ pub(crate) fn set_level(world: &mut World, player_oid: i32, new_level: i32) {
             .get_or_base(p.class_id, p.base_class_id)
             .cloned()
             .unwrap_or_default();
-        vitals.max_hp = crate::model::max_vitals::calc_max_hp(data, &t, p.level, mods) as i32;
+        vitals.max_hp = crate::model::max_vitals::calc_max_hp(data, &t, base, p.level, mods) as i32;
         vitals.max_mp =
-            crate::model::max_vitals::calc_max_mp(data, &t, p.level, Some(inventory), mods) as i32;
-        pvitals.max_cp = crate::model::max_vitals::calc_max_cp(data, &t, p.level, mods) as i32;
+            crate::model::max_vitals::calc_max_mp(data, &t, base, p.level, Some(inventory), mods)
+                as i32;
+        pvitals.max_cp =
+            crate::model::max_vitals::calc_max_cp(data, &t, base, p.level, mods) as i32;
         if leveled_up {
             // A new level fills up HP, MP and CP.
             vitals.cur_hp = vitals.max_hp as f64;
@@ -457,6 +459,8 @@ pub(crate) fn reward_skills(world: &mut World, player_oid: i32) {
             book.0.insert(id, lvl);
         }
     }
+    // A new passive skill works at once.
+    crate::game_loop::stats::passive_skills::refresh_conditioned_passives(world, player_oid);
     for &(id, lvl) in &granted {
         // Shortcuts to the skill get its new level. Everything is stored at the next save.
         crate::game_loop::client::shortcuts::update_skill_shortcuts(world, player_oid, id, lvl);
@@ -515,6 +519,7 @@ pub(crate) fn give_all_available_skills(world: &mut World, player_oid: i32) {
     {
         book.0.extend(granted.iter().copied());
     }
+    crate::game_loop::stats::passive_skills::refresh_conditioned_passives(world, player_oid);
     if !world.cfg.character.auto_learn_skills {
         return;
     }

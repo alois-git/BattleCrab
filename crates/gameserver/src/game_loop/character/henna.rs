@@ -325,55 +325,8 @@ pub(crate) fn send_henna_info(world: &World, client_id: u32, oid: i32) {
 
 /// Recomputes all stats after a change of dyes and sends them to the player.
 pub(crate) fn apply_henna_change(world: &mut World, client_id: u32, oid: i32) {
-    let (class_id, base_class_id) = world
-        .objects
-        .get_component::<Player>(&oid)
-        .map(|p| (p.class_id, p.base_class_id))
-        .unwrap_or((0, 0));
-    let t = world
-        .data
-        .player_templates
-        .get_or_base(class_id, base_class_id)
-        .cloned()
-        .unwrap_or_default();
-    // This includes the bonus of a worn armor set, not only the class and the dyes.
-    let composed = crate::model::stat_finalize::compose_base_stats(world, oid);
-
-    if let Some((player, mut base, mods, inventory, mut vitals, mut speeds, mut combat)) =
-        world.objects.get_many_mut::<(
-            &Player,
-            &mut components::stats::BaseStats,
-            &components::stats::StatModifiers,
-            &Inventory,
-            &mut components::stats::Vitals,
-            &mut components::stats::Speeds,
-            &mut components::stats::CombatStats,
-        )>(&oid)
-    {
-        if let Some(composed) = composed {
-            *base = composed;
-        }
-        player.recalculate_stats(
-            &world.data,
-            &base,
-            mods,
-            inventory,
-            &mut speeds,
-            &mut combat,
-        );
-        vitals.max_hp =
-            crate::model::max_vitals::calc_max_hp(&world.data, &t, player.level, mods) as i32;
-        vitals.max_mp = crate::model::max_vitals::calc_max_mp(
-            &world.data,
-            &t,
-            player.level,
-            Some(inventory),
-            mods,
-        ) as i32;
-        vitals.cur_hp = vitals.cur_hp.min(vitals.max_hp as f64);
-        vitals.cur_mp = vitals.cur_mp.min(vitals.max_mp as f64);
-    }
-
+    crate::game_loop::items::armor_sets::refresh_base_stats(world, oid);
+    crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, oid);
     super::player_info::send_user_info(world, oid);
     send_henna_info(world, client_id, oid);
 }

@@ -94,6 +94,7 @@ pub(super) fn admin_setskill(world: &mut World, client_id: u32, object_id: i32, 
     if let Some(book) = world.objects.get_component_mut::<SkillBook>(&object_id) {
         book.0.insert(id, level);
     }
+    super::super::stats::passive_skills::refresh_conditioned_passives(world, object_id);
     refresh_skill_list(world, object_id);
     send_message(
         world,
@@ -221,6 +222,7 @@ fn get_skills(world: &mut World, client_id: u32, object_id: i32) -> Guard<()> {
             book.0.insert(id, lvl);
         }
     }
+    super::super::stats::passive_skills::refresh_conditioned_passives(world, object_id);
     refresh_skill_list(world, object_id);
     let name = player_name_or_empty(world, target);
     send_message(

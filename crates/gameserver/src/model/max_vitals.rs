@@ -3,7 +3,7 @@
 use crate::data::GameData;
 use crate::data::player_template::PlayerTemplate;
 
-use super::components::stats::StatModifiers;
+use super::components::stats::{BaseStats, StatModifiers};
 use super::inventory::Inventory;
 use super::stats::Stat;
 
@@ -29,9 +29,15 @@ fn equipped_stat_sum(inventory: &Inventory, data: &GameData, stat: Stat) -> f64 
 }
 
 /// `(base HP × CON bonus) × mul + add`, plus the HP of enchanted armor, and at least 1.
-/// `inventory` is `None` for the preview at character creation.
-pub fn calc_max_hp(data: &GameData, t: &PlayerTemplate, level: i32, mods: &StatModifiers) -> f64 {
-    let base = t.base_hp_max(level) * data.stat_bonus.con_bonus(t.base_con);
+/// `base_stats` are the attributes with dyes and set bonuses, not only those of the class.
+pub fn calc_max_hp(
+    data: &GameData,
+    t: &PlayerTemplate,
+    base_stats: &BaseStats,
+    level: i32,
+    mods: &StatModifiers,
+) -> f64 {
+    let base = t.base_hp_max(level) * data.stat_bonus.con_bonus(base_stats.con);
     let mul = mods.mul.get(&Stat::MaxHp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxHp).copied().unwrap_or(0.0);
     (mul * base + add).max(1.0)
@@ -43,6 +49,7 @@ pub fn calc_max_hp(data: &GameData, t: &PlayerTemplate, level: i32, mods: &StatM
 pub fn calc_max_mp(
     data: &GameData,
     t: &PlayerTemplate,
+    base_stats: &BaseStats,
     level: i32,
     inventory: Option<&Inventory>,
     mods: &StatModifiers,
@@ -50,15 +57,21 @@ pub fn calc_max_mp(
     let item = inventory
         .map(|inv| equipped_stat_sum(inv, data, Stat::MaxMp))
         .unwrap_or(0.0);
-    let base = t.base_mp_max(level) * data.stat_bonus.men_bonus(t.base_men);
+    let base = t.base_mp_max(level) * data.stat_bonus.men_bonus(base_stats.men);
     let mul = mods.mul.get(&Stat::MaxMp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxMp).copied().unwrap_or(0.0);
     (mul * base + add + item).max(1.0)
 }
 
 /// `(base CP × CON bonus) × mul + add`. Items do not add CP.
-pub fn calc_max_cp(data: &GameData, t: &PlayerTemplate, level: i32, mods: &StatModifiers) -> f64 {
-    let base = t.base_cp_max(level) * data.stat_bonus.con_bonus(t.base_con);
+pub fn calc_max_cp(
+    data: &GameData,
+    t: &PlayerTemplate,
+    base_stats: &BaseStats,
+    level: i32,
+    mods: &StatModifiers,
+) -> f64 {
+    let base = t.base_cp_max(level) * data.stat_bonus.con_bonus(base_stats.con);
     let mul = mods.mul.get(&Stat::MaxCp).copied().unwrap_or(1.0);
     let add = mods.add.get(&Stat::MaxCp).copied().unwrap_or(0.0);
     (mul * base + add).max(1.0)

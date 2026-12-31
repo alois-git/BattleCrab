@@ -1,5 +1,7 @@
 //! Builds a player from the database rows and puts it into the world.
 
+use super::SavedPoints;
+use super::components::stats::BaseStats;
 use crate::data::GameData;
 use crate::data::player_template::PlayerTemplate;
 use crate::db::CharData;
@@ -225,7 +227,8 @@ impl Player {
         let sets = game_loop::items::armor_sets::set_stat_sums_for(&data.armor_sets, &inventory);
         // No buffs are active yet. The maximum values are computed again when they are.
         let no_mods = StatModifiers::default();
-        let max_vitals = MaxVitals::new(data, &t, c.level, &inventory, &no_mods);
+        let base_stats = crate::model::stat_finalize::compose_base_stats_from(&t, &hs, &sets);
+        let max_vitals = MaxVitals::new(data, &t, &base_stats, c.level, &inventory, &no_mods);
         let (vitals, player_vitals) = saved_vitals(c, &max_vitals);
         let (skills, illegal_skills) = restored_skills(data, c, access_level, &inventory);
         // Men and women have different collision sizes.
@@ -242,7 +245,7 @@ impl Player {
             region: RegionCell(crate::world::region_of(c.x, c.y)),
             vitals,
             player_vitals,
-            base_stats: crate::model::stat_finalize::compose_base_stats_from(&t, &hs, &sets),
+            base_stats,
             speeds: base_speeds(&t),
             collision: Collision { radius, height },
             // Filled in by `recalculate_stats` (incl. atk_range/random_dmg, which it
@@ -275,12 +278,18 @@ impl Player {
             reuses: Reuses::default(),
             pending_buffs: Vec::new(),
             illegal_skills,
+            saved_points: SavedPoints {
+                hp: c.cur_hp,
+                mp: c.cur_mp,
+                cp: c.cur_cp,
+            },
         };
         restored.compute_stats_with_passive_skills(data);
         // Passive skills can raise the maximum HP, MP and CP, so these are computed again.
         let max_vitals = MaxVitals::new(
             data,
             &t,
+            &base_stats,
             c.level,
             &restored.inventory,
             &restored.stat_modifiers,
@@ -495,14 +504,15 @@ impl MaxVitals {
     fn new(
         data: &GameData,
         t: &PlayerTemplate,
+        base_stats: &BaseStats,
         level: i32,
         inventory: &Inventory,
         mods: &StatModifiers,
     ) -> Self {
         Self {
-            hp: calc_max_hp(data, t, level, mods),
-            mp: calc_max_mp(data, t, level, Some(inventory), mods),
-            cp: calc_max_cp(data, t, level, mods),
+            hp: calc_max_hp(data, t, base_stats, level, mods),
+            mp: calc_max_mp(data, t, base_stats, level, Some(inventory), mods),
+            cp: calc_max_cp(data, t, base_stats, level, mods),
         }
     }
 }

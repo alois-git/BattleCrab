@@ -170,6 +170,9 @@ pub(crate) fn refresh_armor_sets(world: &mut World, oid: i32) {
     }
     // The stats of the passive skills must be computed again.
     crate::game_loop::stats::passive_skills::refresh_conditioned_passives(world, oid);
+    if stats_changed {
+        crate::game_loop::skills::effects::recompute_max_vitals(world, oid);
+    }
     if skills_changed {
         refresh_skill_list(world, oid);
     }

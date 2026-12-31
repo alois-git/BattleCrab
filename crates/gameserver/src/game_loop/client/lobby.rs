@@ -109,9 +109,18 @@ pub(crate) fn handle_character_create(world: &mut World, client_id: u32, body: &
     // The character starts with full HP and MP. Its items are not worn yet, but that is
     // corrected when it enters the world.
     let no_mods = crate::model::components::stats::StatModifiers::default();
-    let max_hp = crate::model::max_vitals::calc_max_hp(&world.data, template, 1, &no_mods) as i32;
-    let max_mp =
-        crate::model::max_vitals::calc_max_mp(&world.data, template, 1, None, &no_mods) as i32;
+    let base_stats = crate::model::components::stats::BaseStats::of_class(template);
+    let max_hp =
+        crate::model::max_vitals::calc_max_hp(&world.data, template, &base_stats, 1, &no_mods)
+            as i32;
+    let max_mp = crate::model::max_vitals::calc_max_mp(
+        &world.data,
+        template,
+        &base_stats,
+        1,
+        None,
+        &no_mods,
+    ) as i32;
     let skills = world.data.skill_trees.initial_skills(pkt.class_id);
     let items = resolve_initial_items(world, pkt.class_id);
     let (shortcuts, macros) = resolve_initial_shortcuts(world, pkt.class_id, &skills);
@@ -540,6 +549,7 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // re-applied below, once the entity exists.
     let pending_buffs = std::mem::take(&mut bundle.pending_buffs);
     let illegal_skills = std::mem::take(&mut bundle.illegal_skills);
+    let saved_points = bundle.saved_points;
     bundle.spawn_into(world);
     info!(
         "GameLoop: '{name}' entered the world ({} online).",
@@ -592,6 +602,7 @@ pub(crate) fn handle_enter_world(world: &mut World, client_id: u32) {
     // Buffs continue with the time they had left at logout. This must happen before other
     // players see the character, so that they see its real speed.
     crate::game_loop::skills::effects::restore_persisted_buffs(world, object_id, &pending_buffs);
+    crate::game_loop::skills::effects::restore_saved_points(world, object_id, saved_points);
     // A game master who logs in hidden must be hidden before other players see them.
     if world
         .objects

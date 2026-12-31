@@ -274,38 +274,7 @@ pub(crate) fn unequipped_by_removal(
 /// client would still show an item that is gone.
 pub(crate) fn refresh_equip_state(world: &mut World, client_id: u32, object_id: i32) {
     // The stats must be computed before `UserInfo` is sent.
-    if let Some((player, base, mods, inventory, mut vitals, mut speeds, mut combat)) =
-        world.objects.get_many_mut::<(
-            &crate::model::Player,
-            &crate::model::components::stats::BaseStats,
-            &crate::model::components::stats::StatModifiers,
-            &Inventory,
-            &mut crate::model::components::stats::Vitals,
-            &mut crate::model::components::stats::Speeds,
-            &mut crate::model::components::stats::CombatStats,
-        )>(&object_id)
-    {
-        player.recalculate_stats(&world.data, base, mods, inventory, &mut speeds, &mut combat);
-        // Items can also change the maximum HP and MP. The current values are lowered if
-        // they are now too high.
-        let t = world
-            .data
-            .player_templates
-            .get_or_base(player.class_id, player.base_class_id)
-            .cloned()
-            .unwrap_or_default();
-        vitals.max_hp =
-            crate::model::max_vitals::calc_max_hp(&world.data, &t, player.level, mods) as i32;
-        vitals.max_mp = crate::model::max_vitals::calc_max_mp(
-            &world.data,
-            &t,
-            player.level,
-            Some(inventory),
-            mods,
-        ) as i32;
-        vitals.cur_hp = vitals.cur_hp.min(vitals.max_hp as f64);
-        vitals.cur_mp = vitals.cur_mp.min(vitals.max_mp as f64);
-    }
+    crate::game_loop::helpers::recalculate_player_stats_and_vitals(world, object_id);
 
     let _ = client_id;
     crate::game_loop::character::player_info::send_user_info(world, object_id);

@@ -7,7 +7,7 @@
 use super::*;
 
 use crate::model::components::skills::SkillBook;
-use crate::model::components::stats::BaseStats;
+use crate::model::components::stats::{BaseStats, PlayerVitals, Vitals};
 use crate::model::inventory::Inventory;
 
 const PLAYER: i32 = 8001;
@@ -304,4 +304,47 @@ fn the_dist_armor_sets_load_as_censused() {
             "item {piece} indexes back to set 3"
         );
     }
+}
+
+/// The CON −2 of the Tallum Heavy set lowers the maximum HP and CP.
+#[test]
+fn a_complete_set_changes_the_maximum_hp_and_cp() {
+    let (mut world, _db, _l) = armor_set_world();
+    world.data.player_templates = dist::player_templates_owned();
+    world.data.stat_bonus = dist::game_data().stat_bonus.clone();
+    let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
+    let pieces = world
+        .data
+        .armor_sets
+        .get(40)
+        .unwrap()
+        .required_items
+        .clone();
+    let maximum = |world: &World| {
+        (
+            world
+                .objects
+                .get_component::<Vitals>(&PLAYER)
+                .unwrap()
+                .max_hp,
+            world
+                .objects
+                .get_component::<PlayerVitals>(&PLAYER)
+                .unwrap()
+                .max_cp,
+        )
+    };
+
+    for id in &pieces[..3] {
+        equip(&mut world, &mut rx, *id);
+    }
+    crate::game_loop::skills::effects::recompute_max_vitals(&mut world, PLAYER);
+    let incomplete = maximum(&world);
+    equip(&mut world, &mut rx, pieces[3]);
+    let complete = maximum(&world);
+    assert!(complete.0 < incomplete.0, "HP {complete:?} {incomplete:?}");
+    assert!(complete.1 < incomplete.1, "CP {complete:?} {incomplete:?}");
+
+    unequip(&mut world, &mut rx, pieces[3]);
+    assert_eq!(maximum(&world), incomplete);
 }

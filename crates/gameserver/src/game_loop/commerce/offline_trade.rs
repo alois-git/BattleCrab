@@ -429,10 +429,12 @@ fn restore_one(world: &mut World, row: db::OfflineTraderRow, store_type: u8) -> 
     bundle.restore_reuses(&row.char, world.tick, now_millis());
     bundle.restore_buffs(&row.char);
     bundle.player.store_type = store_type;
+    bundle.player.sitting = true;
     if world.cfg.offline_trade.set_name_color {
         bundle.player.name_color = world.cfg.offline_trade.name_color;
     }
     let pending_buffs = std::mem::take(&mut bundle.pending_buffs);
+    let saved_points = bundle.saved_points;
     bundle.spawn_into(world);
 
     // As when a player enters the world, but without anything that needs a client. The
@@ -442,6 +444,7 @@ fn restore_one(world: &mut World, row: db::OfflineTraderRow, store_type: u8) -> 
     crate::game_loop::combat::death::death_penalty::restore(world, object_id);
     crate::game_loop::stats::passive_skills::refresh_conditioned_passives(world, object_id);
     crate::game_loop::skills::effects::restore_persisted_buffs(world, object_id, &pending_buffs);
+    crate::game_loop::skills::effects::restore_saved_points(world, object_id, saved_points);
     crate::game_loop::space::zones::revalidate_zone(world, object_id, true);
 
     // Re-open the store from the stored lines.

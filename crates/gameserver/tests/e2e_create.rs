@@ -639,6 +639,7 @@ async fn full_login_to_character_create() {
     let expected_hp = gameserver::model::max_vitals::calc_max_hp(
         &data,
         mystic,
+        &gameserver::model::components::stats::BaseStats::of_class(mystic),
         1,
         &gameserver::model::components::stats::StatModifiers::default(),
     ) as i32;

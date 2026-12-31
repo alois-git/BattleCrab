@@ -167,6 +167,15 @@ pub struct BaseStats {
 }
 
 impl BaseStats {
+    /// The attributes of a class, without dyes and equipment.
+    pub fn of_class(template: &crate::data::player_template::PlayerTemplate) -> Self {
+        crate::model::stat_finalize::compose_base_stats_from(
+            template,
+            &Default::default(),
+            &Default::default(),
+        )
+    }
+
     pub(crate) fn add(&mut self, stat: crate::model::stats::BaseStat, amount: i32) {
         use crate::model::stats::BaseStat;
         *match stat {
