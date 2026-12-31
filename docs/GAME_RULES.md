@@ -1529,7 +1529,8 @@ From aCis:
 - **Death Penalty** — a death can raise it by one level, up to 15. The chance is
   `DeathPenaltyChance` times the bonuses of the victim, and a red player always gets it. There is
   none on an event, in a PvP or siege zone, with an auto-resurrection, for a GM, or when a player or
-  their servitor kills (aCis). The Black Judge (30981) removes levels.
+  their servitor kills (aCis). The Black Judge (30981) removes one
+  level for adena, and its effect ends at once (aCis; in CT_0 at the next login).
 - **Charm of Courage** — the next death in a siege costs no exp (aCis). The charm ends with that
   death, with a resurrection or at logout. Unlike aCis, the item is used up.
 - **Exp lost at death** is at most a tenth of the level. It is lost in a siege zone too, and only

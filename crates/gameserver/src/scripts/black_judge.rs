@@ -3,7 +3,6 @@
 
 use crate::game_loop::combat::death::death_penalty;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
-use crate::network::server_packets::sm_ids;
 
 const BLACK_JUDGE: i32 = 30981;
 /// Adena per level, indexed by expertise level (none, D, C, B, A, S).
@@ -53,8 +52,7 @@ impl QuestScript for BlackJudge {
         match event {
             "remove_info" => Some(format!("30981-0{}.html", level + 1)),
             "remove_dp" => {
-                let current = death_penalty::level(ctx.world, ctx.player);
-                if current <= 0 {
+                if death_penalty::level(ctx.world, ctx.player) <= 0 {
                     return Some("30981-08.html".into());
                 }
                 let cost = COSTS[level as usize];
@@ -62,15 +60,7 @@ impl QuestScript for BlackJudge {
                     return Some("30981-07.html".into());
                 }
                 ctx.take_items(ADENA, cost);
-                // This changes only the level. The player keeps the old level of skill 5076
-                // until the next login.
-                death_penalty::set_level(ctx.world, ctx.player, current - 1);
-                ctx.send_sm(sm_ids::YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
-                crate::game_loop::helpers::send_etc_status_update(
-                    ctx.world,
-                    ctx.client_id,
-                    ctx.player,
-                );
+                death_penalty::decrease(ctx.world, ctx.player);
                 None
             }
             _ => None,
