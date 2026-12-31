@@ -54,6 +54,14 @@ pub fn friend_add_request(requestor_name: &str) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// Tells the client how a friend invitation ended (0x77). The client shows the message.
+pub fn friend_add_request_result(has_accepted: bool) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::FRIEND_ADD_REQUEST_RESULT);
+    w.write_i32(i32::from(has_accepted));
+    w.into_bytes()
+}
+
 /// A friend logged in or out (0xFC).
 pub fn friend_status(online: bool, name: &str, object_id: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();

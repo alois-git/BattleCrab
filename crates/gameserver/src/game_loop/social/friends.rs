@@ -3,7 +3,7 @@
 
 use crate::db::FriendInfo;
 use crate::game_loop::helpers::{
-    client_for_player, player_name_or_empty, send_message, send_sm_to_player, send_to_player,
+    client_for_player, is_gm, player_name_or_empty, send_sm_to_player, send_to_player,
 };
 use crate::game_loop::social::chat::block_list;
 use crate::model::Player;
@@ -97,115 +97,102 @@ pub(crate) fn handle_request_friend_invite(world: &mut World, client_id: u32, bo
     let Some(name) = cp::social::read_name(body) else {
         return;
     };
+    match find_invitable_player(world, player, &name) {
+        Ok(friend) => {
+            install_request(
+                world,
+                player,
+                friend,
+                RequestKind::FriendInvite,
+                REQUEST_TIMEOUT_TICKS,
+            );
+            let requestor_name = player_name_or_empty(world, player);
+            send_to_player(
+                world,
+                friend,
+                server_packets::friend_add_request(&requestor_name),
+            );
+        }
+        Err((message, params)) => {
+            send_sm_to_player(world, player, message, &params);
+            send_to_player(
+                world,
+                player,
+                server_packets::friend_add_request_result(false),
+            );
+        }
+    }
+}
 
-    let Some((_, friend)) = find_player_by_name(world, &name) else {
-        send_sm_to_player(
-            world,
-            player,
-            sm_ids::THE_USER_WHO_REQUESTED_TO_BECOME_FRIENDS_IS_NOT_FOUND_IN_THE_GAME,
-            &[],
-        );
-        return;
+/// The player with this name, or the message that says why they cannot be invited. aCis and
+/// the original C4 server have the same rules (`RequestFriendInvite`, `FriendAddRequest`).
+fn find_invitable_player(
+    world: &World,
+    player: i32,
+    name: &str,
+) -> Result<i32, (i16, Vec<SmParam>)> {
+    let with_name = |message: i16| Err((message, vec![SmParam::Text(name.to_string())]));
+    let is_busy = |oid: i32| world.objects.has_component::<PendingRequest>(&oid);
+
+    if is_busy(player) {
+        return Err((sm_ids::WAITING_FOR_ANOTHER_REPLY, vec![]));
+    }
+    let Some((_, friend)) = find_player_by_name(world, name) else {
+        return Err((sm_ids::THAT_PLAYER_IS_NOT_ONLINE, vec![]));
     };
     if friend == player {
-        send_sm_to_player(
-            world,
-            player,
-            sm_ids::YOU_CANNOT_ADD_YOURSELF_TO_YOUR_OWN_FRIEND_LIST,
-            &[],
-        );
-        return;
+        return Err((
+            sm_ids::YOU_CANNOT_ADD_YOURSELF_TO_YOUR_OWN_FRIEND_LIST_2,
+            vec![],
+        ));
     }
-    if crate::game_loop::olympiad::in_match(world, player)
-        || crate::game_loop::olympiad::in_match(world, friend)
-    {
-        send_message(
-            world,
-            client_id,
-            "A user currently participating in the Olympiad cannot send party and friend invitations.",
-        );
-        return;
+    if is_gm(world, friend) && !is_gm(world, player) {
+        return Err((
+            sm_ids::THE_OTHER_PLAYER_IS_REJECTING_FRIEND_INVITATIONS,
+            vec![],
+        ));
+    }
+    if block_list::is_in_block_list(world, friend, player) {
+        return with_name(sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST_2);
     }
     if block_list::is_blocked(world, friend, player) {
-        send_message(
-            world,
-            client_id,
-            &format!("You are in {name}'s block list."),
-        );
-        return;
+        return with_name(sm_ids::S1_IS_BLOCKING_EVERYTHING);
     }
-    if block_list::is_blocked(world, player, friend) {
-        send_sm_to_player(
-            world,
-            player,
-            sm_ids::YOU_HAVE_BLOCKED_S1,
-            &[SmParam::Text(name.clone())],
-        );
-        return;
+    if has_friend(world, player, friend) {
+        return with_name(sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_IN_YOUR_FRIENDS_LIST);
     }
-    if world
+    if let Some(message) = full_list_message(world, player, friend) {
+        return Err((message, vec![]));
+    }
+    if is_busy(friend) {
+        return Err((sm_ids::WAITING_FOR_ANOTHER_REPLY, vec![]));
+    }
+    Ok(friend)
+}
+
+fn has_friend(world: &World, player: i32, friend: i32) -> bool {
+    world
         .objects
         .get_component::<Friends>(&player)
-        .is_some_and(|fl| fl.0.iter().any(|f| f.char_id == friend))
-    {
-        send_sm_to_player(
-            world,
-            player,
-            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_IN_YOUR_FRIENDS_LIST,
-            &[],
-        );
-        return;
-    }
-    if friend_count(world, player) >= MAX_FRIENDS {
-        send_sm_to_player(
-            world,
-            player,
-            sm_ids::YOU_MAY_REGISTER_UP_TO_64_PEOPLE_ON_YOUR_LIST,
-            &[],
-        );
-        return;
-    }
-    if world.objects.has_component::<PendingRequest>(&friend) {
-        send_sm_to_player(
-            world,
-            player,
-            sm_ids::S1_IS_BUSY_PLEASE_TRY_AGAIN_LATER,
-            &[SmParam::Text(name.clone())],
-        );
-        return;
-    }
+        .is_some_and(|friends| friends.0.iter().any(|f| f.char_id == friend))
+}
 
-    install_request(
-        world,
-        player,
-        friend,
-        RequestKind::FriendInvite,
-        REQUEST_TIMEOUT_TICKS,
-    );
-    let requestor_name = player_name_or_empty(world, player);
-    send_to_player(
-        world,
-        friend,
-        server_packets::friend_add_request(&requestor_name),
-    );
-    crate::game_loop::helpers::send_message_to_player(
-        world,
-        player,
-        &format!("You've requested {name} to be on your Friends List."),
-    );
-    send_sm_to_player(
-        world,
-        friend,
-        sm_ids::S1_HAS_REQUESTED_TO_BECOME_FRIENDS,
-        &[SmParam::Text(requestor_name)],
-    );
+/// The message to the player who invites, if one of the two lists is full.
+fn full_list_message(world: &World, requestor: i32, invited: i32) -> Option<i16> {
+    if friend_count(world, requestor) >= MAX_FRIENDS {
+        Some(sm_ids::YOU_MAY_REGISTER_UP_TO_64_PEOPLE_ON_YOUR_LIST)
+    } else if friend_count(world, invited) >= MAX_FRIENDS {
+        Some(sm_ids::YOU_CANNOT_BE_REGISTERED_BECAUSE_THE_OTHER_PERSON_HAS_ALREADY_REGISTERED_64_PEOPLE_ON_HIS_HER_LIST)
+    } else {
+        None
+    }
 }
 
 pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
         return;
     };
-    let response = cp::social::read_friend_answer(body).unwrap_or(0);
+    let has_accepted = cp::social::read_friend_answer(body) == Some(1);
 
     let Some(req) = world
         .objects
@@ -223,43 +210,18 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
     if !is_online(world, requestor) {
         return;
     }
-    let already = world
-        .objects
-        .get_component::<Friends>(&player)
-        .is_some_and(|fl| fl.0.iter().any(|f| f.char_id == requestor))
-        || world
-            .objects
-            .get_component::<Friends>(&requestor)
-            .is_some_and(|fl| fl.0.iter().any(|f| f.char_id == player));
-    if already {
-        send_sm_to_player(
+    // Both lists may have been filled since the invitation.
+    let full_list = full_list_message(world, requestor, player).filter(|_| has_accepted);
+    if let Some(message) = full_list {
+        send_sm_to_player(world, requestor, message, &[]);
+    }
+    if !has_accepted || full_list.is_some() || has_friend(world, requestor, player) {
+        send_to_player(
             world,
             requestor,
-            sm_ids::THIS_PLAYER_IS_ALREADY_REGISTERED_IN_YOUR_FRIENDS_LIST,
-            &[],
+            server_packets::friend_add_request_result(false),
         );
         return;
-    }
-
-    if response != 1 {
-        send_sm_to_player(
-            world,
-            requestor,
-            sm_ids::YOU_HAVE_FAILED_TO_ADD_A_FRIEND_TO_YOUR_FRIENDS_LIST,
-            &[],
-        );
-        return;
-    }
-    for (who, list_owner) in [(requestor, requestor), (player, player)] {
-        if friend_count(world, list_owner) >= MAX_FRIENDS {
-            send_sm_to_player(
-                world,
-                who,
-                sm_ids::YOU_MAY_REGISTER_UP_TO_64_PEOPLE_ON_YOUR_LIST,
-                &[],
-            );
-            return;
-        }
     }
 
     let (Some(player_info), Some(requestor_info)) =
@@ -278,12 +240,9 @@ pub(crate) fn handle_request_answer_friend_invite(world: &mut World, client_id: 
         fl.0.push(requestor_info.clone());
     }
 
-    send_sm_to_player(
-        world,
-        requestor,
-        sm_ids::YOU_HAVE_SUCCEEDED_IN_INVITING_A_FRIEND_TO_YOUR_FRIENDS_LIST,
-        &[],
-    );
+    for oid in [requestor, player] {
+        send_to_player(world, oid, server_packets::friend_add_request_result(true));
+    }
     send_sm_to_player(
         world,
         requestor,

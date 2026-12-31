@@ -54,12 +54,7 @@ fn register_and_delete_shortcut_round_trip() {
     });
     let packets = drain(&mut rx);
     assert_eq!(packets.len(), 1);
-    assert_eq!(packets[0][0], server_packets::opcodes::SHORT_CUT_INIT);
-    assert_eq!(
-        i32::from_le_bytes([packets[0][1], packets[0][2], packets[0][3], packets[0][4]]),
-        0,
-        "panel now empty"
-    );
+    assert_eq!(packets[0], server_packets::shortcut_delete(13));
     assert!(player_shortcuts(&world, 3001).is_empty());
     assert!(
         drain_db(&mut db_rx).is_empty(),
@@ -260,8 +255,8 @@ fn delete_macro_cascades_panel_slots() {
     assert_eq!(packets.len(), 2);
     assert_eq!(
         packets[0][0],
-        server_packets::opcodes::SHORT_CUT_INIT,
-        "cascade re-sends the panel"
+        server_packets::opcodes::SHORT_CUT_DELETE,
+        "its shortcut goes too"
     );
     assert_eq!(packets[1][0], server_packets::opcodes::SEND_MACRO_LIST);
     assert_eq!((packets[1][6], packets[1][7]), (0, 0), "empty list");

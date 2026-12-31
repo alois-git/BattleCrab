@@ -17,7 +17,7 @@ pub fn vehicle_info(object_id: i32, x: i32, y: i32, z: i32, heading: i32) -> Vec
     w.into_bytes()
 }
 
-/// A boat starts (1) or stops (0) its engine (0xC0).
+/// A boat starts (1) or stops (0) its engine (0xBA, as in the original C4 server).
 pub fn vehicle_started(object_id: i32, state: i32) -> Vec<u8> {
     let mut w = PacketWriter::new();
     w.write_u8(opcodes::VEHICLE_START);

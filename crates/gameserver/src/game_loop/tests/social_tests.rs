@@ -2,6 +2,7 @@ use super::*;
 use crate::game_loop;
 use crate::game_loop::character::player_info;
 use crate::game_loop::party;
+use crate::game_loop::social::friends;
 /// General chat reaches the speaker and players within 1250 units, but not a
 /// region-adjacent player standing further away.
 #[test]
@@ -765,12 +766,9 @@ fn friend_invite_accept_and_whisper_mask() {
         1,
         [vec![cop::REQUEST_FRIEND_INVITE], name_body("p3002")].concat(),
     );
-    // The Interlude client has no such message, so the text itself is sent.
     assert!(
-        drain(&mut a_rx)
-            .iter()
-            .filter_map(|p| sysmsg_text(p))
-            .any(|t| t == "You've requested p3002 to be on your Friends List.")
+        drain(&mut a_rx).is_empty(),
+        "the client waits for the answer"
     );
     assert!(has_opcode(
         &drain(&mut b_rx),
@@ -784,12 +782,7 @@ fn friend_invite_accept_and_whisper_mask() {
     );
     let a_pkts = drain(&mut a_rx);
     let a_sms = ids_after_opcode(&a_pkts, server_packets::opcodes::SYSTEM_MESSAGE);
-    assert!(
-        a_sms.contains(
-            &server_packets::sm_ids::YOU_HAVE_SUCCEEDED_IN_INVITING_A_FRIEND_TO_YOUR_FRIENDS_LIST
-        ),
-        "{a_sms:?}"
-    );
+    assert!(a_pkts.contains(&server_packets::friend_add_request_result(true)));
     assert!(a_sms.contains(&server_packets::sm_ids::S1_HAS_BEEN_ADDED_TO_YOUR_FRIENDS_LIST));
     assert!(has_opcode(&a_pkts, server_packets::opcodes::L2_FRIEND));
     let b_pkts = drain(&mut b_rx);
@@ -828,6 +821,46 @@ fn friend_invite_accept_and_whisper_mask() {
     );
     let (_, _, _, text, _) = parse_creature_say(&drain(&mut b_rx)[0]);
     assert_eq!(text, "hey");
+}
+
+#[test]
+fn a_refused_friend_invitation_ends_for_the_client_too() {
+    use server_packets::sm_ids;
+    let (mut world, ..) = admin_world();
+    let mut a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _b_rx = ingame_player(&mut world, 2, 3002, 100, 0, 0);
+    let _gm_rx = ingame_player(&mut world, 3, 3003, 100, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&3003)
+        .unwrap()
+        .access_level = 70;
+    let mut invite = |world: &mut World, name: &str| {
+        drain(&mut a_rx);
+        friends::handle_request_friend_invite(world, 1, &name_body(name));
+        let packets = drain(&mut a_rx);
+        let has_ended = packets.contains(&server_packets::friend_add_request_result(false));
+        let messages = ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE);
+        (has_ended, messages)
+    };
+    assert_eq!(
+        invite(&mut world, "nobody"),
+        (true, vec![sm_ids::THAT_PLAYER_IS_NOT_ONLINE])
+    );
+    assert_eq!(
+        invite(&mut world, "p3003"),
+        (
+            true,
+            vec![sm_ids::THE_OTHER_PLAYER_IS_REJECTING_FRIEND_INVITATIONS]
+        )
+    );
+    assert_eq!(invite(&mut world, "p3002"), (false, vec![]));
+    assert_eq!(
+        invite(&mut world, "p3002"),
+        (true, vec![sm_ids::WAITING_FOR_ANOTHER_REPLY])
+    );
+    friends::handle_request_answer_friend_invite(&mut world, 2, &int_body(0));
+    assert!(drain(&mut a_rx).contains(&server_packets::friend_add_request_result(false)));
 }
 
 /// Delete by name updates both sides' lists and rows; unknown names answer

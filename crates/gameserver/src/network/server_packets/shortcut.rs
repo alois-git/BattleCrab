@@ -65,6 +65,15 @@ pub fn shortcut_register(sc: &crate::model::shortcut::Shortcut) -> Vec<u8> {
     w.into_bytes()
 }
 
+/// The shortcut at this place (`slot + page * 12`) is gone (0x46).
+pub fn shortcut_delete(client_slot: i32) -> Vec<u8> {
+    let mut w = PacketWriter::new();
+    w.write_u8(opcodes::SHORT_CUT_DELETE);
+    w.write_i32(client_slot);
+    w.write_i32(0);
+    w.into_bytes()
+}
+
 /// One macro of the player (0xE7): the number of the last change, the number of macros,
 /// whether a macro follows, and the macro.
 pub fn send_macro_list(

@@ -73,8 +73,8 @@ pub use effect::{
 pub use enchant::{choose_inventory_item, enchant_result};
 pub use fishing::{ex_fishing_end, ex_fishing_hp_regen, ex_fishing_start, ex_fishing_start_combat};
 pub use friend::{
-    FriendEntry, friend_add_request, friend_list, friend_status, l2_friend, l2_friend_action,
-    l2_friend_say,
+    FriendEntry, friend_add_request, friend_add_request_result, friend_list, friend_status,
+    l2_friend, l2_friend_action, l2_friend_say,
 };
 pub use games::{ex_cursed_weapon_list, ex_cursed_weapon_location, mon_race_info};
 pub use gm_view::{
@@ -141,7 +141,9 @@ pub use recipe::{
     recipe_shop_manage_list, recipe_shop_msg, recipe_shop_sell_list,
 };
 pub use seven_signs::ssq_status;
-pub use shortcut::{send_all_macros, send_macro_list, shortcut_init, shortcut_register};
+pub use shortcut::{
+    send_all_macros, send_macro_list, shortcut_delete, shortcut_init, shortcut_register,
+};
 pub use siege::{
     AttackerEntry, DefenderEntry, siege_attacker_list, siege_defender_list, siege_info,
 };

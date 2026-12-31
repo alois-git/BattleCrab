@@ -101,10 +101,8 @@ pub(crate) fn delete_recipe_shortcuts(
     }
 }
 
-/// Deletes a shortcut. If it was for a shot that is used automatically, that stops.
-///
-/// There is no packet to delete a single shortcut, so all are sent again. The client then
-/// forgets which shots are automatic, and has to be told again.
+/// Deletes a shortcut. If it was for a shot that is used automatically, that stops. The
+/// client is told again which shots are automatic, as in aCis.
 fn delete_shortcut(world: &mut World, client_id: u32, object_id: i32, slot: i32, page: i32) {
     let removed = world
         .objects
@@ -124,9 +122,11 @@ fn delete_shortcut(world: &mut World, client_id: u32, object_id: i32, slot: i32,
             crate::network::enter_world::ex_auto_soul_shot(item_id, false),
         );
     }
-    if let Some(shortcuts) = world.objects.get_component::<Shortcuts>(&object_id) {
-        send(world, client_id, server_packets::shortcut_init(shortcuts));
-    }
+    send(
+        world,
+        client_id,
+        server_packets::shortcut_delete(removed.client_slot()),
+    );
     for shot_id in crate::game_loop::items::auto_shots(world, object_id) {
         send(
             world,
