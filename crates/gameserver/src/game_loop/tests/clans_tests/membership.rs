@@ -919,3 +919,87 @@ fn a_clan_is_created_through_the_page_of_the_clan_master() {
         "{messages:?}"
     );
 }
+
+/// The message that client 1, the clan leader, gets for inviting P3003.
+fn answer_to_invitation(prepare: impl Fn(&mut World)) -> Vec<i16> {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    let mut leader_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _target_rx = ingame_player(&mut world, 2, 3003, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001]);
+    prepare(&mut world);
+    drain(&mut leader_rx);
+    clans::handle_request_join_pledge(&mut world, 1, &invite_body(3003, 0));
+    let is_asked = world
+        .objects
+        .has_component::<crate::model::components::social::PendingRequest>(&3003);
+    let messages = ids_after_opcode(
+        &drain(&mut leader_rx),
+        server_packets::opcodes::SYSTEM_MESSAGE,
+    );
+    assert_eq!(is_asked, messages.is_empty());
+    messages
+}
+
+#[test]
+fn blocked_players_and_dissolving_clans_cannot_invite() {
+    use server_packets::sm_ids;
+    let block_everyone = |world: &mut World, oid: i32| {
+        let flags = AdminFlags {
+            silence: true,
+            ..Default::default()
+        };
+        world.objects.add_components(&oid, flags);
+    };
+    assert!(answer_to_invitation(|_| ()).is_empty());
+    assert_eq!(
+        answer_to_invitation(|w| block_everyone(w, 3001)),
+        [sm_ids::YOU_ARE_NOW_BLOCKING_EVERYTHING]
+    );
+    assert_eq!(
+        answer_to_invitation(|w| block_everyone(w, 3003)),
+        [sm_ids::S1_IS_BLOCKING_EVERYTHING]
+    );
+    assert_eq!(
+        answer_to_invitation(|w| {
+            w.block_lists.entry(3003).or_default().insert(3001);
+        }),
+        [sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST]
+    );
+    assert_eq!(
+        answer_to_invitation(|w| {
+            w.clans.get_mut(&5000).unwrap().dissolving_expiry_time = i64::MAX;
+        }),
+        [sm_ids::YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN]
+    );
+}
+
+#[test]
+fn a_captain_who_becomes_the_clan_leader_joins_the_main_clan() {
+    let (mut world, _db_rx, _link_rx) = quest_test_world();
+    let _old_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _new_rx = ingame_player(&mut world, 2, 3003, 0, 0, 0);
+    install_clan(&mut world, 5000, &[3001, 3003]);
+    let clan = world.clans.get_mut(&5000).unwrap();
+    clan.rank_privs.insert(6, 0x0C);
+    clan.sub_pledges.insert(
+        100,
+        model::clan::SubPledge {
+            id: 100,
+            name: "Vanguard".into(),
+            leader_id: 3003,
+        },
+    );
+    clan.members[1].pledge_type = 100;
+
+    assert!(clans::force_new_leader(&mut world, 5000, 3003));
+    let clan = &world.clans[&5000];
+    assert_eq!(clan.sub_pledges[&100].leader_id, 0);
+    let unit_and_rank = |oid: i32| {
+        let member = clan.member(oid).unwrap();
+        (member.pledge_type, member.power_grade)
+    };
+    assert_eq!(unit_and_rank(3003), (0, 1));
+    assert_eq!(unit_and_rank(3001), (0, 6));
+    let old_leader = world.objects.get_component::<Player>(&3001).unwrap();
+    assert_eq!(old_leader.clan_privs, 0x0C);
+}

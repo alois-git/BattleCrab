@@ -9,7 +9,7 @@ pub struct ClanMember {
     pub class_id: i32,
     pub sex: i32,
     pub race: i32,
-    /// The member's rank: 1 for the leader, 5 for a new member, 9 for the academy. The rank
+    /// The member's rank: 1 for the leader, see [`default_rank_of_unit`] for the others. The rank
     /// decides the privileges.
     pub power_grade: i32,
     /// The title, shown in the member's details.
@@ -281,6 +281,18 @@ pub const ALLY_PENALTY_TYPE_DISSOLVE_ALLY: i32 = 4;
 
 /// The only privileges that the academy (rank 9) can have.
 pub const RANK9_PRIVS_MASK: i32 = CL_VIEW_WAREHOUSE | CH_OPEN_DOOR | CS_OPEN_DOOR;
+
+pub const LEADER_RANK: i32 = 1;
+
+/// The rank that a member gets on entering a unit.
+pub fn default_rank_of_unit(pledge_type: i32) -> i32 {
+    match pledge_type {
+        SUBUNIT_ACADEMY => 9,
+        SUBUNIT_ROYAL1 | SUBUNIT_ROYAL2 => 7,
+        SUBUNIT_KNIGHT1 | SUBUNIT_KNIGHT2 | SUBUNIT_KNIGHT3 | SUBUNIT_KNIGHT4 => 8,
+        _ => 6,
+    }
+}
 
 impl Clan {
     pub fn rank_privs_of(&self, rank: i32) -> i32 {

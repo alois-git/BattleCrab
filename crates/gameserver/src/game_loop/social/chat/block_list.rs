@@ -22,11 +22,14 @@ const ALLUNBLOCK: i32 = 4;
 /// Whether `owner` does not want to hear from `target`, because the owner blocks everyone
 /// or has the target on the list.
 pub(crate) fn is_blocked(world: &World, owner_oid: i32, target_oid: i32) -> bool {
-    let block_all = world
+    is_blocking_everyone(world, owner_oid) || is_in_block_list(world, owner_oid, target_oid)
+}
+
+pub(crate) fn is_blocking_everyone(world: &World, player_oid: i32) -> bool {
+    world
         .objects
-        .get_component::<AdminFlags>(&owner_oid)
-        .is_some_and(|f| f.silence);
-    block_all || is_in_block_list(world, owner_oid, target_oid)
+        .get_component::<AdminFlags>(&player_oid)
+        .is_some_and(|f| f.silence)
 }
 
 /// Whether the target is on the owner's list. Also works if the owner is offline.

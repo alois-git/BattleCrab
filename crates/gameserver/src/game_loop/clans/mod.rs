@@ -8,11 +8,12 @@ use tracing::warn;
 
 use crate::db::DbCommand;
 use crate::model::Player;
-use crate::model::clan::{ALL_CLAN_PRIVILEGES, Clan, ClanMember};
+use crate::model::clan::{ALL_CLAN_PRIVILEGES, Clan, ClanMember, default_rank_of_unit};
 use crate::network::server_packets::{self, SmParam, sm_ids};
 use crate::world::World;
 
 use super::helpers::client_for_player;
+use super::social::chat::block_list;
 
 pub(crate) mod academy;
 pub(crate) mod alliance;
@@ -519,7 +520,11 @@ pub(crate) fn on_enter_world(world: &mut World, client_id: u32, object_id: i32) 
     let rank_privs = {
         let grade = p.power_grade;
         world.clans.get(&clan_id).map(|c| {
-            let grade = if grade == 0 { 5 } else { grade };
+            let grade = if grade == 0 {
+                default_rank_of_unit(p.pledge_type)
+            } else {
+                grade
+            };
             (grade, c.rank_privs_of(grade))
         })
     };
@@ -683,6 +688,30 @@ pub(crate) fn refuse_if_busy(world: &World, player: i32, target_oid: i32) -> boo
         );
     }
     busy
+}
+
+/// Returns true if the player blocks everyone and so cannot invite anyone, and tells the player.
+fn refuse_if_blocking_everyone(world: &World, player: i32) -> bool {
+    let is_blocking = block_list::is_blocking_everyone(world, player);
+    if is_blocking {
+        helpers::send_sm_bare_to_player(world, player, sm_ids::YOU_ARE_NOW_BLOCKING_EVERYTHING);
+    }
+    is_blocking
+}
+
+/// Returns true if the target takes no invitation from the player, and tells the player.
+/// `on_list_message` is the message for a player on the target's list.
+fn refuse_if_blocked_by(world: &World, player: i32, target: i32, on_list_message: i16) -> bool {
+    let message = if block_list::is_blocking_everyone(world, target) {
+        sm_ids::S1_IS_BLOCKING_EVERYTHING
+    } else if block_list::is_in_block_list(world, target, player) {
+        on_list_message
+    } else {
+        return false;
+    };
+    let target_name = player_name_or_empty(world, target);
+    helpers::send_sm_to_player(world, player, message, &[SmParam::Text(target_name)]);
+    true
 }
 
 /// Returns true if the player has no clan, and tells the player.

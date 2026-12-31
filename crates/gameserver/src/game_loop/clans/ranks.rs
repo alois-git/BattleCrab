@@ -16,7 +16,7 @@ use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::{clans, helpers};
 use crate::model::Player;
-use crate::model::clan::{Clan, ClanMember, SUBUNIT_ACADEMY};
+use crate::model::clan::{Clan, ClanMember, SUBUNIT_ACADEMY, default_rank_of_unit};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
@@ -718,25 +718,39 @@ fn can_change_unit(clan: &Clan, member: &ClanMember) -> bool {
 
 /// Moves a member to another unit, where they get the usual rank of that unit.
 fn move_to_unit(world: &mut World, clan_id: i32, member_id: i32, pledge_type: i32) {
-    let grade = match pledge_type {
-        100 | 200 => 7,
-        1001 | 1002 | 2001 | 2002 => 8,
-        _ => 6,
-    };
-    let Some(clan) = world.clans.get_mut(&clan_id) else {
+    let grade = default_rank_of_unit(pledge_type);
+    store_unit_and_rank(world, clan_id, member_id, pledge_type, grade);
+    let Some(clan) = world.clans.get(&clan_id) else {
         return;
     };
-    if let Some(m) = clan.members.iter_mut().find(|m| m.char_id == member_id) {
-        m.pledge_type = pledge_type;
-        m.power_grade = grade;
-    }
     let clan_rank = clan.pledge_class_of(member_id);
     let privs = clan.rank_privs_of(grade);
     if let Some(p) = world.objects.get_component_mut::<Player>(&member_id) {
-        p.pledge_type = pledge_type;
-        p.power_grade = grade;
         p.clan_privs = privs;
         p.set_clan_rank(clan_rank);
+    }
+    crate::game_loop::character::player_info::broadcast_user_info(world, member_id);
+}
+
+/// Sets and saves the unit and the rank of a member, online or not.
+pub(super) fn store_unit_and_rank(
+    world: &mut World,
+    clan_id: i32,
+    member_id: i32,
+    pledge_type: i32,
+    power_grade: i32,
+) {
+    if let Some(m) = world
+        .clans
+        .get_mut(&clan_id)
+        .and_then(|c| c.members.iter_mut().find(|m| m.char_id == member_id))
+    {
+        m.pledge_type = pledge_type;
+        m.power_grade = power_grade;
+    }
+    if let Some(p) = world.objects.get_component_mut::<Player>(&member_id) {
+        p.pledge_type = pledge_type;
+        p.power_grade = power_grade;
     }
     let _ = world.db.send(DbCommand::UpdateCharPledgeType {
         char_id: member_id,
@@ -744,9 +758,8 @@ fn move_to_unit(world: &mut World, clan_id: i32, member_id: i32, pledge_type: i3
     });
     let _ = world.db.send(DbCommand::UpdateCharPowerGrade {
         char_id: member_id,
-        power_grade: grade,
+        power_grade,
     });
-    crate::game_loop::character::player_info::broadcast_user_info(world, member_id);
 }
 
 /// Names a new clan leader. The change happens at the weekly reset, or at once if

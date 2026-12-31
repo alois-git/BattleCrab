@@ -4,7 +4,7 @@ use crate::game_loop::admin::refresh_skill_list;
 use crate::game_loop::helpers;
 use crate::game_loop::siege::SIEGE_CLAN_MIN_LEVEL;
 use crate::model::Player;
-use crate::model::clan::ALL_CLAN_PRIVILEGES;
+use crate::model::clan::{ALL_CLAN_PRIVILEGES, LEADER_RANK, default_rank_of_unit};
 use crate::model::components::skills::ClanSkills;
 use crate::model::skill::active_buff::ActiveBuff;
 use crate::network::server_packets;
@@ -288,7 +288,21 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
         clan_id,
         leader_id: new_leader,
     });
+    // The leader belongs to the main clan and cannot be the captain of a unit.
+    super::membership::vacate_units_led_by(world, clan_id, new_leader);
+    super::ranks::store_unit_and_rank(world, clan_id, new_leader, 0, LEADER_RANK);
+    let old_leader_rank = default_rank_of_unit(0);
+    super::ranks::store_unit_and_rank(world, clan_id, old_leader, 0, old_leader_rank);
+    let old_leader_privs = world
+        .clans
+        .get(&clan_id)
+        .map_or(0, |c| c.rank_privs_of(old_leader_rank));
     for (oid, is_leader) in [(old_leader, false), (new_leader, true)] {
+        let clan_privs = if is_leader {
+            ALL_CLAN_PRIVILEGES
+        } else {
+            old_leader_privs
+        };
         // Both the old and the new leader get a new social rank.
         let clan_rank = world
             .clans
@@ -296,13 +310,13 @@ pub(crate) fn force_new_leader(world: &mut World, clan_id: i32, new_leader: i32)
             .map_or(0, |c| c.pledge_class_of(oid));
         if let Some(p) = world.objects.get_component_mut::<Player>(&oid) {
             p.clan_leader = is_leader;
-            p.clan_privs = if is_leader { ALL_CLAN_PRIVILEGES } else { 0 };
+            p.clan_privs = clan_privs;
             p.set_clan_rank(clan_rank);
         } else {
             let _ = world.db.send(DbCommand::UpdateCharClan {
                 char_id: oid,
                 clan_id,
-                clan_privs: if is_leader { ALL_CLAN_PRIVILEGES } else { 0 },
+                clan_privs,
             });
         }
         if world.objects.has_component::<Player>(&oid) {

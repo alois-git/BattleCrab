@@ -1005,6 +1005,13 @@ declaration of war.
   another member, and gets the usual rank of the new unit (6 in the main clan, 7 in a guard,
   8 in an order). The leader, the captains and the academy members stay in their unit.
 - A sponsor is outside the academy and has one apprentice, who is in the academy.
+- A new member gets the usual rank of the unit too, and rank 9 in the academy. An academy
+  member is below level 40 on joining.
+- A new clan leader joins the main clan and is no captain any more. The old leader gets rank 6.
+- A player who blocks everyone cannot invite anyone, and nobody can invite a player who blocks
+  them. A clan that is being dissolved takes no members and joins no alliance.
+- Two clans that are on opposite sides of a siege, or one of which is fighting in a running
+  siege, cannot form an alliance.
 - Nobody can dismiss the clan leader, whatever their privileges.
 - A title has at most 16 characters: letters, digits, spaces and a few signs.
 - A clan that takes part in a running siege cannot leave its alliance or be expelled from it.

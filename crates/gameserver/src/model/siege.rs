@@ -227,6 +227,13 @@ impl Siege {
         }
     }
 
+    /// Whether one of the clans attacks and the other one defends, or has asked to.
+    pub fn are_opponents(&self, clan_a: i32, clan_b: i32) -> bool {
+        let is_defending_or_waiting = |id: i32| self.is_registered(id) && !self.is_attacker(id);
+        self.is_attacker(clan_a) && is_defending_or_waiting(clan_b)
+            || self.is_attacker(clan_b) && is_defending_or_waiting(clan_a)
+    }
+
     pub fn has_attackers(&self) -> bool {
         self.clans.iter().any(|c| c.kind == SiegeClanType::Attacker)
     }

@@ -10,8 +10,11 @@ use super::clan_leader_of;
 use super::clan_name_or_empty;
 use super::destroy_clan;
 use super::hall_ownership::owns_a_hall;
+use super::has_clan_privilege;
 use super::in_siege_zone;
 use super::online_members;
+use super::refuse_if_blocked_by;
+use super::refuse_if_blocking_everyone;
 use super::refuse_if_busy;
 use super::refuse_if_clanless;
 use super::remove_clan_skills_from_member;
@@ -28,7 +31,7 @@ use crate::game_loop::helpers::send_sm_to_player as send_sm_with;
 use crate::model::Player;
 use crate::model::clan::CL_DISMISS;
 use crate::model::clan::CL_JOIN_CLAN;
-use crate::model::clan::ClanMember;
+use crate::model::clan::{ClanMember, default_rank_of_unit};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
@@ -80,6 +83,14 @@ fn check_clan_join_condition(
         );
         return false;
     }
+    if refuse_if_blocked_by(
+        world,
+        requestor_oid,
+        target_oid,
+        sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST,
+    ) {
+        return false;
+    }
     if clan.char_penalty_expiry_time > now_millis() {
         send_sm_with(
             world,
@@ -107,7 +118,7 @@ fn check_clan_join_condition(
         );
         return false;
     }
-    if (target.level > 40 || class_level(world, target.class_id) >= 2) && pledge_type == -1 {
+    if (target.level >= 40 || class_level(world, target.class_id) >= 2) && pledge_type == -1 {
         send_sm_with(
             world,
             requestor_oid,
@@ -153,8 +164,21 @@ pub(crate) fn handle_request_join_pledge(world: &mut World, client_id: u32, body
         return;
     };
 
+    if refuse_if_blocking_everyone(world, player) {
+        return;
+    }
     let clan_id = clan_of_or_zero(world, player);
-    if clan_id == 0 {
+    let Some(clan) = world.clans.get(&clan_id) else {
+        return;
+    };
+    let is_dissolving = clan.dissolving_expiry_time > 0;
+    if is_dissolving && has_clan_privilege(world, player, CL_JOIN_CLAN) {
+        send_sm_with(
+            world,
+            player,
+            sm_ids::YOU_HAVE_ALREADY_REQUESTED_THE_DISSOLUTION_OF_YOUR_CLAN,
+            &[],
+        );
         return;
     }
     // Only an online player can be invited.
@@ -276,12 +300,7 @@ pub(crate) fn handle_request_answer_join_pledge(world: &mut World, client_id: u3
 pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, pledge_type: i32) {
     send_to_member(world, player_oid, server_packets::join_pledge(clan_id));
 
-    // Academy members start with rank 9, all others with rank 5.
-    let grade = if pledge_type == crate::model::clan::SUBUNIT_ACADEMY {
-        9
-    } else {
-        5
-    };
+    let grade = default_rank_of_unit(pledge_type);
     let member = {
         let Some(p) = world.objects.get_component::<Player>(&player_oid) else {
             return;
@@ -362,6 +381,30 @@ pub(crate) fn add_clan_member(world: &mut World, clan_id: i32, player_oid: i32, 
     crate::game_loop::character::player_info::broadcast_user_info(world, player_oid);
 }
 
+/// The guards and orders that the member led have no captain any more.
+pub(super) fn vacate_units_led_by(world: &mut World, clan_id: i32, member_oid: i32) {
+    let Some(clan) = world.clans.get_mut(&clan_id) else {
+        return;
+    };
+    let vacated: Vec<(i32, String)> = clan
+        .sub_pledges
+        .values_mut()
+        .filter(|unit| unit.leader_id == member_oid)
+        .map(|unit| {
+            unit.leader_id = 0;
+            (unit.id, unit.name.clone())
+        })
+        .collect();
+    for (pledge_type, name) in vacated {
+        let _ = world.db.send(DbCommand::UpdateSubPledge {
+            clan_id,
+            pledge_type,
+            name,
+            leader_id: 0,
+        });
+    }
+}
+
 /// Removes a member, who then cannot join a clan until the given time. The caller tells the
 /// player and the clan about it.
 ///
@@ -390,24 +433,7 @@ pub(crate) fn remove_clan_member(
         return;
     };
     clan.members.remove(idx);
-    // If the member led a unit, the unit has no leader now.
-    let vacated: Vec<(i32, String)> = clan
-        .sub_pledges
-        .values_mut()
-        .filter(|sp| sp.leader_id == member_oid)
-        .map(|sp| {
-            sp.leader_id = 0;
-            (sp.id, sp.name.clone())
-        })
-        .collect();
-    for (pledge_type, name) in vacated {
-        let _ = world.db.send(DbCommand::UpdateSubPledge {
-            clan_id,
-            pledge_type,
-            name,
-            leader_id: 0,
-        });
-    }
+    vacate_units_led_by(world, clan_id, member_oid);
     // Read before the mutable borrow below.
     let create_cooldown_ms = clan_create_cooldown_ms(world);
     let Some(clan) = world.clans.get_mut(&clan_id) else {
@@ -419,25 +445,6 @@ pub(crate) fn remove_clan_member(
     } else {
         0
     };
-
-    // If the member led a unit, the unit has no leader now.
-    let vacated_sub_pledge = clan.leader_sub_pledge_of(member_oid);
-    if vacated_sub_pledge != 0 {
-        if let Some(sp) = clan.sub_pledges.get_mut(&vacated_sub_pledge) {
-            sp.leader_id = 0;
-        }
-        let (name, leader_id) = clan
-            .sub_pledges
-            .get(&vacated_sub_pledge)
-            .map(|sp| (sp.name.clone(), sp.leader_id))
-            .unwrap_or_default();
-        let _ = world.db.send(DbCommand::UpdateSubPledge {
-            clan_id,
-            pledge_type: vacated_sub_pledge,
-            name,
-            leader_id,
-        });
-    }
 
     let online = world.objects.get_component::<Player>(&member_oid).is_some();
     if online {

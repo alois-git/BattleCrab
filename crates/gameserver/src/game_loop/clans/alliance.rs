@@ -4,6 +4,8 @@ use super::clan_leader_of;
 use super::in_siege_zone;
 use super::is_in_siege_battle;
 use super::online_members;
+use super::refuse_if_blocked_by;
+use super::refuse_if_blocking_everyone;
 use super::refuse_if_busy;
 use super::refuse_if_clanless;
 use super::wars::any_war_between;
@@ -373,20 +375,13 @@ fn check_ally_join_condition(world: &World, requestor_oid: i32, target_oid: i32)
             return false;
         }
     }
-    // Both standing in a siege zone.
-    let both_in_siege = [requestor_oid, target_oid].iter().all(|&oid| {
-        world
-            .objects
-            .get_component::<crate::model::components::space::Position>(&oid)
-            .is_some_and(|pos| {
-                world
-                    .data
-                    .zone_data
-                    .siege_castle_at(pos.x, pos.y, pos.z)
-                    .is_some()
-            })
-    });
-    if both_in_siege {
+    let is_siege_in_the_way = is_in_siege_battle(world, leader_clan_id)
+        || is_in_siege_battle(world, tp.clan_id)
+        || world
+            .sieges
+            .values()
+            .any(|siege| siege.are_opponents(leader_clan_id, tp.clan_id));
+    if is_siege_in_the_way {
         send_sm_with(
             world,
             requestor_oid,
@@ -426,6 +421,9 @@ pub(crate) fn handle_request_join_ally(world: &mut World, client_id: u32, body: 
     let Some(target_oid) = PacketReader::new(body).read_i32() else {
         return;
     };
+    if refuse_if_blocking_everyone(world, player) {
+        return;
+    }
     if helpers::client_for_player(world, target_oid).is_none() {
         send_sm_with(
             world,
@@ -440,6 +438,25 @@ pub(crate) fn handle_request_join_ally(world: &mut World, client_id: u32, body: 
         return;
     }
     if !check_ally_join_condition(world, player, target_oid) {
+        return;
+    }
+    // An accepted invitation is not refused for one of these reasons any more.
+    if refuse_if_blocked_by(
+        world,
+        player,
+        target_oid,
+        sm_ids::S1_HAS_PLACED_YOU_ON_HIS_HER_IGNORE_LIST_2,
+    ) {
+        return;
+    }
+    let target_clan = world.clans.get(&clan_of_or_zero(world, target_oid));
+    if target_clan.is_some_and(|clan| clan.dissolving_expiry_time > 0) {
+        send_sm_with(
+            world,
+            player,
+            sm_ids::THE_OPPOSING_CLAN_HAS_APPLIED_FOR_DISPERSION,
+            &[],
+        );
         return;
     }
     if refuse_if_busy(world, player, target_oid) {
@@ -543,13 +560,6 @@ pub(crate) fn handle_request_answer_join_ally(world: &mut World, client_id: u32,
     }
     store_clan_ally(world, target_clan_id);
     refresh_ally_on_members(world, target_clan_id);
-    // The message for an accepted friend request is also used here.
-    send_sm_with(
-        world,
-        requestor,
-        sm_ids::YOU_HAVE_SUCCEEDED_IN_INVITING_A_FRIEND_TO_YOUR_FRIENDS_LIST,
-        &[],
-    );
     send_sm_with(world, player, sm_ids::YOU_HAVE_ACCEPTED_THE_ALLIANCE, &[]);
 }
 

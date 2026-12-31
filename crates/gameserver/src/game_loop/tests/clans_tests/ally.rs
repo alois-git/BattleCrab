@@ -323,3 +323,47 @@ fn a_clan_stays_in_its_alliance_during_a_siege() {
         &server_packets::sm_ids::YOU_CANNOT_BANISH_A_CLAN_FROM_AN_ALLIANCE_WHILE_THE_CLAN_IS_PARTICIPATING_IN_A_SIEGE
     ));
 }
+
+#[test]
+fn an_alliance_does_not_invite_an_opponent_in_a_siege_or_a_dissolving_clan() {
+    use server_packets::sm_ids;
+    let answer = |prepare: &dyn Fn(&mut World)| {
+        let (mut world, _db_rx, _link_rx) = quest_test_world();
+        let mut leader_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+        let _target_rx = ingame_player(&mut world, 2, 3003, 0, 0, 0);
+        install_clan(&mut world, 5000, &[3001]);
+        install_clan(&mut world, 5001, &[3003]);
+        world.clans.get_mut(&5000).unwrap().ally_id = 5000;
+        prepare(&mut world);
+        drain(&mut leader_rx);
+        clans::handle_request_join_ally(&mut world, 1, &oid_body(3003));
+        ids_after_opcode(
+            &drain(&mut leader_rx),
+            server_packets::opcodes::SYSTEM_MESSAGE,
+        )
+    };
+    assert!(answer(&|_| ()).is_empty());
+    let register = |kind_of_target: model::siege::SiegeClanType| {
+        move |world: &mut World| {
+            let mut siege = model::siege::Siege::new(1);
+            for (clan_id, kind) in [
+                (5000, model::siege::SiegeClanType::Attacker),
+                (5001, kind_of_target),
+            ] {
+                siege.clans.push(model::siege::SiegeClan { clan_id, kind });
+            }
+            world.sieges.insert(1, siege);
+        }
+    };
+    assert_eq!(
+        answer(&register(model::siege::SiegeClanType::DefenderPending)),
+        [sm_ids::THE_OPPOSING_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE]
+    );
+    assert!(answer(&register(model::siege::SiegeClanType::Attacker)).is_empty());
+    assert_eq!(
+        answer(&|world| {
+            world.clans.get_mut(&5001).unwrap().dissolving_expiry_time = i64::MAX;
+        }),
+        [sm_ids::THE_OPPOSING_CLAN_HAS_APPLIED_FOR_DISPERSION]
+    );
+}

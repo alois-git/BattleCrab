@@ -461,7 +461,7 @@ fn enter_world_derives_privs_from_rank_table() {
         .get_mut(&5000)
         .unwrap()
         .rank_privs
-        .insert(5, 0x0C);
+        .insert(6, 0x0C);
 
     // Stale stored values, as if loaded from an out-of-date characters row.
     {
@@ -480,7 +480,7 @@ fn enter_world_derives_privs_from_rank_table() {
         (model::clan::ALL_CLAN_PRIVILEGES, 1)
     );
     let p = world.objects.get_component::<Player>(&3002).unwrap();
-    assert_eq!((p.clan_privs, p.power_grade), (0x0C, 5));
+    assert_eq!((p.clan_privs, p.power_grade), (0x0C, 6));
 }
 
 /// The leader at client 1 and a member at client 2, whose rank gives all privileges.
