@@ -142,6 +142,11 @@ pub(crate) fn handle_set_list(world: &mut World, client_id: u32, body: &[u8]) {
         crate::game_loop::character::player_info::broadcast_user_info(world, owner);
         return;
     };
+    if pkt.items.iter().any(|&(_, _, price)| price < 1) {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::INCORRECT_ITEM_PRICE);
+        send_manage_sell_window(world, client_id, packaged);
+        return;
+    }
     if !may_confirm_store(world, client_id, owner) {
         send_manage_sell_window(world, client_id, packaged);
         send_to_client(world, client_id, sp::action_failed());
@@ -642,6 +647,11 @@ pub(crate) fn handle_set_list_buy(world: &mut World, client_id: u32, body: &[u8]
         close_buy_store(world, owner);
         return;
     };
+    if lines.iter().any(|line| line.price < 1) {
+        send_sm_bare_to_client(world, client_id, sp::sm_ids::INCORRECT_ITEM_PRICE);
+        send_manage_buy_window(world, client_id);
+        return;
+    }
     if !may_confirm_store(world, client_id, owner) {
         send_manage_buy_window(world, client_id);
         send_to_client(world, client_id, sp::action_failed());

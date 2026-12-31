@@ -37,7 +37,7 @@ pub(crate) fn is_alike_dead(world: &World, object_id: i32) -> bool {
     is_dead(world, object_id) || is_fake_death(world, object_id)
 }
 
-fn is_fake_death(world: &World, object_id: i32) -> bool {
+pub(crate) fn is_fake_death(world: &World, object_id: i32) -> bool {
     crate::game_loop::abnormal::flags_of(world, object_id)
         & crate::model::skill::effect_flag::FAKE_DEATH
         != 0

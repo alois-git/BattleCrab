@@ -46,6 +46,15 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
+    if crate::game_loop::helpers::player(world, object_id).is_some_and(|p| p.store_type != 0) {
+        crate::game_loop::helpers::send_sm_and_action_failed(
+            world,
+            client_id,
+            sm_ids::ITEMS_ARE_NOT_AVAILABLE_FOR_A_PRIVATE_STORE_OR_PRIVATE_MANUFACTURE,
+            &[],
+        );
+        return;
+    }
     if crate::game_loop::commerce::trade::is_trading(world, object_id) {
         crate::game_loop::helpers::send_sm_and_action_failed(
             world,
@@ -55,7 +64,9 @@ pub(crate) fn handle_use_item(world: &mut World, client_id: u32, body: &[u8]) {
         );
         return;
     }
-    if crate::game_loop::skills::abnormal::is_blocked_from_actions(world, object_id)
+    if crate::game_loop::helpers::is_dead(world, object_id)
+        || crate::game_loop::client::actions::is_fake_death(world, object_id)
+        || crate::game_loop::skills::abnormal::is_blocked_from_actions(world, object_id)
         || crate::game_loop::skills::abnormal::is_control_blocked(world, object_id)
     {
         send_action_failed(world, client_id);

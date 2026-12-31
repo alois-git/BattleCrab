@@ -331,3 +331,61 @@ fn a_trade_is_cancelled_when_the_partner_walked_away() {
         "the trade was cancelled"
     );
 }
+
+fn wears(world: &World, oid: i32, object_id: i32) -> bool {
+    let inventory = world.objects.get_component::<Inventory>(&oid).unwrap();
+    inventory.paperdoll_slot_of(object_id).is_some()
+}
+
+#[test]
+fn a_store_owner_cannot_use_items() {
+    let mut world = commerce_world();
+    let mut owner_rx = ingame_player_access(&mut world, 1, 9600, 0);
+    let sword = inventory::add_inventory_item(&mut world, 9600, SHORT_SWORD, 1).unwrap()[0];
+    on_packet(&mut world, 1, set_sell_list(sword, 1, 100));
+    drain(&mut owner_rx);
+    on_packet(&mut world, 1, use_item_packet(sword));
+    assert!(!wears(&world, 9600, sword));
+    assert!(has_system_message(
+        &drain(&mut owner_rx),
+        server_packets::sm_ids::ITEMS_ARE_NOT_AVAILABLE_FOR_A_PRIVATE_STORE_OR_PRIVATE_MANUFACTURE
+    ));
+}
+
+#[test]
+fn a_dead_player_cannot_use_items() {
+    let mut world = commerce_world();
+    let _rx = ingame_player_access(&mut world, 1, 9600, 0);
+    let sword = inventory::add_inventory_item(&mut world, 9600, SHORT_SWORD, 1).unwrap()[0];
+    let set_dead = |world: &mut World, dead: bool| {
+        let vitals = world.objects.get_component_mut::<Vitals>(&9600);
+        vitals.unwrap().dead = dead;
+    };
+    set_dead(&mut world, true);
+    on_packet(&mut world, 1, use_item_packet(sword));
+    assert!(!wears(&world, 9600, sword));
+    set_dead(&mut world, false);
+    world.tick += 20;
+    on_packet(&mut world, 1, use_item_packet(sword));
+    assert!(wears(&world, 9600, sword));
+}
+
+#[test]
+fn a_store_needs_a_price_for_every_item() {
+    let mut world = commerce_world();
+    let mut owner_rx = ingame_player_access(&mut world, 1, 9600, 0);
+    let sword = inventory::add_inventory_item(&mut world, 9600, SHORT_SWORD, 1).unwrap()[0];
+    for packet in [
+        set_sell_list(sword, 1, 0),
+        set_buy_list(&[(SHORT_SWORD, 0, 1, 0)]),
+    ] {
+        drain(&mut owner_rx);
+        on_packet(&mut world, 1, packet);
+        assert!(has_system_message(
+            &drain(&mut owner_rx),
+            server_packets::sm_ids::INCORRECT_ITEM_PRICE
+        ));
+        let owner = world.objects.get_component::<crate::model::Player>(&9600);
+        assert_eq!(owner.unwrap().store_type, 0);
+    }
+}
