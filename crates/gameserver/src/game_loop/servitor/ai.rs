@@ -228,7 +228,9 @@ pub(crate) fn summon_can_attack(
         );
         return false;
     }
-    if !ctrl_pressed && !target::is_auto_attackable(world, owner_oid, target_oid) {
+    if crate::game_loop::combat::pvp::may_never_attack(world, owner_oid, target_oid)
+        || (!ctrl_pressed && !target::is_auto_attackable(world, owner_oid, target_oid))
+    {
         summon_move_to_target(world, summon_oid, target_oid);
         helpers::send_sm_bare_to_client(world, client_id, sm_ids::INVALID_TARGET);
         return false;
@@ -383,6 +385,12 @@ pub(crate) fn summon_use_skill(
             owner_oid,
             sm_ids::YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE,
         );
+        return;
+    }
+    if skill.is_bad()
+        && crate::game_loop::combat::pvp::may_never_attack(world, owner_oid, target_oid)
+    {
+        helpers::send_sm_bare_to_player(world, owner_oid, sm_ids::INVALID_TARGET);
         return;
     }
     crate::game_loop::npc::cast::cast_ordered_by_owner(

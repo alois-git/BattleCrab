@@ -58,6 +58,10 @@ pub(crate) fn do_auto_attack(world: &mut World, attacker_oid: i32, target_oid: i
         give_up_attack_in_peace_zone(world, attacker_oid, is_summon);
         return;
     }
+    if super::pvp::may_never_attack(world, attacker_oid, target_oid) {
+        world.objects.remove_component::<Intent>(&attacker_oid);
+        return;
+    }
     if !can_see(world, attacker_oid, target_oid) {
         if let Some(client_id) = helpers::client_for_player(world, attacker_oid) {
             helpers::send_sm_and_action_failed(world, client_id, sm_ids::CANNOT_SEE_TARGET, &[]);

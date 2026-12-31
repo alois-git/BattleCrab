@@ -666,7 +666,9 @@ fn not_friend(world: &World, caster_oid: i32, candidate: i32) -> bool {
     if caster == target {
         return false;
     }
-    if crate::game_loop::space::zones::peace_zone_forbids_attack(world, caster, candidate) {
+    if crate::game_loop::space::zones::peace_zone_forbids_attack(world, caster, candidate)
+        || crate::game_loop::combat::pvp::may_never_attack(world, caster, target)
+    {
         return false;
     }
     if world.cfg.character.alt_command_channel_friends

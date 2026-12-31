@@ -873,6 +873,41 @@ fn only_the_opponent_is_attackable_and_only_in_the_fight() {
     );
 }
 
+/// Ctrl does not help: during the countdown and after the end nobody can be attacked.
+#[test]
+fn a_forced_attack_works_only_during_the_fight() {
+    fn attacks(world: &mut World) -> bool {
+        world
+            .objects
+            .remove_component::<crate::model::components::combat::Intent>(&100);
+        handle_attack_request(world, 100, &attack_request_body(200));
+        world
+            .objects
+            .has_component::<crate::model::components::combat::Intent>(&100)
+    }
+    use crate::game_loop::combat::pvp::may_never_attack;
+    let (mut world, _tx, _db, _l) = test_world();
+    let _rx = stage_match(&mut world, 100, 200, 30, 20);
+    advance_ticks(&mut world, 400);
+    assert!(
+        may_never_attack(&world, 100, 200) && !attacks(&mut world),
+        "the countdown"
+    );
+
+    start_fight(&mut world);
+    assert!(
+        !may_never_attack(&world, 100, 200) && attacks(&mut world),
+        "the fight"
+    );
+
+    world.olympiad.matches[0].deadline_tick = 0;
+    advance_ticks(&mut world, 12);
+    assert!(
+        may_never_attack(&world, 100, 200) && !attacks(&mut world),
+        "the end"
+    );
+}
+
 /// The exact class, at least 9 matches and a win; a tie with the runner-up on
 /// points, wins and matches crowns nobody.
 #[test]

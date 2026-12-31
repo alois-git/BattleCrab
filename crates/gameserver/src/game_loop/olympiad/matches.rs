@@ -249,6 +249,15 @@ pub(crate) fn in_match(world: &World, object_id: i32) -> bool {
         .any(|m| m.is_fighting_in_arena(object_id))
 }
 
+/// Whether the player is in a stadium while the fight has not started yet, or is over.
+pub(crate) fn is_waiting_in_stadium(world: &World, object_id: i32) -> bool {
+    world
+        .olympiad
+        .matches
+        .iter()
+        .any(|m| !m.started && m.is_fighting_in_arena(object_id))
+}
+
 /// Whether a fighter may attack the target. Only the opponent can be attacked, and only
 /// while the fight runs. `None` if the attacker is not in a match.
 pub(crate) fn match_attack_rule(world: &World, attacker: i32, target: i32) -> Option<bool> {

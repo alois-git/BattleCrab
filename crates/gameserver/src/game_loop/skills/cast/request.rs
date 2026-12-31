@@ -458,11 +458,13 @@ fn allowed_target(
 
     let caster_target =
         forced_target.or_else(|| crate::game_loop::combat::target::current(world, object_id));
-    // Blessing of Protection stops a harmful skill before anything else is checked.
+    // Blessing of Protection and the rules of `pvp::may_never_attack` stop a harmful skill
+    // before anything else is checked.
     if skill.is_bad()
         && let Some(t) = caster_target
         && helpers::is_playable(world, t)
-        && crate::game_loop::combat::pvp::protection_blessing_blocks(world, object_id, t)
+        && (crate::game_loop::combat::pvp::protection_blessing_blocks(world, object_id, t)
+            || crate::game_loop::combat::pvp::may_never_attack(world, object_id, t))
     {
         attempt.refuse_with_message(world, sm_ids::THAT_IS_THE_INCORRECT_TARGET);
         return None;

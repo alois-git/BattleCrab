@@ -96,21 +96,6 @@ pub(crate) fn can_interact(world: &World, player_object_id: i32, npc_object_id: 
     crate::geo::distance::within_3d(world, player_object_id, npc_object_id, INTERACTION_DISTANCE)
 }
 
-/// An attack is refused when one player holds a cursed weapon and the other is below level
-/// 21.
-fn cursed_weapon_blocks_attack(world: &World, attacker: i32, target: i32) -> bool {
-    const CURSED_WEAPON_VICTIM_MIN_LEVEL: i32 = 21;
-
-    let Some(a) = world.objects.get_component::<model::Player>(&attacker) else {
-        return false;
-    };
-    let Some(t) = world.objects.get_component::<model::Player>(&target) else {
-        return false;
-    };
-    (t.cursed_weapon_equipped_id != 0 && a.level < CURSED_WEAPON_VICTIM_MIN_LEVEL)
-        || (a.cursed_weapon_equipped_id != 0 && t.level < CURSED_WEAPON_VICTIM_MIN_LEVEL)
-}
-
 /// Whether the player has already selected this object. A second click then attacks, talks
 /// or opens a shop.
 pub(crate) fn is_targeting(world: &World, object_id: i32, other_object_id: i32) -> bool {
@@ -330,14 +315,12 @@ pub(crate) fn handle_action(world: &mut World, client_id: u32, body: &[u8]) {
         );
         if already_targeted && !shift && z_ok && is_auto_attackable(world, object_id, pkt.object_id)
         {
-            if !cursed_weapon_blocks_attack(world, object_id, pkt.object_id) {
-                crate::game_loop::combat::start_attack_intent(
-                    world,
-                    client_id,
-                    object_id,
-                    pkt.object_id,
-                );
-            }
+            crate::game_loop::combat::start_attack_intent(
+                world,
+                client_id,
+                object_id,
+                pkt.object_id,
+            );
         } else {
             set_target(world, client_id, object_id, Some(pkt.object_id));
         }

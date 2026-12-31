@@ -999,6 +999,10 @@ From aCis:
   points (a third in class matches). At least 1 point moves.
 - **Places in the stadium** — for the two fighters and for the spectators. Those of CT_0
   were behind pillars in three stadiums, and the fighters could not reach each other.
+- **No attack outside the fight** — nobody can be attacked during the countdown and
+  after the end, not even with Ctrl.
+- **Buffs** — fighters get Haste 2 and Wind Walk 1, mages Wind Walk 2. aCis gives Haste 1
+  and Wind Walk 2 to fighters; the settings file for the C4 server agrees with CT_0.
 - **Passes** — from 50 points, at most 1000, 300 more for a hero.
 - **Dying in a match** is not an ordinary death: no way to town, no lost
   experience. Escape, summons to another place, trade, blessed spiritshots and

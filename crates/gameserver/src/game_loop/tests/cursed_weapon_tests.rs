@@ -122,6 +122,31 @@ fn cursed_killer_gets_no_drop() {
     assert_eq!(world.forced_rolls_front(), Some(0), "roll not reached");
 }
 
+/// The holder of a cursed weapon and a player of level 20 or lower cannot attack each
+/// other, not even with Ctrl.
+#[test]
+fn a_cursed_weapon_and_a_low_level_player_leave_each_other_alone() {
+    use crate::game_loop::combat::pvp::may_never_attack;
+    let (mut world, _db, _db_rx, _l) = test_world();
+    let _krx = ingame_player_access(&mut world, 1, KILLER_OID, 0);
+    let _prx = ingame_player_access(&mut world, 2, PICKER_OID, 0);
+    let player = |world: &mut World, oid: i32, level: i32, weapon: i32| {
+        let p = world.objects.get_component_mut::<Player>(&oid).unwrap();
+        p.level = level;
+        p.cursed_weapon_equipped_id = weapon;
+    };
+    player(&mut world, KILLER_OID, 60, ZARICHE);
+    player(&mut world, PICKER_OID, 20, 0);
+    assert!(may_never_attack(&world, KILLER_OID, PICKER_OID));
+    assert!(may_never_attack(&world, PICKER_OID, KILLER_OID));
+
+    player(&mut world, PICKER_OID, 21, 0);
+    assert!(!may_never_attack(&world, KILLER_OID, PICKER_OID));
+    player(&mut world, KILLER_OID, 60, 0);
+    player(&mut world, PICKER_OID, 20, 0);
+    assert!(!may_never_attack(&world, KILLER_OID, PICKER_OID));
+}
+
 #[test]
 fn raid_kill_drops_nothing() {
     let (mut world, _db, _db_rx, _l) = test_world();

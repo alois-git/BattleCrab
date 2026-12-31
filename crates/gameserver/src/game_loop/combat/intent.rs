@@ -116,6 +116,10 @@ fn attack_intent(
         );
         return;
     }
+    if super::pvp::may_never_attack(world, object_id, target_object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
     let target_is_player = world
         .objects
         .has_component::<crate::model::Player>(&target_object_id);

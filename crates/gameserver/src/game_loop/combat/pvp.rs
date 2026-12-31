@@ -153,6 +153,9 @@ pub(crate) fn is_player_auto_attackable(world: &World, attacker_oid: i32, target
     if combat::is_npc_oid(attacker_oid) {
         return true;
     }
+    if may_never_attack(world, attacker_oid, target_oid) {
+        return false;
+    }
     if combat::duel::is_running_duel_opponent(world, attacker_oid, target_oid) {
         return true;
     }
@@ -235,6 +238,34 @@ fn is_invisible_gm(world: &World, oid: i32) -> bool {
             .objects
             .get_component::<crate::model::components::player::AdminFlags>(&oid)
             .is_some_and(|flags| flags.hidden)
+}
+
+/// Whether two players may not fight, whatever the zone and even with Ctrl. A summon counts
+/// as its owner.
+///
+/// - A fighter in an Olympiad stadium cannot be attacked before the start and after the end
+///   of the fight.
+/// - The holder of a cursed weapon and a player of level 20 or lower cannot attack each
+///   other.
+pub(crate) fn may_never_attack(world: &World, attacker: i32, target: i32) -> bool {
+    const MIN_LEVEL_AGAINST_CURSED_WEAPON: i32 = 21;
+
+    let attacker = acting_player(world, attacker);
+    let target = acting_player(world, target);
+    let (Some(a), Some(t)) = (
+        world.objects.get_component::<Player>(&attacker),
+        world.objects.get_component::<Player>(&target),
+    ) else {
+        return false;
+    };
+    if attacker == target {
+        return false;
+    }
+    if crate::game_loop::olympiad::matches::is_waiting_in_stadium(world, target) {
+        return true;
+    }
+    (a.cursed_weapon_equipped_id != 0 && t.level < MIN_LEVEL_AGAINST_CURSED_WEAPON)
+        || (t.cursed_weapon_equipped_id != 0 && a.level < MIN_LEVEL_AGAINST_CURSED_WEAPON)
 }
 
 /// Whether the Blessing of Protection (5182) stops this attack. A character with karma who
