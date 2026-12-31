@@ -789,6 +789,8 @@ Rules of aCis:
   golems are gone and the former lord loses the Lord's Crown. The new lord leaves the
   other sieges he wanted to attack in.
 - **Start and end** — only people inside the castle who do not defend it are moved.
+- **Dismissing outsiders** — outside of a siege, the chamberlain sends everyone who is not in the lord's
+  clan to a place at the edge of the castle.
 - **After death** — a defender of Dusk who does not belong to the lord's clan goes to
   a village. While Dawn owns the Seal of Strife, "to village" is a village further
   away.

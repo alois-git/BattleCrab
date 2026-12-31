@@ -41,7 +41,7 @@ pub(crate) use battlefield::{
 use battlefield::{is_defending_clan, spawn_siege_npcs};
 use capture::{BanishedAttackers, banish_non_defenders, record_castle_taken_for_nobles};
 pub(crate) use capture::{
-    capture, move_off_battlefield_at_login, on_clan_destroyed, point_near_flag,
+    banish_foreigners, capture, move_off_battlefield_at_login, on_clan_destroyed, point_near_flag,
     random_village_point,
 };
 #[cfg(test)]

@@ -300,6 +300,32 @@ pub(super) fn banish_non_defenders(
     }
 }
 
+/// The lord sends everyone out of the castle who is not in the lord's clan.
+pub(crate) fn banish_foreigners(world: &mut World, castle_id: i32) {
+    const SPREAD: i32 = 20;
+
+    let owner = owner_clan_id_opt(world, castle_id);
+    let foreigners: Vec<i32> = world
+        .in_game_player_oids()
+        .filter(|&oid| {
+            maybe_position(world, oid)
+                .and_then(|p| world.data.zone_data.castle_zone_at(p.x, p.y, p.z))
+                == Some(castle_id)
+        })
+        .filter(|&oid| owner != Some(clan_of_or_zero(world, oid)))
+        .collect();
+    for oid in foreigners {
+        let outside = world
+            .data
+            .castle_restart_points
+            .get(&castle_id)
+            .and_then(|points| random_point(world, &points.banish));
+        if let Some(place) = outside {
+            crate::game_loop::death::teleport_player_within(world, oid, place, SPREAD);
+        }
+    }
+}
+
 /// A character who logs in on the field of a running siege appears somewhere else, as on
 /// the official C4 server. Game masters are left alone.
 ///

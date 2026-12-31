@@ -36,6 +36,7 @@ const FIELD: (i32, i32) = (2000, 2000);
 const CASTLE_RESTART: (i32, i32) = (500, 500);
 const NEAREST_TOWN: (i32, i32) = (20_000, 20_000);
 const CASTLE_VILLAGE: (i32, i32) = (50_000, 50_000);
+const OUTSIDE_THE_CASTLE: (i32, i32) = (1_200, 1_200);
 
 const TICKS_PER_SECOND: u64 = 10;
 const TICKS_PER_MINUTE: u64 = 600;
@@ -63,6 +64,7 @@ impl Battle {
             CastleRespawnPoints {
                 spawn: vec![(CASTLE_RESTART.0, CASTLE_RESTART.1, 0)],
                 other: vec![(CASTLE_VILLAGE.0, CASTLE_VILLAGE.1, 0)],
+                banish: vec![(OUTSIDE_THE_CASTLE.0, OUTSIDE_THE_CASTLE.1, 0)],
                 ..Default::default()
             },
         );
@@ -202,6 +204,21 @@ fn only_strangers_inside_the_castle_are_moved_out() {
         assert_eq!(battle.place_of(ATTACKER_LEADER), CASTLE_VILLAGE);
         assert_eq!(battle.place_of(RIVAL_LEADER), FIELD);
     }
+}
+
+/// Outside of a siege, the lord can send everyone else out of the castle.
+#[test]
+fn the_lord_sends_strangers_out_of_the_whole_castle() {
+    let mut battle = Battle::new();
+    for player in [OWNER_LEADER, DEFENDER_LEADER] {
+        battle.put(player, INSIDE_CASTLE);
+    }
+    battle.put(RIVAL_LEADER, FIELD);
+    crate::game_loop::siege::banish_foreigners(&mut battle.world, CASTLE);
+    assert_eq!(battle.place_of(OWNER_LEADER), INSIDE_CASTLE);
+    assert_eq!(battle.place_of(RIVAL_LEADER), FIELD);
+    let (x, y) = battle.place_of(DEFENDER_LEADER);
+    assert!((x - OUTSIDE_THE_CASTLE.0).abs() <= 20 && (y - OUTSIDE_THE_CASTLE.1).abs() <= 20);
 }
 
 /// While Dusk holds the Seal of Strife, only the owner's alliance helps to defend.
