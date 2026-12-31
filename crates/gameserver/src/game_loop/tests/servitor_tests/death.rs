@@ -425,3 +425,30 @@ fn a_dead_servitor_can_be_resurrected_but_a_live_one_cannot() {
         "a dead servitor is one — the leg the port was missing"
     );
 }
+
+/// `//res` on a targeted summon. Everyone nearby sees it stand up.
+#[test]
+fn a_gm_revives_a_targeted_summon() {
+    let (mut world, _db, _l) = servitor_world();
+    world.data.admin = crate::data::AdminData::load_from(crate::data::DIST_GAME);
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    world
+        .objects
+        .get_component_mut::<Player>(&OWNER)
+        .unwrap()
+        .access_level = 100;
+    let pet = summoned_pet(&mut world);
+    crate::game_loop::npc::npc_do_die(&mut world, pet, OWNER);
+    drain(&mut rx);
+
+    world
+        .objects
+        .add_components(&OWNER, model::components::combat::TargetRef(Some(pet)));
+    on_packet(&mut world, CID, build_admin("res"));
+
+    let vitals = world.objects.get_component::<Vitals>(&pet).unwrap();
+    assert!(!vitals.dead);
+    assert_eq!(vitals.cur_hp, vitals.max_hp as f64);
+    let revive = server_packets::revive(pet);
+    assert!(drain(&mut rx).iter().any(|p| p[..] == revive[..]));
+}

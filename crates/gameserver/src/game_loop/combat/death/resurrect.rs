@@ -2,6 +2,7 @@ use crate::game_loop::clans::clan_of_or_zero;
 use crate::game_loop::helpers;
 
 use crate::game_loop::net::broadcast;
+use crate::game_loop::space::position::region_cell_of;
 use crate::model::Player;
 use crate::model::components::space::Position;
 use crate::model::components::stats::BaseStats;
@@ -337,8 +338,8 @@ pub(crate) fn do_revive(world: &mut World, player_oid: i32) {
     );
 }
 
-/// Brings a pet back to life with a part of its lost XP. Pets have no CP.
-fn revive_pet(
+/// Brings a pet or servitor back to life. A pet gets a part of its lost XP. Neither has CP.
+pub(crate) fn revive_pet(
     world: &mut World,
     owner_oid: i32,
     pet_oid: i32,
@@ -352,6 +353,14 @@ fn revive_pet(
         v.dead = false;
         v.cur_hp = (v.max_hp as f64 * hp_percent as f64 / 100.0).max(1.0);
         v.cur_mp = v.max_mp as f64 * mp_percent as f64 / 100.0;
+    }
+    if let Some(region) = region_cell_of(world, pet_oid) {
+        broadcast::broadcast_near_region_in(
+            world,
+            region,
+            helpers::instance_of(world, pet_oid),
+            &server_packets::revive(pet_oid),
+        );
     }
     // The food clock stopped when the pet died; start it again.
     crate::game_loop::servitor::start_feed(world, pet_oid);

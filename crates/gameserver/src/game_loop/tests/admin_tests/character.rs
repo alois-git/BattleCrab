@@ -168,6 +168,43 @@ fn admin_res_revives_and_restores_target() {
     assert_eq!(v.cur_hp, v.max_hp as f64, "victim fully restored");
 }
 
+/// A player gets back the XP that the death cost.
+#[test]
+fn admin_res_gives_back_the_lost_experience() {
+    let (mut world, ..) = admin_world();
+    let _gm_rx = ingame_player_access(&mut world, 1, 7101, 100);
+    let _victim_rx = ingame_player_access(&mut world, 2, 7102, 0);
+    let player = world.objects.get_component_mut::<Player>(&7102).unwrap();
+    let exp_before_death = player.exp + 500;
+    player.lost_exp_on_death = 500;
+    world
+        .objects
+        .get_component_mut::<Vitals>(&7102)
+        .unwrap()
+        .dead = true;
+
+    world.objects.add_components(&7101, TargetRef(Some(7102)));
+    on_packet(&mut world, 1, build_admin("res"));
+
+    let player = world.objects.get_component::<Player>(&7102).unwrap();
+    assert_eq!(player.exp, exp_before_death);
+}
+
+/// `//heal` leaves the dead as they are.
+#[test]
+fn admin_heal_does_not_fill_the_hp_of_the_dead() {
+    let (mut world, ..) = admin_world();
+    let _gm_rx = ingame_player_access(&mut world, 1, 7101, 100);
+    let _victim_rx = ingame_player_access(&mut world, 2, 7102, 0);
+    let vitals = world.objects.get_component_mut::<Vitals>(&7102).unwrap();
+    (vitals.dead, vitals.cur_hp) = (true, 0.0);
+
+    world.objects.add_components(&7101, TargetRef(Some(7102)));
+    on_packet(&mut world, 1, build_admin("heal"));
+
+    assert_eq!(pvit(&world, 7102).cur_hp, 0.0);
+}
+
 /// `//kick <name>` persists + despawns the target and drops their session.
 #[test]
 fn admin_kick_disconnects_target() {

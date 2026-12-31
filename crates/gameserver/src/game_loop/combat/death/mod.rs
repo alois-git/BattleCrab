@@ -37,11 +37,10 @@ pub(crate) use restart::{
     teleport_player, teleport_player_scattered, teleport_player_within, teleport_to_object,
     teleport_to_town, teleport_watchdog_tick,
 };
-#[cfg(test)]
-pub(crate) use resurrect::do_revive_with;
 
 pub(crate) use resurrect::{
-    do_revive, handle_revive_answer, revive_request, siege_resurrection_refusal,
+    do_revive, do_revive_with, handle_revive_answer, revive_pet, revive_request,
+    siege_resurrection_refusal,
 };
 
 #[cfg(test)]

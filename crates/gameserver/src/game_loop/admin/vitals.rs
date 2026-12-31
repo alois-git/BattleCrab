@@ -1,7 +1,7 @@
 //! Commands about life and death: heal, resurrect, kill, and setting HP, MP or CP.
 
 use crate::game_loop::admin::{find_online_player, target_player};
-use crate::game_loop::combat::target;
+use crate::game_loop::combat::{death, target};
 use crate::game_loop::helpers::{nth_arg, send_message, send_sm_bare_to_client};
 use crate::game_loop::net::broadcast;
 use crate::game_loop::space::position::region_cell_of;
@@ -40,8 +40,11 @@ pub(super) fn admin_heal(world: &mut World, client_id: u32, object_id: i32, args
     }
 }
 
-/// Fills the HP, MP and CP of one creature. The community board uses this too.
+/// Fills the HP, MP and CP of one living creature. The community board uses this too.
 pub(crate) fn heal_creature(world: &mut World, target: i32) {
+    if super::helpers::is_dead(world, target) {
+        return;
+    }
     let is_player = world.objects.has_component::<Player>(&target);
     let (max_hp, max_mp) = {
         let Some(v) = world.objects.get_component_mut::<Vitals>(&target) else {
@@ -65,8 +68,8 @@ pub(crate) fn heal_creature(world: &mut World, target: i32) {
     }
 }
 
-/// `//res [name|radius]`: resurrects the target or the GM, a named player, or all players
-/// in the radius.
+/// `//res [name|radius]`: resurrects the target, whatever it is, or the GM, a named player,
+/// or all players in the radius.
 pub(super) fn admin_res(world: &mut World, client_id: u32, object_id: i32, args: &[&str]) {
     if let Some(arg) = args.first() {
         if let Some(named) = find_online_player(world, arg) {
@@ -87,7 +90,7 @@ pub(super) fn admin_res(world: &mut World, client_id: u32, object_id: i32, args:
         );
         return;
     }
-    let target = target::current_player(world, object_id).unwrap_or(object_id);
+    let target = target::current(world, object_id).unwrap_or(object_id);
     res_creature(world, target);
 }
 
@@ -125,8 +128,10 @@ pub(super) fn res_creature(world: &mut World, target: i32) {
         return;
     }
     if world.objects.has_component::<Player>(&target) {
-        super::death::do_revive(world, target);
+        death::do_revive_with(world, target, 100, 100, 100, 100.0);
         full_restore(world, target);
+    } else if let Some(owner) = crate::game_loop::servitor::owner_of(world, target) {
+        death::revive_pet(world, owner, target, 0.0, 100, 100);
     } else if world.objects.has_component::<Npc>(&target)
         && let Some(region) = region_cell_of(world, target)
     {
