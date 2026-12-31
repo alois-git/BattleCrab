@@ -765,3 +765,58 @@ fn a_heavily_loaded_pet_walks_at_half_speed() {
     give_to_pet(&mut world, food, limit * 7 / 10 / 1000);
     assert_eq!(run_speed(&world), unloaded_speed / 2.0);
 }
+
+#[test]
+fn a_living_pet_drinks_potions() {
+    use crate::network::server_packets::sm_ids;
+    const HEALING_POTION: i32 = 1061;
+    const POTION_OBJECT_ID: i32 = 7_200_002;
+    let (mut world, _db, _l) = servitor_world();
+    world.data.item_data = dist::items_owned();
+    world.data.skill_data = dist::skills_owned();
+    let mut rx = ingame_caster(&mut world, CID, OWNER, 0, 0);
+    let collar = give_collar(&mut world);
+    park_collar(&mut world, collar);
+    let pet_oid = summon_pet(&mut world, OWNER).unwrap();
+    let World { data, objects, .. } = &mut world;
+    let bag = &mut objects.get_component_mut::<PetInventory>(&OWNER).unwrap().0;
+    bag.add_item(&data.item_data, POTION_OBJECT_ID, HEALING_POTION, 5);
+    let potions_left = |world: &World| {
+        let bag = world.objects.get_component::<PetInventory>(&OWNER).unwrap();
+        bag.0.count_of(HEALING_POTION)
+    };
+    let set_vitals = |world: &mut World, hp: f64, dead: bool| {
+        let vitals = world.objects.get_component_mut::<Vitals>(&pet_oid).unwrap();
+        (vitals.cur_hp, vitals.dead) = (hp, dead);
+    };
+    let drink = |world: &mut World| {
+        let body = POTION_OBJECT_ID.to_le_bytes();
+        crate::game_loop::servitor::handle_pet_use_item(world, CID, &body);
+    };
+
+    set_vitals(&mut world, 0.0, true);
+    drain(&mut rx);
+    drink(&mut world);
+    assert_eq!(potions_left(&world), 5);
+    let messages = drain(&mut rx);
+    assert!(has_system_message(
+        &messages,
+        sm_ids::S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS
+    ));
+
+    set_vitals(&mut world, 100.0, false);
+    drink(&mut world);
+    drink(&mut world);
+    assert_eq!(potions_left(&world), 4, "the second one must wait");
+    assert!(has_system_message(
+        &drain(&mut rx),
+        sm_ids::YOUR_PET_USES_S1
+    ));
+    advance_ticks(&mut world, 100);
+    let hp = world
+        .objects
+        .get_component::<Vitals>(&pet_oid)
+        .unwrap()
+        .cur_hp;
+    assert!(hp > 150.0, "the potion heals the pet: {hp}");
+}

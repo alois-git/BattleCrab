@@ -560,8 +560,8 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
     }
 }
 
-/// `RequestPetUseItem` (0x94): the owner clicks an item in the pet's bag. The pet wears it
-/// or eats it.
+/// `RequestPetUseItem` (0x94): the owner clicks an item in the pet's bag. The pet wears it,
+/// eats it or drinks it.
 pub(crate) fn handle_pet_use_item(world: &mut World, client_id: u32, body: &[u8]) {
     use crate::network::server_packets::sm_ids;
     if body.len() < 4 {
@@ -581,6 +581,13 @@ pub(crate) fn handle_pet_use_item(world: &mut World, client_id: u32, body: &[u8]
     else {
         return;
     };
+
+    if is_dead(world, owner) || is_dead(world, pet_oid) {
+        let item = [server_packets::SmParam::ItemName(item_id)];
+        let message_id = sm_ids::S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS;
+        notify_owner(world, owner, message_id, &item);
+        return;
+    }
 
     // Pets can only use items made for them.
     if !world.data.item_data.get(item_id).is_some_and(|t| t.for_npc) {
@@ -615,6 +622,13 @@ pub(crate) fn handle_pet_use_item(world: &mut World, client_id: u32, body: &[u8]
         return;
     }
 
+    if template
+        .is_some_and(|t| t.etc_item_type == crate::data::item_data::kinds::EtcItemType::Potion)
+    {
+        drink_potion(world, client_id, owner, pet_oid, object_id);
+        return;
+    }
+
     let eats = npc_template_id(world, pet_oid)
         .and_then(|id| world.data.pet_data.get(id))
         .is_some_and(|t| t.food_item_ids.contains(&item_id));
@@ -640,6 +654,48 @@ pub(crate) fn handle_pet_use_item(world: &mut World, client_id: u32, body: &[u8]
             &[],
         );
     }
+    send_pet_item_list(world, owner);
+    send_pet_info(world, owner, pet_oid, PetInfoKind::Default);
+}
+
+/// The potion works on the pet. Its reuse time counts for the pet alone.
+fn drink_potion(
+    world: &mut World,
+    client_id: u32,
+    owner: i32,
+    pet_oid: i32,
+    potion_object_id: i32,
+) {
+    use crate::game_loop::skills;
+    let Some(potion_id) = world
+        .objects
+        .get_component::<crate::model::inventory::PetInventory>(&owner)
+        .and_then(|bag| bag.0.by_object_id(potion_object_id))
+        .map(|potion| potion.item_id)
+    else {
+        return;
+    };
+    let potion_skills: Vec<_> = item_skills(world, potion_id)
+        .into_iter()
+        .filter_map(|(skill_id, level)| skills::skill_by_id(world, skill_id, level))
+        .collect();
+    for skill in &potion_skills {
+        if !skills::cast::check_skill_reuse(world, client_id, pet_oid, skill) {
+            return;
+        }
+    }
+    if let Some(bag) = world
+        .objects
+        .get_component_mut::<crate::model::inventory::PetInventory>(&owner)
+    {
+        bag.0.remove_item(potion_id, 1);
+    }
+    for skill in &potion_skills {
+        skills::effects::apply_skill_effects(world, pet_oid, pet_oid, skill);
+        skills::cast::set_item_skill_reuse(world, pet_oid, skill);
+    }
+    let potion = [server_packets::SmParam::ItemName(potion_id)];
+    notify_owner(world, owner, sm_ids::YOUR_PET_USES_S1, &potion);
     send_pet_item_list(world, owner);
     send_pet_info(world, owner, pet_oid, PetInfoKind::Default);
 }

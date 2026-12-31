@@ -505,6 +505,9 @@ C4 is the source unless a line names aCis.
 
 - A servitor takes the share of exp its skill names (`expMultiplier`). Its owner
   keeps the full SP when hunting alone (aCis; C4 cuts both).
+- **Pets drink potions** that are marked `for_npc`, for example healing and haste potions
+  (aCis `ItemSkill`). C4 allows this only to hatchlings. A dead pet, or the pet of a dead
+  player, uses nothing (113).
 - A **starving pet** leaves for good: its collar is destroyed and what it carried
   goes to the owner (C4 and aCis).
 - A new attack order ends the old one.
