@@ -50,6 +50,8 @@ const EYE_HEIGHT: i32 = 40;
 const EYE_GAP_UNDER_CEILING: i32 = 5;
 const SIGHT_PROBE_DISTANCE: f64 = 64.0;
 const SIGHT_PROBE_HEIGHT_ABOVE_EYES: f64 = 16.0;
+/// The side of a geodata cell in world units.
+pub const CELL_SIZE: i32 = 16;
 const MAX_SIGHT_STEP_UP_HEIGHT: i32 = 32;
 const SPAWN_Z_DELTA_LIMIT: i32 = 100;
 
@@ -481,25 +483,56 @@ impl GeoEngine {
             .map_or(z, |region| region.base_z(geo_x, geo_y, z))
     }
 
-    /// Whether the ground at `to`, in the same or a neighbouring cell, is what a walker from
-    /// `(x, y, z)` stands on next.
+    /// Where a walker from `from` stands after a step to `to`, in the same or a neighbouring
+    /// cell.
     ///
-    /// It is not when a straight line cuts the corner of a cell behind a wall and that cell
-    /// has only the ground of another floor. The walker then stays on its own floor, which
-    /// goes on right beside that cell.
-    pub fn is_ground_of_walker(&self, (x, y, z): (i32, i32, i32), to: (i32, i32)) -> bool {
-        const MAX_STEP_ON_ONE_FLOOR: i32 = 32;
-        let is_on_floor = |(geo_x, geo_y): (i32, i32)| {
-            self.has_geo_pos(geo_x, geo_y)
-                && (self.get_nearest_z(geo_x, geo_y, z) - z).abs() <= MAX_STEP_ON_ONE_FLOOR
+    /// A straight line can cut the corner of a cell behind a wall that has only the ground of
+    /// another floor. The walker then slides along the wall, in the cells of its own floor. It
+    /// must not stand in such a cell, because its next walk would begin on the other floor.
+    pub fn place_after_step(
+        &self,
+        from: (i32, i32, i32),
+        (to_x, to_y): (i32, i32),
+    ) -> (i32, i32, i32) {
+        let (x, y, z) = from;
+        if self.is_ground_of_walker(from, (to_x, to_y)) {
+            return (to_x, to_y, self.get_height(to_x, to_y, z));
+        }
+        let (from_x, from_y) = (self.get_geo_x(x), self.get_geo_y(y));
+        let is_reachable = |cell: (i32, i32)| {
+            cell == (from_x, from_y)
+                || self.check_nearest_nswe_anti_corner_cut(
+                    from_x,
+                    from_y,
+                    z,
+                    compute_nswe(from_x, from_y, cell.0, cell.1),
+                )
         };
+        let nearest_place_in = |(geo_x, geo_y): (i32, i32)| {
+            let half_cell = CELL_SIZE / 2;
+            let (middle_x, middle_y) = (self.get_world_x(geo_x), self.get_world_y(geo_y));
+            (
+                to_x.clamp(middle_x - half_cell, middle_x + half_cell - 1),
+                to_y.clamp(middle_y - half_cell, middle_y + half_cell - 1),
+            )
+        };
+        (-1..=1)
+            .flat_map(|dx| (-1..=1).map(move |dy| (from_x + dx, from_y + dy)))
+            .filter(|&cell| self.is_on_floor(cell, z) && is_reachable(cell))
+            .map(nearest_place_in)
+            .min_by_key(|(x, y)| (x - to_x).pow(2) + (y - to_y).pow(2))
+            .map_or((to_x, to_y, z), |(x, y)| (x, y, self.get_height(x, y, z)))
+    }
+
+    /// Whether the ground at `to` is what a walker from `(x, y, z)` stands on next.
+    fn is_ground_of_walker(&self, (x, y, z): (i32, i32, i32), to: (i32, i32)) -> bool {
         let from_cell = (self.get_geo_x(x), self.get_geo_y(y));
         let to_cell = (self.get_geo_x(to.0), self.get_geo_y(to.1));
-        if is_on_floor(to_cell) {
+        if self.is_on_floor(to_cell, z) {
             return true;
         }
         let walks_over_open_edge = from_cell != to_cell
-            && is_on_floor(from_cell)
+            && self.is_on_floor(from_cell, z)
             && self.check_nearest_nswe_anti_corner_cut(
                 from_cell.0,
                 from_cell.1,
@@ -507,7 +540,15 @@ impl GeoEngine {
                 compute_nswe(from_cell.0, from_cell.1, to_cell.0, to_cell.1),
             );
         walks_over_open_edge
-            || !(-1..=1).any(|dx| (-1..=1).any(|dy| is_on_floor((to_cell.0 + dx, to_cell.1 + dy))))
+            || !(-1..=1)
+                .any(|dx| (-1..=1).any(|dy| self.is_on_floor((to_cell.0 + dx, to_cell.1 + dy), z)))
+    }
+
+    /// Whether the cell has ground at about this height.
+    fn is_on_floor(&self, (geo_x, geo_y): (i32, i32), z: i32) -> bool {
+        const MAX_STEP_ON_ONE_FLOOR: i32 = 32;
+        self.has_geo_pos(geo_x, geo_y)
+            && (self.get_nearest_z(geo_x, geo_y, z) - z).abs() <= MAX_STEP_ON_ONE_FLOOR
     }
 
     /// Walks in a straight line towards the destination and returns the last place that can

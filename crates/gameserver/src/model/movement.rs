@@ -172,31 +172,25 @@ pub struct TickOutcome {
 /// says nothing about a fall.
 const MAX_FALL_STEP_TICKS: u64 = 8;
 
-/// The height of the ground at the end of a step, or `None` without geodata
-/// there. The step is followed cell by cell, so that the walker stays on the
-/// same floor.
-fn ground_z_after_step(
+/// The place on the ground at the end of a step, or `None` without geodata there. The step is
+/// followed cell by cell, so that the walker stays on the same floor.
+fn place_on_ground_after_step(
     geo: &crate::geo::GeoEngine,
-    (from_x, from_y, from_z): (i32, i32, i32),
+    from: (i32, i32, i32),
     (to_x, to_y): (i32, i32),
-) -> Option<i32> {
-    const CELL_SIZE: i32 = 16;
+) -> Option<(i32, i32, i32)> {
     if !geo.has_geo(to_x, to_y) {
         return None;
     }
-    let (dx, dy) = (to_x - from_x, to_y - from_y);
-    let cell_count = (dx.abs().max(dy.abs()) / CELL_SIZE + 1) as i64;
-    let mut z = from_z;
-    let (mut last_x, mut last_y) = (from_x, from_y);
+    let (dx, dy) = (to_x - from.0, to_y - from.1);
+    let cell_count = (dx.abs().max(dy.abs()) / crate::geo::CELL_SIZE + 1) as i64;
+    let mut place = from;
     for cell in 1..=cell_count {
-        let x = from_x + (dx as i64 * cell / cell_count) as i32;
-        let y = from_y + (dy as i64 * cell / cell_count) as i32;
-        if geo.is_ground_of_walker((last_x, last_y, z), (x, y)) {
-            z = geo.get_height(x, y, z);
-        }
-        (last_x, last_y) = (x, y);
+        let x = from.0 + (dx as i64 * cell / cell_count) as i32;
+        let y = from.1 + (dy as i64 * cell / cell_count) as i32;
+        place = geo.place_after_step(place, (x, y));
     }
-    Some(z)
+    Some(place)
 }
 
 /// Moves every walking creature by one tick (100 ms). Nothing is sent for a normal arrival,
@@ -234,14 +228,14 @@ pub fn tick(world: &mut crate::world::World) -> TickOutcome {
                 && speeds.is_some_and(|s| s.swimming)
                 && !data.zone_data.in_castle_zone(pos.x, pos.y, pos.z));
         let from = (pos.x, pos.y, pos.z);
-        let (x, y, mut z, done) = advance(&mut m.0, speed, now);
+        let (mut x, mut y, mut z, done) = advance(&mut m.0, speed, now);
         if uses_geodata {
             if !is_flying && geo.doors.is_walk_blocked(from, (x, y)) {
                 out.stopped_by_door.extend(object_id);
                 return;
             }
-            if !is_floating && let Some(ground_z) = ground_z_after_step(geo, from, (x, y)) {
-                z = ground_z;
+            if !is_floating && let Some(place) = place_on_ground_after_step(geo, from, (x, y)) {
+                (x, y, z) = place;
                 if let Some(player) = player
                     && z != from.2
                     && elapsed_ticks <= MAX_FALL_STEP_TICKS
@@ -321,7 +315,7 @@ fn advance_route(
 
 #[cfg(test)]
 mod tests {
-    use super::ground_z_after_step;
+    use super::place_on_ground_after_step;
     use crate::geo::region::{Region, encode_cell};
     use crate::geo::{GeoEngine, NSWE_ALL, NSWE_EAST};
 
@@ -360,7 +354,9 @@ mod tests {
             )
         };
         let (from_x, from_y) = middle_of(3);
-        ground_z_after_step(geo, (from_x, from_y, 0), middle_of(6)).expect("geodata")
+        place_on_ground_after_step(geo, (from_x, from_y, 0), middle_of(6))
+            .expect("geodata")
+            .2
     }
 
     #[test]
@@ -370,10 +366,25 @@ mod tests {
     }
 
     #[test]
+    fn a_walk_that_is_interrupted_over_a_wall_corner_stands_beside_it() {
+        let geo = two_floors(NSWE_ALL & !NSWE_EAST);
+        let y = geo.get_world_y(10 * 2048 + CELL_WITHOUT_UPPER_FLOOR.1);
+        let (before, over) = (
+            geo.get_world_x(11 * 2048 + 3),
+            geo.get_world_x(11 * 2048 + 4),
+        );
+        let (x, _, z) = place_on_ground_after_step(&geo, (before, y, 0), (over, y)).unwrap();
+        assert_eq!((geo.get_geo_x(x), z), (11 * 2048 + 3, 0));
+    }
+
+    #[test]
     fn a_creature_in_the_air_comes_down_with_its_first_step() {
         let geo = two_floors(NSWE_ALL);
         let (x, y) = (geo.get_world_x(11 * 2048), geo.get_world_y(10 * 2048));
-        assert_eq!(ground_z_after_step(&geo, (x, y, 200), (x + 5, y)), Some(0));
+        assert_eq!(
+            place_on_ground_after_step(&geo, (x, y, 200), (x + 5, y)),
+            Some((x + 5, y, 0))
+        );
     }
 
     #[test]
