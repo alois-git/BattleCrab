@@ -991,6 +991,9 @@ so every repeat added `HeroPoints` clan reputation.
 
 From aCis:
 
+- **First pages** — the Olympiad Manager greets a noble with the page to take part, the
+  Monument of Heroes a chosen hero with the page to claim the title. Others get a page
+  without these links.
 - **Season** — a month, from the 1st at 00:00 to the next 1st at 00:00 on the
   server's own clock. The next season starts at once; there is no validation
   period. Heroes need 9 matches.

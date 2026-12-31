@@ -6,7 +6,7 @@
 
 use crate::game_loop::quests::{QuestCtx, QuestScript};
 
-const MONUMENTS: [i32; 5] = [31690, 31769, 31770, 31771, 31772];
+pub(crate) const MONUMENTS: [i32; 5] = [31690, 31769, 31770, 31771, 31772];
 
 const WINGS_OF_DESTINY_CIRCLET: i32 = 6842;
 

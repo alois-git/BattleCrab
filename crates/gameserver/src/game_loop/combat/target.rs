@@ -754,7 +754,7 @@ pub(crate) fn show_chat_window(world: &mut World, client_id: u32, npc_object_id:
         return;
     }
     if value == 0
-        && crate::game_loop::olympiad::manager::show_noble_page(
+        && crate::game_loop::olympiad::manager::show_first_page(
             world,
             client_id,
             viewer_oid,

@@ -1303,6 +1303,36 @@ fn only_a_noble_is_greeted_with_the_page_to_take_part() {
     }
 }
 
+/// The page of the monument has the button to claim the title, and the button works.
+#[test]
+fn a_chosen_hero_claims_the_title_from_the_first_page_of_the_monument() {
+    let (mut world, _db, _l, mut rx) = manager_world();
+    add_test_npc(&mut world, 701, 31690, "OlympiadManager", 70, 0, 0, 0);
+    crate::game_loop::combat::target::show_chat_window(&mut world, 1, 701, 0);
+    assert_eq!(
+        page(&mut rx),
+        dist_page("data/html/default/31690.htm", 701),
+        "an ordinary noble"
+    );
+
+    world.olympiad.heroes.push((100, DUELIST));
+    world
+        .objects
+        .add_components(&100, crate::model::components::player::LastFolkNpc(701));
+    crate::game_loop::combat::target::show_chat_window(&mut world, 1, 701, 0);
+    let first_page = page(&mut rx);
+    assert_eq!(
+        first_page,
+        dist_page("data/html/olympiad/hero_main.htm", 701)
+    );
+    let button = "Script MonumentOfHeroes HeroClaim";
+    assert!(first_page.contains(button));
+    bypass_from_open_page(&mut world, 1, button);
+    assert!(page(&mut rx).contains("HeroReceive"));
+    bypass_from_open_page(&mut world, 1, "Script MonumentOfHeroes HeroReceive");
+    assert!(world.olympiad.is_hero(100));
+}
+
 #[test]
 fn the_manager_serves_the_noble_pages() {
     let (mut world, _db, _l, mut rx) = manager_world();

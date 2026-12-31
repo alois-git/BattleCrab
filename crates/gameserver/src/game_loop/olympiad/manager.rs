@@ -29,17 +29,30 @@ pub(crate) fn is_olympiad_manager(world: &World, npc: i32) -> bool {
         .is_some_and(|t| t.type_name == "OlympiadManager")
 }
 
-/// The first page for a noble. Everybody else gets the default page, which has no link to
-/// take part.
-pub(crate) fn show_noble_page(world: &World, client_id: u32, player: i32, npc: i32) -> bool {
+/// The first page of the Olympiad Manager for a noble, and of the Monument of Heroes for a
+/// hero or for someone who may become one. Everybody else gets the default page, which has
+/// no link to take part or to claim the title.
+pub(crate) fn show_first_page(world: &World, client_id: u32, player: i32, npc: i32) -> bool {
+    if !is_olympiad_manager(world, npc) {
+        return false;
+    }
+    let is_monument = crate::game_loop::npc::npc_template(world, npc)
+        .is_some_and(|t| crate::scripts::monument_of_heroes::MONUMENTS.contains(&t.id));
     let is_noble = world
         .objects
         .get_component::<Player>(&player)
         .is_some_and(|p| p.is_noble);
-    if !is_noble || !is_olympiad_manager(world, npc) {
+    let page = if is_monument {
+        if !world.olympiad.is_crowned(player) {
+            return false;
+        }
+        "hero_main.htm"
+    } else if is_noble {
+        "noble_main.htm"
+    } else {
         return false;
-    }
-    send_page(world, client_id, player, npc, "noble_main.htm", &[]);
+    };
+    send_page(world, client_id, player, npc, page, &[]);
     true
 }
 
