@@ -422,9 +422,15 @@ fn the_boss_leaves_a_goblet_for_each_member_who_needs_one() {
 
     let goblets = PARTY.map(|member| item_count(&world, member, CONQUEROR_GOBLET));
     assert_eq!(goblets, [1, 0, 1, 0]);
-    let quests = world.objects.get_component::<crate::model::components::social::Quests>(&LEADER);
+    let quests = world
+        .objects
+        .get_component::<crate::model::components::social::Quests>(&LEADER);
     let four_goblets = &quests.unwrap().0["Q00620_FourGoblets"];
-    assert_eq!(four_goblets.get_int("halisha_defeated"), 1, "Wigoth opens his boxes now");
+    assert_eq!(
+        four_goblets.get_int("halisha_defeated"),
+        1,
+        "Wigoth opens his boxes now"
+    );
     assert_eq!(npc_count(&mut world, TELEPORTER), 1);
     assert_eq!(npc_count(&mut world, 18256), 58, "the reward chests");
 }
@@ -509,4 +515,28 @@ fn every_wave_of_every_sepulcher_has_monsters() {
             assert!(has_monsters, "sepulcher {sepulcher} wave {wave}");
         }
     }
+}
+
+#[test]
+fn an_overloaded_member_keeps_the_party_outside() {
+    const BRICK: i32 = 9600;
+    let (mut world, mut receivers) = sepulcher_world();
+    let overloaded = PARTY[2];
+    let brick = crate::data::item_data::template::ItemTemplate {
+        item_id: BRICK,
+        name: "Brick".into(),
+        weight: crate::game_loop::stats::weight::max_load(&world, overloaded),
+        ..Default::default()
+    };
+    world.data.item_data.insert_for_test(brick);
+    give_item(&mut world, overloaded, BRICK);
+    for receiver in &mut receivers {
+        while receiver.try_recv().is_ok() {}
+    }
+
+    assert_eq!(enter_at(&mut world, LEADER, ENTRY_TIME_MS), None);
+
+    assert_eq!(item_count(&world, LEADER, ENTRANCE_PASS), 1);
+    assert!(receivers[0].try_recv().is_err(), "the leader is not told");
+    assert!(receivers[2].try_recv().is_ok(), "the overloaded member is");
 }

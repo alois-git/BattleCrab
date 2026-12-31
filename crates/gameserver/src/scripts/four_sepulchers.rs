@@ -369,7 +369,7 @@ pub(crate) fn enter(ctx: &mut QuestCtx, now_ms: i64) -> Option<String> {
             let html = ctx.get_htm(&page(suffix)?);
             return Some(html.replace("%member%", &name));
         }
-        if weight::current_penalty(ctx.world, leader) >= 3 {
+        if weight::current_penalty(ctx.world, member) >= 3 {
             if let Some(member_ctx) = QuestCtx::for_player(ctx.world, member, SCRIPT_NAME) {
                 member_ctx.send_sm(sm_ids::PROGRESS_IN_A_QUEST_IS_POSSIBLE_ONLY_WHEN_YOUR_INVENTORY_S_WEIGHT_AND_VOLUME_ARE_LESS_THAN_80_PERCENT_OF_CAPACITY);
             }

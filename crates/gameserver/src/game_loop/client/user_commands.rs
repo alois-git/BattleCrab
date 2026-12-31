@@ -1,4 +1,4 @@
-//! `BypassUserCmd` (0xB3): the `/commands` that the client sends as a number, such as
+//! `BypassUserCmd` (0xAA): the `/commands` that the client sends as a number, such as
 //! `/loc` or `/unstuck`. For an unknown number only game masters get a message.
 
 use crate::game_loop::clans::clan_of;
