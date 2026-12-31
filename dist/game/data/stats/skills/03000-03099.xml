@@ -1926,11 +1926,6 @@
 				<power>88</power>
 				<ticks>3</ticks>
 			</effect>
-			<effect name="StatModify" ticks="3">
-				<stat>runSpd</stat>
-				<amount>-20</amount>
-				<mode>PER</mode>
-			</effect>
 		</effects>
 	</skill>
 	<skill id="3054" toLevel="2" name="Special Ability: Critical Bleed">
@@ -1956,11 +1951,6 @@
 				<power>256</power>
 				<ticks>3</ticks>
 			</effect>
-			<effect name="StatModify" ticks="3">
-				<stat>runSpd</stat>
-				<amount>-20</amount>
-				<mode>PER</mode>
-			</effect>
 		</effects>
 	</skill>
 	<skill id="3055" toLevel="2" name="Special Ability: Critical Bleed">
@@ -1985,11 +1975,6 @@
 			<effect name="DamOverTime">
 				<power>128</power>
 				<ticks>3</ticks>
-			</effect>
-			<effect name="StatModify" ticks="3">
-				<stat>runSpd</stat>
-				<amount>-20</amount>
-				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>
@@ -3162,21 +3147,7 @@
 		<reuseDelay>30000</reuseDelay>
 		<trait>PARALYZE</trait>
 		<effects>
-			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>runSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
+			<effect name="Paralyze" />
 		</effects>
 		<endEffects>
 			<effect name="CallSkill">

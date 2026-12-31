@@ -11152,11 +11152,6 @@
 				</power>
 				<ticks>5</ticks>
 			</effect>
-			<effect name="StatModify" ticks="5">
-				<stat>runSpd</stat>
-				<amount>-20</amount>
-				<mode>PER</mode>
-			</effect>
 		</effects>
 	</skill>
 	<skill id="97" toLevel="11" name="Sanctuary" enchantGroup1="1" enchantGroup2="1">

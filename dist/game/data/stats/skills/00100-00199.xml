@@ -2499,15 +2499,6 @@
 					<item>HEAVY</item>
 				</armorType>
 			</effect>
-			<effect name="MagicalAttackSpeed" fromLevel="1" toLevel="1">
-				<amount>-30</amount>
-				<mode>PER</mode>
-				<weaponType>
-					<item>DUAL</item>
-					<item>BOW</item>
-					<item>POLE</item>
-				</weaponType>
-			</effect>
 		</effects>
 	</skill>
 	<skill id="120" toLevel="15" name="Stunning Fist">

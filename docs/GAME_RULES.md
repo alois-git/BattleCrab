@@ -287,6 +287,10 @@ Each point says where this server differs from CT_0.
   (190). `<magicLevel>` was missing for Provoke, Body To Mind, 14 buffs (such as Focus,
   Haste and Resist Fire) and some levels of 3040, 3041, 3061, 3062, 3159, 7006 and
   7007.
+  The passives of strong monsters, HP Increase (4408) and MP Increase (4409), raise only the
+  maximum and not the regeneration. Scroll of Death Whisper gives 50 % critical damage,
+  Bleed does not slow, and mystics with a bow or a pole cast at the normal speed. The
+  augmentation skill Paralyze (3088) paralyzes instead of slowing.
 - **Drains** — the `<power>` of a CT_0 `HpDrain` effect is the share that heals,
   and the damage uses the power of the skill.
 - **Charges** — every skill with a `<chargeConsume>` takes it, once per cast and

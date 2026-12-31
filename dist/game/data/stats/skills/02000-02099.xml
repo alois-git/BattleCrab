@@ -684,7 +684,7 @@
 		<effects>
 			<effect name="StatModify">
 				<stat>critDmg</stat>
-				<amount>35</amount>
+				<amount>50</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>

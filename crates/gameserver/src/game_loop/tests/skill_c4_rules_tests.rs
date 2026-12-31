@@ -955,3 +955,37 @@ fn an_hp_cost_can_be_paid_with_the_last_hp() {
         "skill {skill_id}"
     );
 }
+
+/// aCis and C4 agree on these, against CT_0.
+#[test]
+fn skills_change_only_the_stats_of_acis_and_c4() {
+    let skills = dist::skills_owned();
+    let changed_stats = |id, level| -> Vec<Stat> {
+        let effects = &skills.get(id, level).unwrap().effects;
+        effects
+            .iter()
+            .filter_map(|effect| match effect {
+                SkillEffect::StatModifier(modifier) => Some(modifier.stat),
+                _ => None,
+            })
+            .collect()
+    };
+    const HP_INCREASE: i32 = 4408;
+    const MP_INCREASE: i32 = 4409;
+    const BLEED: i32 = 96;
+    const MAGICIANS_MOVEMENT: i32 = 118;
+    for level in 1..=20 {
+        assert_eq!(changed_stats(HP_INCREASE, level), [Stat::MaxHp]);
+        assert_eq!(changed_stats(MP_INCREASE, level), [Stat::MaxMp]);
+    }
+    assert_eq!(changed_stats(BLEED, 1), []);
+    assert_eq!(
+        changed_stats(MAGICIANS_MOVEMENT, 1),
+        [Stat::PhysicalAttackSpeed]
+    );
+    for weapon_mastery in [249, 250] {
+        let stats = changed_stats(weapon_mastery, 42);
+        assert!(!stats.contains(&Stat::MagicAttackSpeed));
+        assert!(!stats.contains(&Stat::AccuracyCombat));
+    }
+}
