@@ -2,16 +2,17 @@
 
 use super::*;
 
-/// Clan warehouse: a shared container. The leader deposits (persisted), an
-/// unprivileged member is denied the withdraw window, and the leader withdraws.
+/// A member with the right for it can look into the clan warehouse. Without the right, or
+/// when the warehouse is empty, there is a message instead of the window.
 #[test]
-fn clan_warehouse_withdrawal_is_leader_only_at_the_shipped_setting() {
+fn the_clan_warehouse_opens_for_members_with_the_right() {
     use crate::game_loop::commerce::warehouse;
     use crate::model::clan::Clan;
-    use crate::model::components::commerce::ActiveWarehouse;
     let (mut world, _tx, _db_rx, _lrx) = admin_world();
+    world.data.item_data = dist::items_owned();
+    world.id_pool = 0x4000_0000..0x4000_0200;
     let _leader_rx = ingame_player_access(&mut world, 1, 3001, 0);
-    let _member_rx = ingame_player_access(&mut world, 2, 3002, 0);
+    let mut member_rx = ingame_player_access(&mut world, 2, 3002, 0);
 
     let clan_id = 0x7000_0009;
     world.clans.insert(
@@ -47,35 +48,60 @@ fn clan_warehouse_withdrawal_is_leader_only_at_the_shipped_setting() {
             .unwrap()
             .clan_id = clan_id;
     }
-    // The member 3002 may look into the clan warehouse, but may not take anything out.
-    world
-        .objects
-        .get_component_mut::<Player>(&3001)
-        .unwrap()
-        .clan_privs = model::clan::ALL_CLAN_PRIVILEGES;
-    world
-        .objects
-        .get_component_mut::<Player>(&3002)
-        .unwrap()
-        .clan_privs = model::clan::CL_VIEW_WAREHOUSE;
-
-    let opened = |world: &mut World, client: u32, oid: i32| {
-        world.objects.remove_component::<ActiveWarehouse>(&oid);
-        warehouse::open_clan(world, client, oid, true);
-        world.objects.has_component::<ActiveWarehouse>(&oid)
+    let set_privileges = |world: &mut World, privileges: i32| {
+        world
+            .objects
+            .get_component_mut::<Player>(&3002)
+            .unwrap()
+            .clan_privs = privileges;
     };
+    let mut open = |world: &mut World| {
+        drain(&mut member_rx);
+        warehouse::open_clan(world, 2, 3002, true);
+        let packets = drain(&mut member_rx);
+        let has_window = packets
+            .iter()
+            .any(|p| p[0] == server_packets::opcodes::WAREHOUSE_WITHDRAW_LIST);
+        (
+            has_window,
+            ids_after_opcode(&packets, server_packets::opcodes::SYSTEM_MESSAGE),
+        )
+    };
+    use crate::network::server_packets::sm_ids;
 
-    // Shipped: `AltMembersCanWithdrawFromClanWH = False` → leader only.
-    assert!(!world.cfg.character.alt_members_can_withdraw_from_clan_wh);
-    assert!(opened(&mut world, 1, 3001), "the leader may withdraw");
-    assert!(
-        !opened(&mut world, 2, 3002),
-        "a privileged member must NOT withdraw while the key is off"
+    set_privileges(&mut world, 0);
+    assert_eq!(
+        open(&mut world),
+        (
+            false,
+            vec![sm_ids::YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE]
+        )
     );
 
-    // Turned on: the privilege becomes the gate instead.
-    world.cfg.character.alt_members_can_withdraw_from_clan_wh = true;
-    assert!(opened(&mut world, 2, 3002), "…and may once the key is on");
+    set_privileges(&mut world, model::clan::CL_VIEW_WAREHOUSE);
+    assert_eq!(
+        open(&mut world),
+        (
+            false,
+            vec![sm_ids::YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE]
+        )
+    );
+
+    let World { clans, data, .. } = &mut world;
+    let clan = clans.get_mut(&clan_id).unwrap();
+    clan.warehouse
+        .0
+        .add_item(&data.item_data, 0x4000_0300, 57, 100);
+    assert_eq!(open(&mut world), (true, vec![]));
+
+    world.clans.get_mut(&clan_id).unwrap().level = 0;
+    assert_eq!(
+        open(&mut world),
+        (
+            false,
+            vec![sm_ids::ONLY_CLANS_OF_CLAN_LEVEL_1_OR_HIGHER_CAN_USE_A_CLAN_WAREHOUSE]
+        )
+    );
 }
 
 #[test]

@@ -6,7 +6,7 @@ use crate::game_loop::clans::hall_function::{self, active_function, function_lev
 use crate::game_loop::clans::hall_ownership::{banish_others, open_close_hall_doors};
 use crate::game_loop::clans::{clan_of_or_zero, has_clan_privilege};
 use crate::game_loop::commerce::{shop, warehouse};
-use crate::game_loop::helpers::{is_dead, send_sm_bare_to_client, spend_mp};
+use crate::game_loop::helpers::{is_dead, spend_mp};
 use crate::game_loop::npc::{npc_template, support_magic, teleporter};
 use crate::game_loop::skills::abnormal::has_buff;
 use crate::game_loop::skills::skill_by_id;
@@ -16,7 +16,6 @@ use crate::model::clan::{
 use crate::model::clan_hall::{ClanHallType, HallFunction};
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
-use crate::network::server_packets::sm_ids;
 use crate::world::World;
 
 const FARTHEST_SUPPORT_DISTANCE: f64 = 6000.0;
@@ -172,8 +171,8 @@ pub(super) fn run_command(world: &mut World, talk: Talk, command: &str) -> bool 
         "banish_foreigner" => expel_outsiders(world, talk, hall_id, arguments),
         "door" => move_doors(world, talk, hall_id, arguments),
         "manage_vault" => show_vault(world, talk, hall_id),
-        "WithdrawC" => open_warehouse(world, talk, true),
-        "DepositC" => open_warehouse(world, talk, false),
+        "WithdrawC" => warehouse::open_clan(world, talk.client_id, talk.player, true),
+        "DepositC" => warehouse::open_clan(world, talk.client_id, talk.player, false),
         "functions" => use_function(world, talk, hall_id, arguments),
         "teleport" => teleport(world, talk, hall_id, arguments),
         "support" => cast_support(world, talk, hall_id, arguments),
@@ -229,21 +228,6 @@ fn show_vault(world: &World, talk: Talk, hall_id: i32) {
         ("%date%", date_and_time(hall.paid_until)),
     ];
     talk.show_page(world, page, &values);
-}
-
-fn open_warehouse(world: &mut World, talk: Talk, withdraw: bool) {
-    let clan = world.clans.get(&clan_of_or_zero(world, talk.player));
-    let refusal = if clan.is_none_or(|c| c.level == 0) {
-        Some(sm_ids::ONLY_CLANS_OF_CLAN_LEVEL_1_OR_HIGHER_CAN_USE_A_CLAN_WAREHOUSE)
-    } else if withdraw && !has_clan_privilege(world, talk.player, CL_VIEW_WAREHOUSE) {
-        Some(sm_ids::YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE)
-    } else {
-        None
-    };
-    match refusal {
-        Some(message) => send_sm_bare_to_client(world, talk.client_id, message),
-        None => warehouse::open_clan(world, talk.client_id, talk.player, withdraw),
-    }
 }
 
 fn use_function(world: &mut World, talk: Talk, hall_id: i32, arguments: &[&str]) {

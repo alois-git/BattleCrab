@@ -75,32 +75,55 @@ pub(crate) fn set_active(world: &mut World, player_oid: i32, active: ActiveWareh
     world.objects.add_components(&player_oid, active);
 }
 
-/// Opens the clan warehouse, if the player is in a clan of at least level 1. See
-/// [`may_withdraw_from_clan`] for who can take items out.
+/// Opens the clan warehouse, if the clan has at least level 1. To look at the items the
+/// player needs the right for it. See [`may_withdraw_from_clan`] for who can take them out.
 pub(crate) fn open_clan(world: &mut World, client_id: u32, player_oid: i32, withdraw: bool) {
-    let Some(player) = world.objects.get_component::<Player>(&player_oid) else {
-        return;
+    let clan_id = crate::game_loop::clans::clan_of_or_zero(world, player_oid);
+    let has_level = world.clans.get(&clan_id).is_some_and(|c| c.level > 0);
+    let refusal = if !has_level {
+        Some(sp::sm_ids::ONLY_CLANS_OF_CLAN_LEVEL_1_OR_HIGHER_CAN_USE_A_CLAN_WAREHOUSE)
+    } else if withdraw
+        && !crate::game_loop::clans::has_clan_privilege(
+            world,
+            player_oid,
+            crate::model::clan::CL_VIEW_WAREHOUSE,
+        )
+    {
+        Some(sp::sm_ids::YOU_DO_NOT_HAVE_THE_RIGHT_TO_USE_THE_CLAN_WAREHOUSE)
+    } else {
+        None
     };
-    let clan_id = player.clan_id;
-    let privs = player.clan_privs;
-    if clan_id == 0 {
-        return; // not in a clan
-    }
-    let Some(clan) = world.clans.get(&clan_id) else {
-        return;
-    };
-    if clan.level == 0 {
-        return; // "only clans of level 1+ can use a clan warehouse"
-    }
-    if withdraw && !may_withdraw_from_clan(world, clan, player_oid, privs) {
+    if let Some(message) = refusal {
+        send_sm_bare_to_client(world, client_id, message);
         return;
     }
     set_active(world, player_oid, ActiveWarehouse::Clan);
     if withdraw {
-        open_withdraw_window(world, client_id);
+        show_stored_items(world, client_id, player_oid);
     } else {
         open_deposit_window(world, client_id);
     }
+}
+
+/// Opens the private warehouse to take items out.
+pub(crate) fn open_private_withdraw(world: &mut World, client_id: u32, player_oid: i32) {
+    set_active(world, player_oid, ActiveWarehouse::Private);
+    show_stored_items(world, client_id, player_oid);
+}
+
+/// Opens the window to take items out, or says that there are none.
+fn show_stored_items(world: &mut World, client_id: u32, player_oid: i32) {
+    let is_empty = container_ref(world, player_oid, target(world, player_oid))
+        .is_none_or(|stored| stored.items().is_empty());
+    if is_empty {
+        send_sm_bare_to_client(
+            world,
+            client_id,
+            sp::sm_ids::YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE,
+        );
+        return;
+    }
+    open_withdraw_window(world, client_id);
 }
 
 /// Who can take items out of the clan warehouse: with `AltMembersCanWithdrawFromClanWH`
@@ -210,7 +233,7 @@ fn player_freight_location(world: &World, player_oid: i32) -> i32 {
 
 /// Shows the items the player can take out. For freight these are only the ones that wait
 /// at this place.
-pub(crate) fn open_withdraw_window(world: &mut World, client_id: u32) {
+fn open_withdraw_window(world: &mut World, client_id: u32) {
     if let Some(oid) = world.player_oid(client_id) {
         inventory::block_inventory(world, oid);
     }

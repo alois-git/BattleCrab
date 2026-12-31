@@ -373,8 +373,7 @@ fn npc_bypass(
         "WithdrawP" | "DepositP" | "WithdrawC" | "DepositC"
             if !world.cfg.general.allow_warehouse => {}
         "WithdrawP" => {
-            warehouse::set_active(world, object_id, ActiveWarehouse::Private);
-            warehouse::open_withdraw_window(world, client_id);
+            warehouse::open_private_withdraw(world, client_id, object_id);
         }
         "DepositP" => {
             warehouse::set_active(world, object_id, ActiveWarehouse::Private);
