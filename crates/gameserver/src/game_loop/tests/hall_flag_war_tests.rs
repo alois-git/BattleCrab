@@ -6,7 +6,7 @@ use super::*;
 use std::collections::HashMap;
 
 use crate::db::DbCommand;
-use crate::game_loop::hall_siege::{self, flag_war};
+use crate::game_loop::hall_siege::{self, flag_war, warriors};
 use crate::model::clan::Clan;
 use crate::model::hall_siege::{BANDIT_STRONGHOLD, BEAST_FARM, HallSiegeStatus, HallSiegeStep};
 use crate::scheduler::ScheduledTask;
@@ -196,13 +196,58 @@ impl FlagWar {
 
     fn kill_warrior(&mut self, clan_id: i32, killer: i32) {
         let warrior = self.warrior_of(clan_id);
-        let npc_id = self
+        crate::game_loop::npc::npc_do_die(&mut self.world, warrior, killer);
+    }
+
+    /// Both challengers in the battle: the berserker of Red and the scout of Blue.
+    fn in_battle() -> Self {
+        let mut war = FlagWar::new();
+        war.register(BANDIT_STRONGHOLD, RED_LEADER, BERSERKER);
+        war.register(BANDIT_STRONGHOLD, BLUE_LEADER, SCOUT);
+        war.start_battle();
+        war
+    }
+
+    fn move_next_to(&mut self, oid: i32, other: i32) {
+        let place = *self
             .world
             .objects
-            .get_component::<crate::model::npc::Npc>(&warrior)
-            .unwrap()
-            .npc_id;
-        crate::game_loop::quests::notify_kill(&mut self.world, killer, warrior, npc_id, false);
+            .get_component::<Position>(&other)
+            .unwrap();
+        crate::game_loop::combat::death::restart::teleport_player(
+            &mut self.world,
+            oid,
+            place.x + 50,
+            place.y,
+            place.z,
+        );
+    }
+
+    fn look_around(&mut self, clan_id: i32) {
+        let warrior = self.warrior_of(clan_id);
+        warriors::look_around(&mut self.world, BANDIT_STRONGHOLD, warrior);
+    }
+
+    fn target_of(&self, clan_id: i32) -> Option<i32> {
+        self.world
+            .objects
+            .get_component::<crate::model::npc::AggroList>(&self.warrior_of(clan_id))?
+            .most_hated()
+    }
+
+    fn set_health(&mut self, clan_id: i32, share: f64) {
+        let warrior = self.warrior_of(clan_id);
+        let vitals = self
+            .world
+            .objects
+            .get_component_mut::<crate::model::components::stats::Vitals>(&warrior)
+            .unwrap();
+        vitals.cur_hp = f64::from(vitals.max_hp) * share;
+    }
+
+    fn is_running_away(&self, clan_id: i32) -> bool {
+        let clan = &self.siege(BANDIT_STRONGHOLD).flag_war.clans[&clan_id];
+        clan.warrior_flees_until_tick > self.world.tick
     }
 
     fn position(&self, oid: i32) -> (i32, i32) {
@@ -687,6 +732,92 @@ fn the_first_teleporter_refuses_during_the_first_round() {
             .hall_teleport_zone(BANDIT_STRONGHOLD, 1)
             .is_some()
     );
+}
+
+#[test]
+fn a_teleporter_moves_the_players_around_it() {
+    let mut war = FlagWar::in_battle();
+    let (x, y, z) = (83348, -18267, -1248);
+    crate::game_loop::npc::spawn_unseen_npc_at(&mut war.world, 35561, x, y, z, 0).unwrap();
+    for (oid, place) in [
+        (RED_LEADER, (x + 200, y, z + 13)),
+        (RED_MEMBER, (x + 300, y, z + 13)),
+    ] {
+        crate::game_loop::combat::death::restart::teleport_player(
+            &mut war.world,
+            oid,
+            place.0,
+            place.1,
+            place.2,
+        );
+    }
+    flag_war::teleporter_first_talk(&mut war.world, BANDIT_STRONGHOLD, 35561);
+    assert!([(83526, -17596), (83754, -17722)].contains(&war.position(RED_LEADER)));
+    assert_eq!(war.position(RED_MEMBER), (x + 300, y));
+}
+
+#[test]
+fn a_warrior_is_an_enemy_of_all_other_clans() {
+    let war = FlagWar::in_battle();
+    let red = war.warrior_of(RED_CLAN);
+    let blue = war.warrior_of(BLUE_CLAN);
+    assert!(warriors::is_enemy(&war.world, red, blue));
+    assert!(warriors::is_enemy(&war.world, red, BLUE_LEADER));
+    assert!(!warriors::is_enemy(&war.world, red, RED_MEMBER));
+    for (attacker, may_attack) in [(BLUE_LEADER, true), (RED_MEMBER, false), (blue, true)] {
+        assert_eq!(
+            crate::game_loop::combat::target::is_auto_attackable(&war.world, attacker, red),
+            may_attack
+        );
+    }
+}
+
+#[test]
+fn a_warrior_attacks_the_nearest_enemy_in_sight() {
+    let mut war = FlagWar::in_battle();
+    let red = war.warrior_of(RED_CLAN);
+    let blue = war.warrior_of(BLUE_CLAN);
+    war.look_around(RED_CLAN);
+    assert_eq!(war.target_of(RED_CLAN), None, "nobody is in sight");
+
+    war.move_next_to(RED_MEMBER, red);
+    war.look_around(RED_CLAN);
+    assert_eq!(war.target_of(RED_CLAN), None, "a member of its own clan");
+
+    let red_place = *war.world.objects.get_component::<Position>(&red).unwrap();
+    crate::game_loop::npc::teleport_in_view(
+        &mut war.world,
+        blue,
+        (red_place.x + 200, red_place.y, red_place.z),
+    );
+    war.look_around(RED_CLAN);
+    assert_eq!(war.target_of(RED_CLAN), Some(blue));
+}
+
+#[test]
+fn a_warrior_killed_by_another_one_ends_the_round() {
+    let mut war = FlagWar::in_battle();
+    let red = war.warrior_of(RED_CLAN);
+    war.kill_warrior(BLUE_CLAN, red);
+    assert_eq!(war.owner(), RED_CLAN);
+}
+
+#[test]
+fn only_some_warriors_run_away_with_little_health() {
+    let mut war = FlagWar::in_battle();
+    let red = war.warrior_of(RED_CLAN);
+    let blue = war.warrior_of(BLUE_CLAN);
+    warriors::on_hit(&mut war.world, blue, red);
+    assert!(!war.is_running_away(BLUE_CLAN), "it is still healthy");
+    for clan_id in [RED_CLAN, BLUE_CLAN] {
+        war.set_health(clan_id, 0.2);
+    }
+    warriors::on_hit(&mut war.world, red, blue);
+    warriors::on_hit(&mut war.world, blue, red);
+    assert!(!war.is_running_away(RED_CLAN), "a berserker stays");
+    assert!(war.is_running_away(BLUE_CLAN), "a scout runs");
+    war.look_around(BLUE_CLAN);
+    assert_eq!(war.target_of(BLUE_CLAN), None);
 }
 
 #[test]

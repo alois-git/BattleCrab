@@ -225,11 +225,11 @@ fn set_siege_date(world: &mut World, client_id: u32, hall_id: i32, raw: Option<&
     let min = parse_int(hour[1]);
     let now = commons::util::now_millis();
     let this_year = commons::util::civil_from_millis(wall_clock(now)).0 as i32;
-    if (month == 2 && d > 28) || d > 31 || d <= 0 || month <= 0 || month > 12 || year < this_year {
+    if !(1..=31).contains(&d) || !(0..12).contains(&month) || year < this_year {
         send_message(world, client_id, "Wrong day/month/year gave!");
         return;
     }
-    if h <= 0 || h > 24 || !(0..60).contains(&min) {
+    if !(0..24).contains(&h) || !(0..60).contains(&min) {
         send_message(world, client_id, "Wrong hour/minutes gave!");
         return;
     }

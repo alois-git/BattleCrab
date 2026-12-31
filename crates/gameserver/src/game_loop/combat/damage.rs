@@ -424,6 +424,10 @@ fn npc_lose_hp(
         is_skill,
     );
 
+    if !died {
+        crate::game_loop::hall_siege::warriors::on_hit(world, npc_oid, attacker_oid);
+    }
+
     // Quest scripts hear about the attack before the monster can die. The blow of a summon
     // counts for its owner.
     let quest_attacker = if world

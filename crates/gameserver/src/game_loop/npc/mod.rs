@@ -867,6 +867,8 @@ pub(crate) fn npc_do_die(world: &mut World, npc_oid: i32, killer_oid: i32) {
     siege::killed_siege_tower(world, npc_oid);
     // Without the flag the attackers of a siege cannot restart there any more.
     siege::killed_siege_flag(world, npc_oid);
+    // Two warriors can also kill each other. The scripts only hear about kills of players.
+    crate::game_loop::hall_siege::warriors::on_killed(world, npc_oid);
 
     calculate_rewards(world, npc_oid, killer_oid);
 

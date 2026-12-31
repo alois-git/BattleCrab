@@ -498,6 +498,10 @@ pub(crate) fn apply_due_tasks(world: &mut World) {
                 hall_id,
                 warrior_oid,
             } => crate::game_loop::hall_siege::flag_war::march(world, hall_id, warrior_oid),
+            ScheduledTask::FlagWarLookAround {
+                hall_id,
+                warrior_oid,
+            } => crate::game_loop::hall_siege::warriors::look_around(world, hall_id, warrior_oid),
             ScheduledTask::HallTeleporterReady { hall_id, index } => {
                 crate::game_loop::hall_siege::flag_war::wake_teleporter(world, hall_id, index)
             }

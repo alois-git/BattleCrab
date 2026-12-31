@@ -568,6 +568,11 @@ pub enum ScheduledTask {
         hall_id: i32,
         warrior_oid: i32,
     },
+    /// A flag-war warrior looks for enemies; stale once it is gone.
+    FlagWarLookAround {
+        hall_id: i32,
+        warrior_oid: i32,
+    },
     /// A flag-war hall teleporter can be used again.
     HallTeleporterReady {
         hall_id: i32,

@@ -34,6 +34,8 @@ const FINAL_ROUND_MS: i64 = 40 * 60_000;
 /// Flags and warriors come back ten seconds after they fall.
 const RESPAWN_MS: i64 = 10_000;
 const TELEPORTER_REST_MS: i64 = 60_000;
+const TELEPORTER_RANGE: f64 = 250.0;
+const TELEPORTER_HEIGHT: i32 = 100;
 /// How long before the battle its start is announced.
 const COUNTDOWN_SECONDS: [i32; 12] = [60, 20, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 const ANNOUNCEMENT_RADIUS: f64 = 8000.0;
@@ -539,6 +541,16 @@ fn post_warrior(world: &mut World, hall_id: i32, clan_id: i32) {
     let warrior_oid = spawn(world, warrior, post);
     if let Some(clan) = listed_clan_mut(world, hall_id, clan_id) {
         clan.warrior_oid = warrior_oid;
+        clan.warrior_flees_until_tick = 0;
+    }
+    if let Some(warrior) = warrior_oid {
+        if let Some(npc) = world
+            .objects
+            .get_component_mut::<crate::model::npc::Npc>(&warrior)
+        {
+            npc.can_return_to_spawn_point = false;
+        }
+        super::warriors::schedule_look_around(world, hall_id, warrior);
     }
 }
 
@@ -555,7 +567,8 @@ pub(crate) fn schedule_march(world: &mut World, hall_id: i32, warrior_oid: i32) 
     );
 }
 
-/// The warriors march to different places in the middle of the hall.
+/// The warriors march to different places in the middle of the hall. One that already fights
+/// stays where it is.
 pub(crate) fn march(world: &mut World, hall_id: i32, warrior_oid: i32) {
     let Some(h) = hall(hall_id) else {
         return;
@@ -564,7 +577,10 @@ pub(crate) fn march(world: &mut World, hall_id: i32, warrior_oid: i32) {
         .objects
         .get_component::<crate::model::npc::Npc>(&warrior_oid)
         .is_some_and(|npc| h.allies.contains(&npc.npc_id));
-    if !is_warrior || crate::game_loop::helpers::is_dead(world, warrior_oid) {
+    if !is_warrior
+        || crate::game_loop::helpers::is_dead(world, warrior_oid)
+        || super::warriors::is_busy(world, hall_id, warrior_oid)
+    {
         return;
     }
     let (x, y, z) = h.center;
@@ -851,9 +867,9 @@ pub(crate) fn inner_spawn(world: &World, hall_id: i32, player_oid: i32) -> Optio
     hall_data.challenger_restarts.get(index).copied()
 }
 
-/// Moves everybody in the teleporter's zone to the battlefield. Then it rests for a
-/// minute. Returns whether it was ready.
-fn use_teleporter(world: &mut World, hall_id: i32, index: i32) -> bool {
+/// Moves everybody around the teleporter to the battlefield. Then it rests for a minute.
+/// Returns whether it was ready.
+fn use_teleporter(world: &mut World, hall_id: i32, index: i32, npc_id: i32) -> bool {
     let siege = world.hall_sieges.get_mut(&hall_id);
     if !siege.is_some_and(|s| s.flag_war.resting_teleporters.insert(index)) {
         return false;
@@ -863,7 +879,7 @@ fn use_teleporter(world: &mut World, hall_id: i32, index: i32) -> bool {
         TELEPORTER_REST_MS,
         ScheduledTask::HallTeleporterReady { hall_id, index },
     );
-    move_players_in_zone(world, hall_id, index);
+    move_players_nearby(world, hall_id, index, npc_id);
     true
 }
 
@@ -873,7 +889,17 @@ pub(crate) fn wake_teleporter(world: &mut World, hall_id: i32, index: i32) {
     }
 }
 
-fn move_players_in_zone(world: &mut World, hall_id: i32, index: i32) {
+/// As in aCis the distance to the teleporter counts. The heights of the zones at Bandit
+/// Stronghold are wrong, so nobody would ever be inside.
+fn move_players_nearby(world: &mut World, hall_id: i32, index: i32, npc_id: i32) {
+    let teleporter = world
+        .npcs_by_id
+        .get(&npc_id)
+        .and_then(|oids| world.objects.get_component::<Position>(oids.first()?))
+        .copied();
+    let Some(teleporter) = teleporter else {
+        return;
+    };
     let Some((zone, spawns)) = world.data.zone_data.hall_teleport_zone(hall_id, index) else {
         return;
     };
@@ -885,7 +911,6 @@ fn move_players_in_zone(world: &mut World, hall_id: i32, index: i32) {
         return;
     }
     let spawns = spawns.to_vec();
-    let zone = zone.clone();
     let pick = if spawns.len() > 1 {
         world.roll(spawns.len() as i32) as usize
     } else {
@@ -894,7 +919,15 @@ fn move_players_in_zone(world: &mut World, hall_id: i32, index: i32) {
     let (x, y, z) = spawns[pick];
     let inside: Vec<i32> = world
         .in_game_player_oids()
-        .filter(|&oid| crate::game_loop::helpers::in_zone(world, oid, &zone))
+        .filter(|oid| {
+            world
+                .objects
+                .get_component::<Position>(oid)
+                .is_some_and(|p| {
+                    p.distance_2d(&teleporter) <= TELEPORTER_RANGE
+                        && (p.z - teleporter.z).abs() <= TELEPORTER_HEIGHT
+                })
+        })
         .collect();
     for oid in inside {
         crate::game_loop::combat::death::restart::teleport_player(world, oid, x, y, z);
@@ -1346,7 +1379,7 @@ pub(crate) fn teleporter_first_talk(
     let h = hall(hall_id)?;
     let index = npc_id - h.teleport_1;
     let is_too_early = index == 0 && is_first_round(world, hall_id);
-    if !is_too_early && use_teleporter(world, hall_id, index) {
+    if !is_too_early && use_teleporter(world, hall_id, index, npc_id) {
         return None;
     }
     Some(format!("{}-00.htm", h.teleport_prefix))

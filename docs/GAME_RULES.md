@@ -928,8 +928,7 @@ Differences:
   everyone to town.
 - **The guards of the halls won on a boss are ordinary monsters that attack everybody
   they see, as in aCis.** In CT_0 those of Devastated Castle and Fortress of the Dead
-  never attack the attackers of the hall. Only the warriors of the flag wars keep that rule.
-  Unlike in aCis the guards also chase somebody they saw.
+  never attack the attackers of the hall. Unlike in aCis the guards also chase somebody they saw.
 - **An attacker of a hall restarts at the headquarters of the clan, as in aCis.** CT_0
   sends the player to town.
 - The boss halls' attacker list is saved on every change (CT_0 at the end
@@ -957,6 +956,14 @@ Rules of aCis:
   flags mark the posts, and the warriors come when the battle begins. A beaten
   clan's members leave the battlefield. Both halls let the players in one group at
   a time, with a minute between two groups.
+- **Flag war warriors** (`hall_siege/warriors.rs`): they march to the middle and attack every
+  player and warrior of another clan in sight, so that a battle can also end without players.
+  The berserker and the leader use a skill at 10 % of the hits they take. The other three run
+  away with less than 30 % of their health, now and then already below 50 %; the cleric then
+  heals itself and the thief roots its attacker (in aCis it roots itself). In CT_0 the warriors
+  only stand there.
+- **Gatekeepers of a flag war** move everybody within 250 units. CT_0 asks zones whose
+  heights are wrong at Bandit Stronghold, and moves nobody there.
 - **Rainbow Springs** is the complete aCis game. The owner loses the hall when the
   game begins. All four arenas get a gourd, a yeti and treasure boxes, and share
   one word that changes every three minutes. Nectar, Mineral Water, Water and

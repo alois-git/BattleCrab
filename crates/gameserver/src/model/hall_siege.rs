@@ -58,6 +58,8 @@ pub struct FlagWarClan {
     /// The flag and warrior standing now.
     pub flag_oid: Option<i32>,
     pub warrior_oid: Option<i32>,
+    /// The warrior runs away until this tick, 0 if it does not.
+    pub warrior_flees_until_tick: u64,
 }
 
 /// The state of a flag-war hall's script (Bandit Stronghold, Wild Beast

@@ -356,9 +356,6 @@ impl QuestScript for FlagWarScript {
     fn first_talk_npcs(&self) -> &[i32] {
         &self.first_talk
     }
-    fn kill_npcs(&self) -> &[i32] {
-        &self.hall().allies
-    }
     fn spawn_npcs(&self) -> &[i32] {
         &self.hall().allies
     }
@@ -400,11 +397,6 @@ impl QuestScript for FlagWarScript {
             ctx.exit_other_quest(Q504, true);
         }
         Self::reply(reply)
-    }
-
-    fn on_kill(&self, ctx: &mut QuestCtx) {
-        let npc = ctx.npc;
-        flag_war::on_warrior_killed(ctx.world, self.hall_id, npc);
     }
 
     fn on_spawn(&self, ctx: &mut QuestCtx) {

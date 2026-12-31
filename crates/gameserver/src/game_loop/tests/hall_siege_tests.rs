@@ -486,38 +486,6 @@ fn hall_guards_are_aggressive_monsters() {
     }
 }
 
-/// The warriors of a flag war are enemies of players outside every siege, but not of the
-/// attackers of the hall.
-#[test]
-fn flag_war_warriors_are_enemies_of_bystanders_only() {
-    let mut halls = Halls::new();
-    halls.join(ATTACKER_LEADER, DEVASTATED_CASTLE, true);
-    hall_siege::start_siege(&mut halls.world, DEVASTATED_CASTLE);
-    halls.spawn(BYSTANDER, 0, IN_DEVASTATED_CASTLE);
-    let (gustav, _) = halls.siege(DEVASTATED_CASTLE).spawned_guards[0];
-    // The rule depends on the type `Defender`, not on the hall.
-    let defender = 9100;
-    let (x, y, z) = IN_DEVASTATED_CASTLE;
-    add_test_npc(&mut halls.world, defender, 35619, "Defender", 70, x, y, z);
-    assert!(crate::game_loop::siege::attackable_siege_guard(
-        &halls.world,
-        defender,
-        BYSTANDER
-    ));
-    assert!(!crate::game_loop::siege::attackable_siege_guard(
-        &halls.world,
-        defender,
-        ATTACKER_LEADER
-    ));
-    assert!(
-        halls
-            .world
-            .objects
-            .get_component::<Position>(&gustav)
-            .is_some()
-    );
-}
-
 /// Devastated Castle: the attackers' damage to Gustav is counted, and killing
 /// him gives the hall to the clan that dealt the most. The siege ends at once.
 #[test]

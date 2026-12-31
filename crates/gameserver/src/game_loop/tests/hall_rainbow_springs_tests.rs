@@ -789,13 +789,10 @@ fn chsiege_commands_drive_a_hall_siege() {
     assert!(page.contains("admin_chsiege_startSiege 62"));
 
     let year = commons::util::civil_from_millis(commons::util::now_millis()).0 + 1;
-    let out = s.admin(&format!("admin_chsiege_setSiegeDate 62 10-01-{year};20:30"));
-    assert!(
-        sm_texts(&out).contains(&"Wrong day/month/year gave!".to_string()),
-        "January"
-    );
-    s.admin(&format!("admin_chsiege_setSiegeDate 62 10-05-{year};20:30"));
-    let expected = crate::game_loop::olympiad::days_from_civil(year, 5, 10) * 86_400_000
+    let out = s.admin(&format!("admin_chsiege_setSiegeDate 62 10-13-{year};20:30"));
+    assert!(sm_texts(&out).contains(&"Wrong day/month/year gave!".to_string()));
+    s.admin(&format!("admin_chsiege_setSiegeDate 62 10-01-{year};20:30"));
+    let expected = crate::game_loop::olympiad::days_from_civil(year, 1, 10) * 86_400_000
         + (20 * 60 + 30) * 60_000;
     let next = s.world.hall_sieges[&RAINBOW_SPRINGS].next_siege_ms;
     assert_eq!(next - next.rem_euclid(1000), expected);

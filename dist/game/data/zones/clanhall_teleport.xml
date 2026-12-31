@@ -67,7 +67,7 @@
 		<node X="85364" Y="-15270" />
 		<node X="85434" Y="-15466" />
 		<node X="85270" Y="-15764" />
-		<spawn X="84568" Y="-15789" Z="-1824" />
+		<spawn X="84586" Y="-15789" Z="-1824" />
 		<spawn X="84812" Y="-15839" Z="-1816" />
 	</zone>
 	<zone name="wild_beast_reserve_restart_territory_1" type="ResidenceHallTeleportZone" shape="NPoly" minZ="-1840" maxZ="-1540">
@@ -77,7 +77,7 @@
 		<node X="61245" Y="-93736" />
 		<node X="60698" Y="-94776" />
 		<node X="59883" Y="-94346" />
-		<spawn X="59020" Y="-92374" Z="-1352" />
+		<spawn X="59020" Y="-93374" Z="-1352" />
 	</zone>
 	<zone name="wild_beast_reserve_restart_territory_2" type="ResidenceHallTeleportZone" shape="NPoly" minZ="-1840" maxZ="-1540">
 		<stat name="residenceId" val="63" />
@@ -111,7 +111,7 @@
 		<node X="57994" Y="-90103" />
 		<node X="58702" Y="-90225" />
 		<node X="58699" Y="-90363" />
-		<spawn X="57693" Y="-91641" Z="-1360" />
+		<spawn X="57963" Y="-91641" Z="-1360" />
 	</zone>
 	<zone name="wild_beast_reserve_restart_territory_4" type="ResidenceHallTeleportZone" shape="NPoly" minZ="-1840" maxZ="-1540">
 		<stat name="residenceId" val="63" />

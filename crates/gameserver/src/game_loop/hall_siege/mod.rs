@@ -16,6 +16,7 @@ pub(crate) mod fortress_of_resistance;
 pub(crate) mod halls;
 pub(crate) mod rainbow_springs;
 mod registration;
+pub(crate) mod warriors;
 
 pub(crate) use registration::{
     add_attacker, handle_attacker_list, handle_join, nearby_hall, send_siege_info,
