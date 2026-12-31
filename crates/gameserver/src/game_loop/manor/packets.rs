@@ -8,9 +8,6 @@ use crate::game_loop::character::inventory;
 use crate::game_loop::helpers::send_action_failed;
 use crate::game_loop::helpers::send_sm_to_client;
 use crate::game_loop::helpers::send_to_client;
-/// Whether the player may change the plan of the castle: the plan can be changed at this
-/// time of the day, the player's clan owns the castle, and the player has the right and
-/// stands near the chamberlain. If not, the answer is `ActionFailed` and `None`.
 use crate::game_loop::npc::npc_template;
 use crate::model::Player;
 use crate::model::clan::CS_MANOR_ADMIN;
@@ -24,6 +21,9 @@ use crate::network::server_packets::sm_ids;
 use crate::world::World;
 use commons::network::PacketReader;
 
+/// Whether the player may change the plan of the castle: the plan can be changed at this
+/// time of the day, the player's clan owns the castle, and the player has the right and
+/// stands near the chamberlain. If not, the answer is `ActionFailed` and `None`.
 fn manor_setup_gate(world: &mut World, client_id: u32, manor_id: i32) -> Option<i32> {
     let player_oid = match world.clients.get(&client_id) {
         Some(crate::session::ClientSession::InGame(s)) => s.player_object_id(),
@@ -293,31 +293,29 @@ pub(crate) fn handle_request_buy_seed(world: &mut World, client_id: u32, body: &
         );
         return;
     }
-    if total_price > 0
-        && !inventory::take_items(world, client_id, player_oid, ADENA_ID, total_price)
-    {
-        return;
-    }
 
-    // Deliver: decrement each seed's stock and add it to the buyer.
-    let mut added: Vec<crate::model::inventory::ItemChange> = Vec::new();
-    for &(item_id, cnt) in &items {
-        if world.manor.decrease_seed_amount(manor_id, item_id, cnt)
-            && let Some(changes) =
-                inventory::add_inventory_item_changes(world, player_oid, item_id, cnt)
-        {
-            added.extend(changes);
+    let mut paid = 0;
+    for &(seed_id, count) in &items {
+        let price = world
+            .manor
+            .seed_product(manor_id, seed_id, false)
+            .map_or(0, |product| product.price * count);
+        // The same seed can be in the packet twice, and then there may be too few left.
+        if !world.manor.decrease_seed_amount(manor_id, seed_id, count) {
+            continue;
         }
+        inventory::take_items(world, client_id, player_oid, ADENA_ID, price);
+        inventory::give_item_with_earned_message(world, client_id, player_oid, seed_id, count);
+        paid += price;
     }
-    crate::game_loop::siege::treasury::earn_seed_income(world, manor_id, total_price);
+    crate::game_loop::siege::treasury::earn_seed_income(world, manor_id, paid);
     store_manor(world, manor_id);
-    inventory::send_inventory_update(world, player_oid, added);
-    if total_price > 0 {
+    if paid > 0 {
         send_sm_to_client(
             world,
             client_id,
             sm_ids::S1_ADENA_DISAPPEARED,
-            &[SmParam::Long(total_price)],
+            &[SmParam::Long(paid)],
         );
     }
 }
@@ -518,6 +516,7 @@ fn sell_crops(
         .decrease_crop_amount(sale.castle_id, sale.crop_id, sale.count);
     store_manor(world, sale.castle_id);
     inventory::send_inventory_update(world, player_oid, vec![taken_crops]);
+    inventory::tell_items_are_gone(world, player_oid, sale.crop_id, sale.count);
     if fee > 0 {
         inventory::take_items(world, client_id, player_oid, ADENA_ID, fee);
     }

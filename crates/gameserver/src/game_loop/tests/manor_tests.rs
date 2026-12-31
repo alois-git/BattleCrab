@@ -387,6 +387,36 @@ fn buy_seed_trades_adena_for_seeds_and_decrements_stock() {
     );
 }
 
+/// Each line alone is within the stock of 500, but both together are not.
+#[test]
+fn a_seed_named_twice_is_only_paid_as_far_as_it_is_delivered() {
+    let (mut world, mut rx) = chamberlain_world();
+    world.cfg.general.allow_manor = true;
+    add_manor_manager(&mut world, 702, 35103, 1);
+    world.data.manor.insert_for_test(seed(1, 5016, 5073, 10));
+    add_stackable_item(&mut world, 5016, 10);
+    let product = SeedProduction {
+        seed_id: 5016,
+        amount: 500,
+        price: 10,
+        start_amount: 500,
+    };
+    world.manor.set_seed_production(1, false, vec![product]);
+    inventory::add_inventory_item(&mut world, 100, ADENA_ID, 10_000);
+    drain(&mut rx);
+
+    let mut w = PacketWriter::new();
+    for number in [1, 2, 5016, 300, 5016, 300] {
+        w.write_i32(number);
+    }
+    crate::game_loop::manor::handle_request_buy_seed(&mut world, 1, &w.into_bytes());
+
+    assert_eq!(inv_count(&world, 5016), 300);
+    assert_eq!(inv_count(&world, ADENA_ID), 7_000);
+    let messages = system_messages(&mut rx);
+    assert!(messages.contains(&server_packets::sm_ids::YOU_HAVE_EARNED_S2_S1_S));
+}
+
 /// The buyer still pays and the stock still drops, but no castle receives the adena.
 #[test]
 fn buy_seed_at_an_unowned_castle_banks_nothing() {

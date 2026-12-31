@@ -1,9 +1,10 @@
 //! The ex_show_* packet entry builders for seeds and crops.
 
-/// Every seed the castle can sell, with the limits, the prices and what the owner has set
-/// for the current and the next period.
 use crate::network::server_packets;
 use crate::world::World;
+
+/// Every seed the castle can sell, with the limits, the prices and what the owner has set
+/// for the current and the next period.
 pub(super) fn seed_setting_entries(
     world: &World,
     castle_id: i32,
