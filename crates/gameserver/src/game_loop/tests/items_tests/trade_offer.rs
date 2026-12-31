@@ -446,3 +446,21 @@ fn a_second_trade_request_does_not_replace_the_first_one() {
     assert!(is_trading(&world, 3001) && is_trading(&world, 3002));
     assert!(!is_trading(&world, 3003));
 }
+
+#[test]
+fn confirming_a_trade_puts_the_enchant_scroll_back() {
+    let OpenTrade { mut world, .. } = open_trade();
+    let scroll = item_oid(&world, SELLER, CRYSTAL_D);
+    world.objects.add_components(
+        &SELLER,
+        crate::model::components::commerce::EnchantRequest { scroll_oid: scroll },
+    );
+    on_packet(&mut world, SELLER_CLIENT, ints(cop::TRADE_DONE, &[1]));
+    assert!(!crate::game_loop::items::enchant::has_active_enchant(
+        &world, SELLER
+    ));
+    let trade = world
+        .objects
+        .get_component::<crate::model::components::commerce::Trade>(&SELLER);
+    assert!(trade.unwrap().confirmed);
+}

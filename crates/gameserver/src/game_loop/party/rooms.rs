@@ -13,7 +13,7 @@ use crate::game_loop::character::player_info::broadcast_user_info;
 use crate::game_loop::helpers::player_name_or_empty;
 use crate::model::Player;
 
-use crate::model::matching_room::{MatchingMemberType, RoomKind, RoomLevelFilter};
+use crate::model::matching_room::{MatchingMemberType, MatchingRoom, RoomKind, RoomLevelFilter};
 use crate::network::client_packets as cp;
 use crate::network::server_packets::{
     self, RoomListView, RoomMemberView, SmParam, WaitingPlayerView, sm_ids,
@@ -245,16 +245,21 @@ fn delete_member(world: &mut World, room_id: i32, player: i32) {
     }
 }
 
+/// Whether the player has the right level for the room, and there is a free place.
+fn may_enter(world: &World, room: &MatchingRoom, player_oid: i32) -> bool {
+    let level = level_of(world, player_oid);
+    (room.min_level..=room.max_level).contains(&level)
+        && (room.all_members().len() as i32) < room.max_members
+}
+
 /// Lets a player into a room if the level fits, and shows this to everyone inside. Whether
 /// the room is full is not checked here.
 fn join_room(world: &mut World, room_id: i32, player: i32) {
-    let level = level_of(world, player);
     let Some(room) = world.matching_rooms.get(room_id) else {
         return;
     };
     let existing = room.all_members();
-    let is_full = existing.len() as i32 >= room.max_members;
-    if level < room.min_level || level > room.max_level || is_full {
+    if !may_enter(world, room, player) {
         send_sm(
             world,
             player,
@@ -573,6 +578,9 @@ pub(crate) fn handle_ask_join_party_room(world: &mut World, client_id: u32, body
         send_sm(world, player, sm_ids::THAT_PLAYER_IS_NOT_ONLINE, &[]);
         return;
     };
+    if is_cursed_weapon_equipped(world, target) || is_cursed_weapon_equipped(world, player) {
+        return;
+    }
     let busy = |oid: i32| {
         world
             .objects
@@ -591,9 +599,31 @@ pub(crate) fn handle_ask_join_party_room(world: &mut World, client_id: u32, body
         );
         return;
     }
+    if party_of(world, target).is_some() {
+        send_sm(
+            world,
+            player,
+            sm_ids::S1_IS_NOT_ALLOWED_TO_USE_THE_PARTY_ROOM_INVITE_COMMAND_PLEASE_UPDATE_THE_WAITING_LIST,
+            &[SmParam::Text(player_name_or_empty(world, target))],
+        );
+        return;
+    }
+    let room = world
+        .matching_rooms
+        .room_id_of(player)
+        .and_then(|id| Some((id, world.matching_rooms.get(id)?)));
+    if room.is_some_and(|(_, room)| !may_enter(world, room, target)) {
+        send_sm(
+            world,
+            player,
+            sm_ids::S1_DOES_NOT_MEET_THE_CONDITIONS_OF_THE_PARTY_ROOM_PLEASE_UPDATE_THE_WAITING_LIST,
+            &[SmParam::Text(player_name_or_empty(world, target))],
+        );
+        return;
+    }
     // 0 means the inviting player has no room yet. The room is looked up again when the
     // answer comes.
-    let room_id = world.matching_rooms.room_id_of(player).unwrap_or(0);
+    let room_id = room.map_or(0, |(id, _)| id);
     crate::game_loop::party::install_request(
         world,
         player,
@@ -616,13 +646,19 @@ pub(crate) fn handle_answer_join_party_room(world: &mut World, client_id: u32, b
     let Some(answer) = commons::network::PacketReader::new(body).read_i32() else {
         return;
     };
-    let Some(req) = crate::game_loop::party::clear_linked_request(world, player) else {
+    let request = world
+        .objects
+        .get_component::<components::social::PendingRequest>(&player)
+        .copied()
+        .filter(|request| {
+            use components::social::RequestKind;
+            request.answerer && matches!(request.kind, RequestKind::PartyRoomInvite { .. })
+        });
+    let Some(req) = request else {
         send_sm(world, player, sm_ids::THAT_PLAYER_IS_NOT_ONLINE, &[]);
         return;
     };
-    let components::social::RequestKind::PartyRoomInvite { .. } = req.kind else {
-        return;
-    };
+    crate::game_loop::party::clear_linked_request(world, player);
     let partner = req.other;
     if world.objects.get_component::<Player>(&partner).is_none() {
         send_sm(world, player, sm_ids::THAT_PLAYER_IS_NOT_ONLINE, &[]);
@@ -641,6 +677,15 @@ pub(crate) fn handle_answer_join_party_room(world: &mut World, client_id: u32, b
         return;
     };
     if world.matching_rooms.room_id_of(player).is_some() {
+        return;
+    }
+    if party_of(world, player).is_some() {
+        send_sm(
+            world,
+            player,
+            sm_ids::YOU_ARE_NOT_ALLOWED_TO_ENTER_THE_PARTY_ROOM,
+            &[],
+        );
         return;
     }
     join_room(world, room_id, player);
@@ -669,28 +714,41 @@ pub(crate) fn on_party_withdraw(world: &mut World, object_id: i32) {
     broadcast_user_info(world, object_id);
 }
 
-/// If the player who invited is in a party room, the new party member joins it too.
-pub(crate) fn on_party_invite_accepted(world: &mut World, requestor: i32, joiner: i32) {
-    let Some(room_id) = world.matching_rooms.room_id_of(requestor) else {
+/// Takes the player off the waiting list and out of their party room.
+pub(crate) fn leave_party_matching(world: &mut World, player_oid: i32) {
+    world.matching_rooms.remove_from_waiting_list(player_oid);
+    let Some(room_id) = world.matching_rooms.room_id_of(player_oid) else {
         return;
     };
-    let pulled_in = match world.matching_rooms.room_id_of(joiner) {
-        Some(r) if r == room_id => false,
-        Some(_) => return,
-        None => {
-            if let Some(room) = world.matching_rooms.get_mut(room_id) {
-                room.members.push(joiner);
-            }
-            set_in_room_flag(world, joiner, true);
-            true
-        }
+    delete_member(world, room_id, player_oid);
+    set_in_room_flag(world, player_oid, false);
+    send(world, player_oid, server_packets::ex_close_party_room());
+    broadcast_user_info(world, player_oid);
+}
+
+/// The new party member leaves any other party room. If the player who invited is in one,
+/// the member joins that.
+pub(crate) fn on_party_invite_accepted(world: &mut World, requestor: i32, joiner: i32) {
+    let requestor_room_id = world.matching_rooms.room_id_of(requestor);
+    let was_in_room = requestor_room_id == world.matching_rooms.room_id_of(joiner);
+    if !was_in_room {
+        leave_party_matching(world, joiner);
+    }
+    let Some(room_id) = requestor_room_id else {
+        return;
     };
+    if !was_in_room {
+        if let Some(room) = world.matching_rooms.get_mut(room_id) {
+            room.members.push(joiner);
+        }
+        set_in_room_flag(world, joiner, true);
+    }
     if let Some(pkt) = manage_packet(world, room_id, joiner, 1) {
         for oid in room_members(world, room_id) {
             send(world, oid, pkt.clone());
         }
     }
-    if pulled_in {
+    if !was_in_room {
         broadcast_user_info(world, joiner);
     }
 }

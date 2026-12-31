@@ -1059,3 +1059,67 @@ fn room_chat_reaches_every_member_and_nobody_else() {
     }
     assert!(!has_opcode(&drain(&mut c_rx), opcodes::CREATURE_SAY));
 }
+
+#[test]
+fn an_answer_to_a_party_room_leaves_other_requests_alone() {
+    let (mut world, ..) = test_world();
+    let _a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
+    on_packet(
+        &mut world,
+        1,
+        [vec![cop::REQUEST_JOIN_PARTY], join_party_body("P3002", 1)].concat(),
+    );
+    on_packet(
+        &mut world,
+        2,
+        ex_packet(cp::ex_opcodes::ANSWER_JOIN_PARTY_ROOM, &int_body(1)),
+    );
+    assert!(world.objects.has_component::<PendingRequest>(&3002));
+}
+
+#[test]
+fn a_party_member_leaves_the_former_party_room() {
+    let (mut world, ..) = test_world();
+    let _a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let mut b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
+    create_room(&mut world, 2, 1, 80, 9, "hunting");
+    assert!(world.matching_rooms.room_id_of(3002).is_some());
+    drain(&mut b_rx);
+    on_packet(
+        &mut world,
+        1,
+        [vec![cop::REQUEST_JOIN_PARTY], join_party_body("P3002", 1)].concat(),
+    );
+    on_packet(
+        &mut world,
+        2,
+        [vec![cop::REQUEST_ANSWER_JOIN_PARTY], int_body(1)].concat(),
+    );
+    assert!(world.objects.has_component::<PartyRef>(&3002));
+    assert!(world.matching_rooms.room_id_of(3002).is_none());
+    assert!(
+        drain(&mut b_rx)
+            .iter()
+            .any(|p| is_ex(p, opcodes::EX_CLOSE_PARTY_ROOM))
+    );
+}
+
+#[test]
+fn a_player_outside_the_level_range_cannot_be_invited_to_the_room() {
+    let (mut world, ..) = test_world();
+    let _a_rx = ingame_player(&mut world, 1, 3001, 0, 0, 0);
+    let _b_rx = ingame_player(&mut world, 2, 3002, 0, 0, 0);
+    set_level(&mut world, 3001, 40);
+    set_level(&mut world, 3002, 20);
+    create_room(&mut world, 1, 30, 80, 9, "hunting");
+    on_packet(
+        &mut world,
+        1,
+        ex_packet(
+            cp::ex_opcodes::REQUEST_ASK_JOIN_PARTY_ROOM,
+            &name_body("P3002"),
+        ),
+    );
+    assert!(!world.objects.has_component::<PendingRequest>(&3002));
+}

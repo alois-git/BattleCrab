@@ -255,13 +255,16 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(partner) = world.objects.get_component::<Trade>(&me).map(|t| t.partner) else {
         return;
     };
-    // After one of the two has confirmed, nothing can be added.
-    if [me, partner].iter().any(|oid| {
-        world
-            .objects
-            .get_component::<Trade>(oid)
-            .is_some_and(|t| t.confirmed)
-    }) {
+    let has_confirmed = |oid: i32| {
+        let trade = world.objects.get_component::<Trade>(&oid);
+        trade.is_some_and(|trade| trade.confirmed)
+    };
+    if has_confirmed(me) {
+        let message_id = sp::sm_ids::ONCE_THE_TRADE_IS_CONFIRMED_THE_ITEM_CANNOT_BE_MOVED_AGAIN;
+        send(world, me, sp::system_message_with(message_id, &[]));
+        return;
+    }
+    if has_confirmed(partner) {
         send(
             world,
             me,
@@ -283,6 +286,8 @@ pub(crate) fn handle_add_item(world: &mut World, client_id: u32, body: &[u8]) {
                 .flatten()
         })
     else {
+        let message_id = sp::sm_ids::NOTHING_HAPPENED;
+        send(world, me, sp::system_message_with(message_id, &[]));
         return;
     };
     let (item_id, held, enchant) = (held_item.item_id, held_item.count, held_item.enchant_level);
@@ -381,11 +386,11 @@ pub(crate) fn handle_done(world: &mut World, client_id: u32, body: &[u8]) {
         cancel(world, me, partner);
         return;
     }
-    // Nobody can confirm while one of the two is about to enchant an item.
-    if crate::game_loop::items::enchant::has_active_enchant(world, me)
-        || crate::game_loop::items::enchant::has_active_enchant(world, partner)
-    {
-        return;
+    // Neither may spend a scroll on an offered item.
+    for trader in [me, partner] {
+        if let Some(client_id) = crate::game_loop::helpers::client_for_player(world, trader) {
+            crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, trader);
+        }
     }
     if !within_trade_range(world, me, partner) {
         cancel(world, me, partner);

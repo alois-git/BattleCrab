@@ -292,9 +292,7 @@ pub(crate) fn handle_give_item_to_pet(world: &mut World, client_id: u32, body: &
         return;
     }
     // A running enchant is cancelled.
-    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
-        return;
-    }
+    crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner);
     if !world.cfg.character.alt_karma_player_can_trade
         && world
             .objects
@@ -496,9 +494,7 @@ pub(crate) fn handle_get_item_from_pet(world: &mut World, client_id: u32, body: 
         return;
     };
     // A running enchant is cancelled.
-    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner) {
-        return;
-    }
+    crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, owner);
     if refuse_during_trade(world, owner) || is_dead(world, owner) || is_dead(world, pet_oid) {
         return;
     }

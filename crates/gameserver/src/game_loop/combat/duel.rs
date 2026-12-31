@@ -380,6 +380,14 @@ pub(crate) fn handle_request_duel_answer(world: &mut World, client_id: u32, body
     let responder_name = [name_param(world, responder)];
     helpers::send_sm_to_player(world, challenger, told_challenger, &responder_name);
 
+    let mut fighters = vec![challenger, responder];
+    if is_party_duel {
+        fighters = party_members_of(world, challenger);
+        fighters.extend(party_members_of(world, responder));
+    }
+    for fighter in fighters {
+        party::rooms::leave_party_matching(world, fighter);
+    }
     let (team_a, team_b) = if is_party_duel {
         for player_oid in [challenger, responder] {
             if let Some(party_id) = party::command_channel::party_id_of(world, player_oid) {

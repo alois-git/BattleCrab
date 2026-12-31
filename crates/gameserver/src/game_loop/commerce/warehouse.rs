@@ -308,9 +308,7 @@ pub(crate) fn handle_deposit(world: &mut World, client_id: u32, body: &[u8]) {
     if !require_keeper(world, client_id, player_oid) {
         return;
     }
-    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
-        return;
-    }
+    crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid);
     // Check that the warehouse has room for everything, and add up the fee. An item needs
     // one slot, or one per piece if it does not stack. If the player does not have an item,
     // the whole request is refused. Items that cannot be stored are skipped.
@@ -431,9 +429,7 @@ pub(crate) fn handle_withdraw(world: &mut World, client_id: u32, body: &[u8]) {
     if !require_keeper(world, client_id, player_oid) {
         return;
     }
-    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
-        return;
-    }
+    crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid);
     let tgt = target(world, player_oid);
     // The withdraw right is checked again here, not only when the window
     // opens: a member can still hold a window opened before losing it.
@@ -746,9 +742,7 @@ pub(crate) fn handle_package_send(world: &mut World, client_id: u32, body: &[u8]
         crate::game_loop::helpers::send_action_failed(world, client_id);
         return;
     }
-    if crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid) {
-        return;
-    }
+    crate::game_loop::items::enchant::cancel_active_enchant(world, client_id, player_oid);
     if !account_chars(world, client_id)
         .iter()
         .any(|(id, _)| *id == recipient)

@@ -42,11 +42,10 @@ pub(crate) fn has_active_enchant(world: &World, player: i32) -> bool {
         .is_some_and(|q| item_facts(world, player, q.scroll_oid).is_some())
 }
 
-/// Cancels the enchanting because the player tries to move items. Returns whether there was
-/// something to cancel. The caller must then ignore the request.
-pub(crate) fn cancel_active_enchant(world: &mut World, client_id: u32, player: i32) -> bool {
+/// Puts a chosen scroll back because the player moves items.
+pub(crate) fn cancel_active_enchant(world: &mut World, client_id: u32, player: i32) {
     if !has_active_enchant(world, player) {
-        return false;
+        return;
     }
     world.objects.remove_component::<EnchantRequest>(&player);
     send_sm_bare_to_client(
@@ -55,7 +54,6 @@ pub(crate) fn cancel_active_enchant(world: &mut World, client_id: u32, player: i
         sm_ids::YOU_HAVE_CANCELLED_THE_ENCHANTING_PROCESS,
     );
     send(world, client_id, enchant_result(0));
-    true
 }
 
 /// The player uses a scroll: remembers it and lets the client ask for the target. A second
