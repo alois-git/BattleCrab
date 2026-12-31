@@ -8,6 +8,7 @@ use tracing::warn;
 
 use crate::data::buy_list_data::Product;
 use crate::data::item_data::ADENA_ID;
+use crate::data::merchant_price_config::price_with_tax;
 use crate::game_loop::character::inventory;
 use crate::game_loop::helpers;
 use crate::game_loop::helpers::send_message;
@@ -164,12 +165,12 @@ pub(crate) fn show_buy_window(
         send_action_failed(world, client_id);
         return;
     }
-    let tax_rate = merchant_tax(world, npc_oid).total_rate();
+    let tax_percent = merchant_tax(world, npc_oid).total_percent();
     let packet = trade::buy_list(
         list,
         inventory::adena(world, player),
         &world.data,
-        tax_rate,
+        tax_percent,
         world.cfg.rates.rate_siege_guards_price,
         |p| stock_left(world, list_id, p),
     );
@@ -265,8 +266,8 @@ pub(crate) fn handle_request_buy_item(world: &mut World, client_id: u32, body: &
         return;
     }
     let refunded = deliver_purchase(world, client_id, player, &pkt, tax);
-    let castle_income = (total_price - refunded) as f64 * tax.castle_rate();
-    pay_castle_of_npc(world, merchant_oid, castle_income as i64);
+    let castle_income = (total_price - refunded) * i64::from(tax.castle_percent) / 100;
+    pay_castle_of_npc(world, merchant_oid, castle_income);
     send_transaction_complete(world, client_id, player);
 }
 
@@ -296,11 +297,6 @@ fn merchant_uses_list(
         send_action_failed(world, client_id);
     }
     is_allowed
-}
-
-/// The tax is added to the price of one item, before the count.
-fn price_with_tax(price: i64, tax: MerchantTax) -> i64 {
-    (price as f64 * (1.0 + tax.castle_rate() + tax.base_rate())) as i64
 }
 
 /// The price of the whole purchase, or `None` when a line is refused.
@@ -371,7 +367,7 @@ fn checked_total_price(
         }
         let overflows = MAX_ADENA / line.count < unit_price;
         if !overflows {
-            total_price += line.count * price_with_tax(unit_price, tax);
+            total_price += line.count * price_with_tax(unit_price, tax.total_percent());
         }
         if overflows || total_price > MAX_ADENA {
             punish_cheater(
@@ -443,7 +439,7 @@ fn deliver_purchase(
         };
         if product.has_limited_stock() && !decrease_count(world, pkt.list_id, &product, line.count)
         {
-            let refund = price_with_tax(product.price, tax) * line.count;
+            let refund = price_with_tax(product.price, tax.total_percent()) * line.count;
             total_refund += refund;
             inventory::add_inventory_item_changes(world, player, ADENA_ID, refund);
             helpers::send_sm_to_client(

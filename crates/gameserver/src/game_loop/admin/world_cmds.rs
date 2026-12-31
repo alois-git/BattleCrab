@@ -239,7 +239,7 @@ pub(super) fn admin_buy(world: &mut World, client_id: u32, object_id: i32, args:
             list,
             crate::game_loop::character::inventory::adena(world, object_id),
             &world.data,
-            0.0,
+            0,
             world.cfg.rates.rate_siege_guards_price,
             |p| crate::game_loop::commerce::shop::stock_left(world, list_id, p),
         ),

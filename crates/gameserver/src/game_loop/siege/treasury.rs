@@ -174,16 +174,8 @@ pub(crate) struct MerchantTax {
 }
 
 impl MerchantTax {
-    pub(crate) fn castle_rate(self) -> f64 {
-        f64::from(self.castle_percent) / 100.0
-    }
-
-    pub(crate) fn base_rate(self) -> f64 {
-        f64::from(self.base_percent) / 100.0
-    }
-
-    pub(crate) fn total_rate(self) -> f64 {
-        f64::from(self.base_percent + self.castle_percent) / 100.0
+    pub(crate) fn total_percent(self) -> i32 {
+        self.base_percent + self.castle_percent
     }
 }
 

@@ -5,6 +5,7 @@ use commons::network::PacketWriter;
 
 use crate::data::GameData;
 use crate::data::buy_list_data::{BuyList, Product};
+use crate::data::merchant_price_config::price_with_tax;
 use crate::model::inventory::Inventory;
 use crate::network::server_packets::opcodes;
 
@@ -17,7 +18,7 @@ fn int(v: i64) -> i32 {
 
 /// The window for buying from a merchant (0x11).
 ///
-/// `tax_rate` is added to each price, such as 0.35 for 35 %. It is 0 for mercenary posting,
+/// `tax_percent` is added to each price. It is 0 for mercenary posting,
 /// the GM shop and the community board. `stock` gives how many of an item are left, or 0 if
 /// there is no limit.
 ///
@@ -27,7 +28,7 @@ pub fn buy_list(
     list: &BuyList,
     adena: i64,
     data: &GameData,
-    tax_rate: f64,
+    tax_percent: i32,
     siege_guards_price_rate: f64,
     stock: impl Fn(&Product) -> i64,
 ) -> Vec<u8> {
@@ -61,8 +62,8 @@ pub fn buy_list(
         w.write_i16(0); // enchant level
         w.write_i16(0);
         w.write_i16(0);
-        let price = p.price_at(t, siege_guards_price_rate) as f64 * (1.0 + tax_rate);
-        w.write_i32(int(price as i64));
+        let price = price_with_tax(p.price_at(t, siege_guards_price_rate), tax_percent);
+        w.write_i32(int(price));
     }
     w.into_bytes()
 }

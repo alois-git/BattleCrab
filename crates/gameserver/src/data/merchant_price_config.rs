@@ -1,13 +1,18 @@
 //! What a merchant adds to an item's price, depending on the town
 //! (`data/MerchantPriceConfig.xml`).
 //!
-//! The price is `item price * (1 + base tax + the castle's rate)`.
+//! The two percentages, the base tax and the castle's, are added to each other.
 
 use super::xml::{self, attr_i32};
 use super::zone_data::ZoneData;
 use quick_xml::events::Event;
 
 const PATH: &str = "data/MerchantPriceConfig.xml";
+
+/// Calculated in whole numbers: with `f64` rates, 60,000 adena plus 35 % can become 80,999.
+pub fn price_with_tax(price: i64, tax_percent: i32) -> i64 {
+    price * i64::from(100 + tax_percent) / 100
+}
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct MerchantPriceConfig {

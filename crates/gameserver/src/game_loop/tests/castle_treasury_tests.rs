@@ -6,7 +6,7 @@ use super::*;
 use crate::game_loop::character::inventory;
 
 use crate::data::item_data::ADENA_ID;
-use crate::data::merchant_price_config::{MerchantPriceConfig, MerchantPriceTable};
+use crate::data::merchant_price_config::{MerchantPriceConfig, MerchantPriceTable, price_with_tax};
 use crate::data::multisell_data::{Ingredient, MultisellEntry, MultisellList, Product};
 use crate::data::zone_data::{Zone, ZoneKind};
 use crate::game_loop::commerce::multisell;
@@ -407,6 +407,12 @@ fn a_purchase_is_taxed_even_when_the_castle_is_unowned() {
 
     assert_eq!(adena_of(&world, 3001), 1_000 - 135, "still the taxed price");
     assert_eq!(tax_revenue(&world, GLUDIO), 0, "but nobody banks it");
+}
+
+/// 60,000 adena plus 20 % and 15 % is just below 81,000 when calculated with `f64`.
+#[test]
+fn the_tax_is_not_rounded_down() {
+    assert_eq!(price_with_tax(60_000, 20 + 15), 81_000);
 }
 
 /// The buy window shows the price that the purchase charges.
