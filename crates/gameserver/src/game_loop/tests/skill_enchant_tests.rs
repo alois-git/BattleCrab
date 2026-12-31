@@ -114,13 +114,16 @@ fn request_body(skill_id: i32, level: i32) -> Vec<u8> {
     w.into_bytes()
 }
 
-/// One `RequestExEnchantSkill` with the success roll forced. The tick moves
-/// on first so the `PlayerAction` flood protector lets every attempt through.
+/// Sends the real packet, so the flood protector counts too, with the success roll forced.
+/// The tick moves on first, so that the protector lets every attempt through.
 fn enchant(world: &mut World, level: i32, roll: i32) {
     world.tick += 10;
     world.clear_forced_rolls();
     world.force_roll(roll);
-    enchant::handle_request_enchant_skill(world, CID, &request_body(SKILL, level));
+    let mut packet = PacketWriter::new();
+    packet.write_i16(crate::network::client_packets::ex_opcodes::REQUEST_EX_ENCHANT_SKILL as i16);
+    packet.write_bytes(&request_body(SKILL, level));
+    crate::game_loop::client::dispatch::on_ex_packet(world, CID, &packet.into_bytes());
     world.clear_forced_rolls();
 }
 

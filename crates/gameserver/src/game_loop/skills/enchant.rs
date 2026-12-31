@@ -314,13 +314,6 @@ pub(crate) fn handle_request_enchant_skill(world: &mut World, client_id: u32, ex
     let Some((skill_id, skill_level)) = read_request(ex_body) else {
         return;
     };
-    if !crate::game_loop::client::flood::gate(
-        world,
-        client_id,
-        crate::config::flood_protector::FloodAction::PlayerAction,
-    ) {
-        return;
-    }
     let Some(object_id) = world.player_oid(client_id) else {
         return;
     };
