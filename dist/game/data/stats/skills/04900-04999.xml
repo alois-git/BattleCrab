@@ -745,26 +745,43 @@
 		<abnormalType>HP_REGEN_UP</abnormalType>
 		<effectPoint>100</effectPoint>
 		<magicLevel>77</magicLevel>
+		<effects>
+			<effect name="StatModify">
+				<stat>regHp</stat>
+				<amount>100</amount>
+				<mode>PER</mode>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="4998" toLevel="1" name="Lidia - Twister">
 		<castRange>750</castRange>
 		<operateType>A1</operateType>
-		<targetType>SELF</targetType>
+		<targetType>ENEMY</targetType>
 		<attributeType>WIND</attributeType>
 		<effectPoint>-100</effectPoint>
 		<hitTime>2500</hitTime>
 		<magicLevel>77</magicLevel>
 		<mpConsume>116</mpConsume>
+		<power>112</power>
 		<reuseDelay>5000</reuseDelay>
+		<effects>
+			<effect name="MagicalDamage" />
+		</effects>
 	</skill>
 	<skill id="4999" toLevel="1" name="Lidia - Range Life Drain">
 		<castRange>1000</castRange>
 		<operateType>A1</operateType>
-		<targetType>SELF</targetType>
+		<targetType>ENEMY</targetType>
 		<effectPoint>-100</effectPoint>
 		<hitTime>2000</hitTime>
 		<magicLevel>77</magicLevel>
 		<mpConsume>126</mpConsume>
+		<power>112</power>
 		<reuseDelay>5000</reuseDelay>
+		<effects>
+			<effect name="HpDrain">
+				<power>0.4</power>
+			</effect>
+		</effects>
 	</skill>
 </list>

@@ -30,7 +30,7 @@ fn every_reachable_skill_uses_only_known_names() {
     let skills = SkillData::load_from(DIST);
     let reachable = reachable();
     assert_eq!(learnable().len(), 690);
-    assert_eq!(reachable.len(), 1815);
+    assert_eq!(reachable.len(), 1816);
 
     let unknown: Vec<String> = skills
         .gaps()

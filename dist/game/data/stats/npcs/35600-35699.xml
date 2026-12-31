@@ -940,6 +940,7 @@
 			<skill id="4412" level="8" /> <!-- Weak P. Def. -->
 			<skill id="4413" level="8" /> <!-- Weak M. Def. -->
 			<skill id="4416" level="9" /> <!-- Demons -->
+			<skill id="4997" level="1" /> <!-- Lidia - Regen -->
 			<skill id="4998" level="1" /> <!-- Lidia - Twister -->
 			<skill id="4999" level="1" /> <!-- Lidia - Range Life Drain -->
 		</skillList>

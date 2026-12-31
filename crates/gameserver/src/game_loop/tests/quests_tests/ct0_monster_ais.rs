@@ -616,3 +616,64 @@ fn hot_springs_disease_needs_the_monster_as_a_target() {
     quests::notify_skill_see(&mut w, PLAYER, flava, 21316, 1177, true);
     assert_eq!(w.roll(100), 79, "a targeted spell rolls for two diseases");
 }
+
+/// The world has a player in a fight with a necromancer and a dead monster beside them.
+fn necromancer_beside_corpse(necromancer_id: i32) -> (World, i32, i32) {
+    const UNDEAD: i32 = 21548;
+    let (mut w, _rx, _) = setup(40, &[], &[]);
+    w.data.skill_data = dist::skills_owned();
+    let mut necromancer = monster_template(necromancer_id, &[]);
+    necromancer
+        .ai_params
+        .insert("SummonPrivate".into(), UNDEAD.to_string());
+    necromancer
+        .ai_skill_params
+        .insert("ClearCorpse".into(), (4672, 1));
+    w.data
+        .npc_data
+        .insert_for_test(monster_template(UNDEAD, &[]));
+    let (raiser, corpse) = (NPC_OID + 10, NPC_OID + 11);
+    add_monster(&mut w, raiser, necromancer, 50, 0);
+    add_monster(&mut w, corpse, monster_template(5001, &[]), 80, 0);
+    npc::npc_do_die(&mut w, corpse, PLAYER);
+    quests::notify_spawn(&mut w, raiser, necromancer_id);
+    (w, raiser, corpse)
+}
+
+fn raised_undead(w: &World) -> Vec<i32> {
+    w.npcs_by_id.get(&21548).cloned().unwrap_or_default()
+}
+
+#[test]
+fn a_necromancer_turns_a_corpse_into_an_undead_minion() {
+    let (mut w, raiser, corpse) = necromancer_beside_corpse(21557);
+    crate::game_loop::npc::minions::add_hate(&mut w, raiser, PLAYER, 5.0);
+    w.force_rolls([0; 500]);
+    advance_ticks(&mut w, 50);
+    let undead = raised_undead(&w);
+    assert_eq!(undead.len(), 1);
+    assert!(hate_on(&w, undead[0], PLAYER) >= 1000.0);
+    let leader = w.objects.get_component::<MinionOf>(&undead[0]);
+    assert_eq!(leader.map(|minion| minion.0), Some(raiser));
+
+    advance_ticks(&mut w, 50);
+    assert_eq!(raised_undead(&w).len(), 1, "the corpse is used up");
+    assert!(!w.objects.has_component::<Npc>(&corpse));
+}
+
+#[test]
+fn a_necromancer_without_an_enemy_leaves_the_corpse_alone() {
+    let (mut w, ..) = necromancer_beside_corpse(21557);
+    w.force_rolls([0; 500]);
+    advance_ticks(&mut w, 50);
+    assert!(raised_undead(&w).is_empty());
+}
+
+#[test]
+fn a_requiem_lord_needs_a_fallen_player() {
+    let (mut w, raiser, _) = necromancer_beside_corpse(21596);
+    crate::game_loop::npc::minions::add_hate(&mut w, raiser, PLAYER, 5.0);
+    w.force_rolls([0; 500]);
+    advance_ticks(&mut w, 50);
+    assert!(raised_undead(&w).is_empty());
+}

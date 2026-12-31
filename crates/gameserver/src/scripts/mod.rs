@@ -820,6 +820,7 @@ pub fn build_registry(
         Arc::new(monster_ais::DaggerBackAttack),
         Arc::new(monster_ais::AttackLowLevelMonsters),
         Arc::new(monster_ais::WarriorShouts),
+        Arc::new(monster_ais::CorpseRaisers),
         Arc::new(varka_ketra::VarkaKetra),
         Arc::new(chests::Chests),
         Arc::new(cruma_tower::CrumaTower),

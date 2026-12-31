@@ -4729,10 +4729,16 @@
 	<skill id="4672" toLevel="1" name="NPC Corpse Remove">
 		<operateType>A1</operateType>
 		<usableOnMounts>STRIDER;WYVERN</usableOnMounts>
-		<targetType>SELF</targetType>
+		<targetType>NPC_BODY</targetType>
 		<castRange>900</castRange>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>40</magicLevel>
+		<conditions>
+			<condition name="ConsumeBody" />
+		</conditions>
+		<effects>
+			<effect name="ConsumeBody" />
+		</effects>
 	</skill>
 	<skill id="4673" toLevel="12" name="NPC Dispel Offensive Buff">
 		<operateType>A1</operateType>

@@ -20,6 +20,7 @@ use crate::game_loop::raid_curse;
 use crate::game_loop::space::position::maybe_position;
 use crate::game_loop::time::TICKS_PER_SECOND;
 use crate::model::components::combat::Casting;
+use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::npc;
 use crate::scheduler::{ScheduledTask, ms_to_ticks};
@@ -158,28 +159,34 @@ fn spawn_one_minion(world: &mut World, master_oid: i32, minion_npc_id: i32) -> b
             master_pos.z,
         )
     };
-    match crate::game_loop::npc::spawn_unseen_minion_at(
-        world,
-        minion_npc_id,
+    let place = Position {
         x,
         y,
         z,
-        master_pos.heading,
-    ) {
-        Some(oid) => {
-            world.objects.add_components(&oid, MinionOf(master_oid));
-            clear_champion_for_raid_minion(world, master_oid, oid);
-            crate::game_loop::npc::introduce_npc(world, oid);
-            match world.objects.get_component_mut::<Minions>(&master_oid) {
-                Some(roster) => roster.0.push(oid),
-                None => world
-                    .objects
-                    .add_components(&master_oid, Minions(vec![oid])),
-            }
-            true
-        }
-        None => false,
+        ..master_pos
+    };
+    spawn_minion_at(world, master_oid, minion_npc_id, place).is_some()
+}
+
+/// Places one more minion of the leader at this point and returns its object id.
+pub(crate) fn spawn_minion_at(
+    world: &mut World,
+    master_oid: i32,
+    minion_npc_id: i32,
+    place: Position,
+) -> Option<i32> {
+    let Position { x, y, z, heading } = place;
+    let oid = game_loop::npc::spawn_unseen_minion_at(world, minion_npc_id, x, y, z, heading)?;
+    world.objects.add_components(&oid, MinionOf(master_oid));
+    clear_champion_for_raid_minion(world, master_oid, oid);
+    game_loop::npc::introduce_npc(world, oid);
+    match world.objects.get_component_mut::<Minions>(&master_oid) {
+        Some(roster) => roster.0.push(oid),
+        None => world
+            .objects
+            .add_components(&master_oid, Minions(vec![oid])),
     }
+    Some(oid)
 }
 
 /// The minion of a raid boss cannot be a champion, but at its spawn it was not yet known as

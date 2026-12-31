@@ -17,9 +17,12 @@
 //!   levels below them.
 //! - `WarriorShouts`: a few named bandits shout when they spawn, now and then while alive,
 //!   and sometimes when they die.
+//! - `CorpseRaisers`: necromancers in the Forest of the Dead turn corpses into undead that
+//!   fight for them.
 
 use crate::game_loop::npc::minions::MinionOf;
 use crate::game_loop::quests::{QuestCtx, QuestScript};
+use crate::model::components::combat::Casting;
 use crate::model::components::space::Position;
 use crate::model::components::stats::Vitals;
 use crate::model::npc::{AggroList, Npc, NpcAi, NpcIntention};
@@ -90,9 +93,7 @@ fn is_fighting(world: &World, oid: i32) -> bool {
         .objects
         .get_component::<NpcAi>(&oid)
         .is_some_and(|ai| ai.intention == NpcIntention::Attack)
-        || world
-            .objects
-            .has_component::<crate::model::components::combat::Casting>(&oid)
+        || world.objects.has_component::<Casting>(&oid)
 }
 
 /// The living creatures around the NPC.
@@ -887,5 +888,117 @@ impl QuestScript for WarriorShouts {
         if ctx.roll(100) < 30 {
             shout(ctx.world, npc, "ShoutMsg4");
         }
+    }
+}
+
+// CorpseRaisers
+
+/// They use up the corpses of monsters. The other two raise undead where a player has fallen,
+/// and the body of the player stays.
+const RAISERS_OF_MONSTERS: [i32; 4] = [21557, 21563, 21572, 21583];
+const CORPSE_RAISERS: [i32; 6] = [21557, 21563, 21572, 21583, 21596, 21599];
+const RAISE_TIMER: &str = "RAISE_CORPSE";
+const RAISE_PERIOD_MS: u64 = 5000;
+const HATE_OF_RAISED: f64 = 1000.0;
+
+pub struct CorpseRaisers;
+
+impl QuestScript for CorpseRaisers {
+    fn id(&self) -> i32 {
+        -1
+    }
+    fn name(&self) -> &'static str {
+        "CorpseRaisers"
+    }
+    fn html_dir(&self) -> &'static str {
+        "ai/others/CorpseRaisers"
+    }
+    fn start_npcs(&self) -> &[i32] {
+        &[]
+    }
+    fn talk_npcs(&self) -> &[i32] {
+        &[]
+    }
+    fn spawn_npcs(&self) -> &[i32] {
+        &CORPSE_RAISERS
+    }
+    fn on_talk(&self, _ctx: &mut QuestCtx) -> Option<String> {
+        None
+    }
+
+    fn on_spawn(&self, ctx: &mut QuestCtx) {
+        ctx.start_script_timer(RAISE_TIMER, RAISE_PERIOD_MS, ctx.npc, 0, true);
+    }
+
+    fn on_timer(&self, ctx: &mut QuestCtx, name: &str) {
+        let raiser = ctx.npc;
+        if name != RAISE_TIMER {
+            return;
+        }
+        if is_dead(ctx.world, raiser) {
+            ctx.cancel_script_timer(RAISE_TIMER, raiser, 0);
+            return;
+        }
+        let enemy = ctx.world.objects.get_component::<AggroList>(&raiser);
+        let Some(enemy) = enemy.and_then(AggroList::most_hated) else {
+            return;
+        };
+        let raises_monsters = RAISERS_OF_MONSTERS.contains(&ctx.npc_id);
+        let (range, chance) = if raises_monsters {
+            (200.0, 30)
+        } else {
+            (100.0, 50)
+        };
+        for corpse in corpses_in_range(ctx.world, raiser, range) {
+            let is_monster = npc_id_of(ctx.world, corpse).is_some();
+            if is_monster != raises_monsters || ctx.roll(100) >= chance {
+                continue;
+            }
+            if is_monster && !use_up_corpse(ctx, corpse) {
+                continue;
+            }
+            raise_undead(ctx.world, raiser, corpse, enemy);
+        }
+    }
+}
+
+fn corpses_in_range(world: &World, oid: i32, range: f64) -> Vec<i32> {
+    let Some(region) = crate::game_loop::space::position::region_cell_of(world, oid) else {
+        return Vec::new();
+    };
+    let mut corpses: Vec<i32> = world
+        .players_visible_from(region)
+        .chain(world.npcs_visible_from(region))
+        .filter(|&other| other != oid)
+        .filter(|&other| vitals(world, other).is_some_and(|v| v.dead))
+        .filter(|&other| distance_3d(world, oid, other) <= range)
+        .collect();
+    corpses.sort_unstable();
+    corpses
+}
+
+/// Fails while the necromancer is busy with another spell.
+fn use_up_corpse(ctx: &mut QuestCtx, corpse: i32) -> bool {
+    let raiser = ctx.npc;
+    let Some((skill, level)) = param_skill(ctx.world, raiser, "ClearCorpse") else {
+        return false;
+    };
+    if ctx.world.objects.has_component::<Casting>(&raiser) {
+        return false;
+    }
+    crate::game_loop::npc::ai::stop_npc(ctx.world, raiser);
+    ctx.npc_cast(raiser, corpse, skill, level)
+}
+
+fn raise_undead(world: &mut World, raiser: i32, corpse: i32, enemy: i32) {
+    let Some(place) = world.objects.get_component::<Position>(&corpse).copied() else {
+        return;
+    };
+    let undead = npc_id_of(world, raiser)
+        .and_then(|id| world.data.npc_data.get(id))
+        .map_or(0, |template| template.ai_param_i32("SummonPrivate", 0));
+    let raised = crate::game_loop::npc::minions::spawn_minion_at(world, raiser, undead, place);
+    if let Some(raised) = raised {
+        attack(world, raised, enemy, HATE_OF_RAISED);
     }
 }
