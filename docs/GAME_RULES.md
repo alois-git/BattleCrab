@@ -1476,6 +1476,10 @@ Brought in line with CT_0:
 - A workshop cannot be opened during the whole attack stance (15 seconds after
   the last blow), and not only during a swing. C4 has the same rule.
 
+## Dyes
+
+A dye is drawn or removed only next to the symbol maker the player talked to last, as in aCis.
+
 ## Destroying items
 
 Nobody can destroy or drop items while dead, stunned, in fear or fishing, with an open

@@ -67,7 +67,7 @@ mod ice_queens_castle;
 mod imperial_tomb_rooms;
 pub mod ketra_varka_quests;
 pub mod kier;
-mod misc_npcs;
+pub(crate) mod misc_npcs;
 pub mod miss_queen;
 mod mob_behaviours;
 mod monastery_of_silence;

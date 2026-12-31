@@ -6,13 +6,16 @@
 use crate::data::item_data::ADENA_ID;
 use crate::game_loop::character::inventory;
 use crate::game_loop::character::inventory::{adena, send_inventory_item_list};
+use crate::game_loop::combat::target::can_interact;
 use crate::game_loop::helpers::{player_of, send_to_client as send};
+use crate::game_loop::npc::npc_id_of;
 use crate::model::Player;
 use crate::model::components;
 
 use crate::model::inventory::Inventory;
 use crate::model::stats::BaseStat;
 use crate::network::server_packets::{self as sp, HennaStatWire, SmParam, StatPreview, sm_ids};
+use crate::scripts::misc_npcs::SYMBOL_MAKERS;
 use crate::world::World;
 
 /// A character has no dye slots before the first class change, 2 after it and 3 after the
@@ -158,46 +161,59 @@ pub(crate) fn handle_item_remove_info(world: &mut World, client_id: u32, symbol_
     );
 }
 
+/// Whether the player talked to a symbol maker last and still stands beside them.
+fn is_at_symbol_maker(world: &World, player_oid: i32) -> bool {
+    world
+        .objects
+        .get_component::<components::player::LastFolkNpc>(&player_oid)
+        .is_some_and(|&components::player::LastFolkNpc(npc_oid)| {
+            npc_id_of(world, npc_oid).is_some_and(|id| SYMBOL_MAKERS.contains(&id))
+                && can_interact(world, player_oid, npc_oid)
+        })
+}
+
 /// `RequestHennaEquip`: draws a dye into the first free slot and takes the dyes and the
 /// fee.
 pub(crate) fn handle_equip(world: &mut World, client_id: u32, symbol_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
-    if empty_slots(world, oid) == 0 {
-        send(
+    if !is_at_symbol_maker(world, oid) {
+        return;
+    }
+    let refuse = |world: &World, message_id: i16| {
+        let message = sp::system_message_with(message_id, &[]);
+        send(world, client_id, message);
+    };
+    let Some(henna) = world.data.hennas.get(symbol_id).cloned() else {
+        refuse(world, sm_ids::THE_SYMBOL_INFORMATION_CANNOT_BE_FOUND);
+        return;
+    };
+    if !henna.is_allowed_class(class_id_of(world, oid)) {
+        refuse(world, sm_ids::THE_SYMBOL_CANNOT_BE_DRAWN);
+        // The client never offers a dye that the class cannot wear, so this request is
+        // forged.
+        crate::game_loop::moderation::punishment::illegal_action(
             world,
-            client_id,
-            sp::system_message_with(sm_ids::NO_SLOT_EXISTS_TO_DRAW_THE_SYMBOL, &[]),
+            oid,
+            &format!("Exploit attempt: player {oid} tryed to add a forbidden henna."),
         );
         return;
     }
-    let Some(henna) = world.data.hennas.get(symbol_id).cloned() else {
+    if empty_slots(world, oid) == 0 {
+        refuse(world, sm_ids::NO_SLOT_EXISTS_TO_DRAW_THE_SYMBOL);
         return;
-    };
-    let class_id = class_id_of(world, oid);
-    let count = world
+    }
+    let dye_count = world
         .objects
         .get_component::<Inventory>(&oid)
-        .map(|i| i.count_of(henna.dye_item_id))
-        .unwrap_or(0);
-    let class_allowed = henna.is_allowed_class(class_id);
-    let ok = class_allowed && count >= henna.wear_count && adena(world, oid) >= henna.wear_fee;
-    if !ok {
-        send(
-            world,
-            client_id,
-            sp::system_message_with(sm_ids::THE_SYMBOL_CANNOT_BE_DRAWN, &[]),
-        );
-        // The client never offers a dye that the class cannot wear, so this request is
-        // forged.
-        if !class_allowed {
-            crate::game_loop::moderation::punishment::illegal_action(
-                world,
-                oid,
-                &format!("Exploit attempt: player {oid} tryed to add a forbidden henna."),
-            );
-        }
+        .map_or(0, |i| i.count_of(henna.dye_item_id));
+    if dye_count < henna.wear_count {
+        refuse(world, sm_ids::THE_SYMBOL_CANNOT_BE_DRAWN);
+        return;
+    }
+    if adena(world, oid) < henna.wear_fee {
+        refuse(world, sm_ids::YOU_DO_NOT_HAVE_ENOUGH_ADENA);
         return;
     }
 
@@ -237,6 +253,9 @@ pub(crate) fn handle_remove(world: &mut World, client_id: u32, symbol_id: i32) {
     let Some(oid) = player_of(world, client_id) else {
         return;
     };
+    if !is_at_symbol_maker(world, oid) {
+        return;
+    }
     // Find the slot holding this dye.
     let slot = world
         .objects

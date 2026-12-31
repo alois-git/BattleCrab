@@ -189,7 +189,7 @@ impl QuestScript for ToIVortex {
 
 pub struct SymbolMaker;
 
-const SYMBOL_MAKERS: &[i32] = &[
+pub(crate) const SYMBOL_MAKERS: &[i32] = &[
     31046, 31047, 31048, 31049, 31050, 31051, 31052, 31053, 31264, 31308, 31953,
 ];
 

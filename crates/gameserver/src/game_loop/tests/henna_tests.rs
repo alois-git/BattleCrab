@@ -87,6 +87,14 @@ fn install(world: &mut World) {
         .insert_for_test(etc_template(57, "Adena"));
 }
 
+fn talk_to_symbol_maker(world: &mut World) {
+    const SYMBOL_MAKER: i32 = 31046;
+    add_test_npc(world, 9500, SYMBOL_MAKER, "Folk", 70, 20, 0, 0);
+    world
+        .objects
+        .add_components(&3001, crate::model::components::player::LastFolkNpc(9500));
+}
+
 fn str_of(world: &World, oid: i32) -> i32 {
     world.objects.get_component::<BaseStats>(&oid).unwrap().str_
 }
@@ -101,6 +109,7 @@ fn equip_henna_changes_stats_and_consumes() {
     let (mut world, ..) = cast_test_world();
     install(&mut world);
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    talk_to_symbol_maker(&mut world);
     give_item(&mut world, 3001, 9001, DYE_ITEM, 5);
     give_item(&mut world, 3001, 9002, 57, 5000);
     let (str0, con0) = (str_of(&world, 3001), con_of(&world, 3001));
@@ -137,6 +146,7 @@ fn remove_henna_reverts_and_refunds() {
     let (mut world, ..) = cast_test_world();
     install(&mut world);
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    talk_to_symbol_maker(&mut world);
     give_item(&mut world, 3001, 9001, DYE_ITEM, 5);
     give_item(&mut world, 3001, 9002, 57, 5000);
     let (str0, con0) = (str_of(&world, 3001), con_of(&world, 3001));
@@ -180,6 +190,7 @@ fn base_class_has_no_henna_slots() {
         .item_data
         .insert_for_test(etc_template(57, "Adena"));
     let mut rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    talk_to_symbol_maker(&mut world);
     give_item(&mut world, 3001, 9001, DYE_ITEM, 5);
     give_item(&mut world, 3001, 9002, 57, 5000);
     let str0 = str_of(&world, 3001);
@@ -222,6 +233,7 @@ fn a_dye_changes_the_maximum_hp_and_cp() {
     world.data.stat_bonus = dist::game_data().stat_bonus.clone();
     install(&mut world);
     let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    talk_to_symbol_maker(&mut world);
     give_item(&mut world, 3001, 9001, DYE_ITEM, 5);
     give_item(&mut world, 3001, 9002, 57, 5000);
     crate::game_loop::skills::effects::recompute_max_vitals(&mut world, 3001);
@@ -250,4 +262,27 @@ fn a_dye_changes_the_maximum_hp_and_cp() {
 
     henna::handle_remove(&mut world, 1, DYE_ID);
     assert_eq!(maximum(&world), without_dye);
+}
+
+#[test]
+fn dyes_need_a_symbol_maker_nearby() {
+    let (mut world, ..) = cast_test_world();
+    install(&mut world);
+    let _rx = ingame_caster(&mut world, 1, 3001, 0, 0);
+    give_item(&mut world, 3001, 9001, DYE_ITEM, 5);
+    give_item(&mut world, 3001, 9002, 57, 5000);
+    let first_dye = |world: &World| world.objects.get_component::<HennaSlots>(&3001).unwrap().0[0];
+
+    henna::handle_equip(&mut world, 1, DYE_ID);
+    assert_eq!(first_dye(&world), None);
+    talk_to_symbol_maker(&mut world);
+    henna::handle_equip(&mut world, 1, DYE_ID);
+    assert_eq!(first_dye(&world), Some(DYE_ID));
+    world
+        .objects
+        .get_component_mut::<crate::model::components::space::Position>(&3001)
+        .unwrap()
+        .x = 1000;
+    henna::handle_remove(&mut world, 1, DYE_ID);
+    assert_eq!(first_dye(&world), Some(DYE_ID));
 }
