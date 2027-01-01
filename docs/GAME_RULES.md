@@ -791,7 +791,9 @@ rule is used instead.
 - **Closed doors stop a walk step by step**, for players, pets and monsters.
   Neither CT_0 nor C4 does this for monsters. Flying creatures pass.
 - **The height at which a door blocks a walk** follows C4: from 100 below its
-  lowest point to 40 below its top. Line of sight keeps the CT_0 test.
+  lowest point to 40 below its top. Line of sight keeps the CT_0 test,
+  but a target within 64 units is also seen when one can walk straight to it. Otherwise
+  nobody could hit it under a ceiling less than 100 units high (Cruma Tower).
 - **Without a path, monsters stop at the wall too.** CT_0 lets them walk straight
   through it. In CT_0 only players and their pets stop.
 - **The height of a click:** layers less than 64 units apart count as one floor. The Tower
@@ -1214,6 +1216,8 @@ follow the texts of the pages.
   Journeyman Ring also takes 1 Steel and 10 Varnish.
 - Q218: the last piece of Talin's Spear ends the hunt, not the next kill.
 - Q219: Kaira gives the second skull herself, so a player can miss the spirit.
+- Q220: the chiefs call their guards to their side (CT_0 uses fixed places, and Kepra's
+  is 7000 units away from him).
 - Q220: Voltar takes both heads even from a player who fetched a second glove.
 - Q221: the box needs only the key, because crafting it uses up the recipe.
 - Q223: the Leto lizardmen give fangs (CT_0: ratman heads).

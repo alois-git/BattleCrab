@@ -324,9 +324,15 @@ impl GeoEngine {
     /// both ends, and both ends must see the probe. Going through the probe is what lets a
     /// creature look over a small bump or down from a ledge. A closed door always blocks
     /// the sight.
+    ///
+    /// Under a ceiling less than 100 units high, as in the Cruma Tower, the probe of a close
+    /// target touches the ceiling. So a target this close is also seen when one can walk
+    /// straight to it.
     pub fn can_see_target(&self, x: i32, y: i32, z: i32, tx: i32, ty: i32, tz: i32) -> bool {
+        let is_close = ((tx - x) as f64).hypot((ty - y) as f64) <= SIGHT_PROBE_DISTANCE;
         !self.doors.is_sight_blocked((x, y, z), (tx, ty, tz))
-            && self.is_terrain_transparent(x, y, z, tx, ty, tz)
+            && (self.is_terrain_transparent(x, y, z, tx, ty, tz)
+                || is_close && self.can_move_to_target(x, y, z, tx, ty, tz))
     }
 
     /// The sight line of [`Self::can_see_target`], as if every door were open.
@@ -972,6 +978,29 @@ mod tests {
                 "{from:?} should see {to:?}"
             );
         }
+    }
+
+    /// A Delu Lizardman Shaman in a cave and an Excuro in the Cruma Tower. The ceilings are
+    /// 72 and 96 units high.
+    #[test]
+    fn a_close_target_is_seen_under_a_low_ceiling() {
+        let g = GeoEngine::load(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../dist/game/data/geodata"
+        )));
+        for (from, to) in [
+            ((68424, 165896, -3443), (68424, 165896, -3448)),
+            ((24211, 117309, -12176), (24256, 117306, -12176)),
+        ] {
+            assert!(
+                g.can_see_target(from.0, from.1, from.2, to.0, to.1, to.2),
+                "{from:?} should see {to:?}"
+            );
+        }
+        assert!(
+            !g.can_see_target(24211, 117309, -12080, 24256, 117306, -12176),
+            "the floor above stays out of sight"
+        );
     }
 
     #[test]

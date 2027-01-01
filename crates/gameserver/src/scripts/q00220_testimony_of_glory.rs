@@ -80,20 +80,9 @@ const RITUAL_BOX: i32 = 3237;
 const MARK_OF_GLORY: i32 = 3203;
 const ORC: i32 = 3;
 
-const SONS_OF_VOLTAR: [(i32, i32, i32, i32); 2] = [
-    (PASHIKA_SON_OF_VOLTAR, 80117, 120039, -2259),
-    (VULTUS_SON_OF_VOLTAR, 80058, 120038, -2259),
-];
-const ENKU_ORC_OVERLORDS: [(i32, i32, i32, i32); 4] = [
-    (ENKU_ORC_OVERLORD, 19894, 189743, -3074),
-    (ENKU_ORC_OVERLORD, 19869, 189800, -3059),
-    (ENKU_ORC_OVERLORD, 19818, 189818, -3047),
-    (ENKU_ORC_OVERLORD, 19753, 189837, -3027),
-];
-const MAKUM_BUGBEAR_THUGS: [(i32, i32, i32, i32); 2] = [
-    (MAKUM_BUGBEAR_THUG, -94292, 110781, -3701),
-    (MAKUM_BUGBEAR_THUG, -94293, 110861, -3701),
-];
+const SONS_OF_VOLTAR: [i32; 2] = [PASHIKA_SON_OF_VOLTAR, VULTUS_SON_OF_VOLTAR];
+const ENKU_ORC_OVERLORDS: [i32; 4] = [ENKU_ORC_OVERLORD; 4];
+const MAKUM_BUGBEAR_THUGS: [i32; 2] = [MAKUM_BUGBEAR_THUG; 2];
 
 const CHIANTA_SECOND_TASK_MIN_LEVEL: i32 = 38;
 
@@ -110,18 +99,18 @@ impl Q00220TestimonyOfGlory {
     }
 }
 
-/// Spawns the group for 200 seconds, unless one of its members is still alive.
-fn spawn_group(ctx: &mut QuestCtx, group: &Mutex<Vec<i32>>, members: &[(i32, i32, i32, i32)]) {
+/// The chief calls the group to his side for 200 seconds, unless one of its members is
+/// still alive.
+fn spawn_group(ctx: &mut QuestCtx, group: &Mutex<Vec<i32>>, members: &[i32]) {
     let mut group = group.lock().unwrap_or_else(|e| e.into_inner());
     if group.iter().any(|&oid| !ctx.is_oid_dead(oid)) {
         return;
     }
-    group.clear();
-    for &(npc_id, x, y, z) in members {
-        if let Some(oid) = ctx.add_spawn(npc_id, x, y, z, 0, false, 200000) {
-            group.push(oid);
-        }
-    }
+    let chief = ctx.npc;
+    *group = members
+        .iter()
+        .filter_map(|&npc_id| ctx.add_spawn_at_object(npc_id, chief, true, 200_000))
+        .collect();
 }
 
 /// Called when a scepter is handed over. With the other four, the quest goes to condition
@@ -358,7 +347,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
                 &mut htmltext,
                 (SCEPTER_OF_TUREK, KASMAN_LETTER_2),
                 ("30501-07.htm", "30501-06.htm"),
-                (-94294, 110818, -3563),
+                (-94294, 110818, -3696),
             ),
             "30501-08.htm" => letter_event(
                 ctx,
@@ -379,7 +368,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
                 &mut htmltext,
                 (SCEPTER_OF_ENKU, MANAKIA_LETTER_2),
                 ("30515-07.htm", "30515-06.htm"),
-                (19815, 189703, -3032),
+                (12805, 189249, -3601),
             ),
             "30615-04.htm" => {
                 if ctx.is_started() && ctx.has_quest_items(&[MANAKIA_LETTER_1]) {
@@ -560,7 +549,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
                         if cond > 3 {
                             if ctx.has_quest_items(&[MANAKIA_LETTER_2]) {
                                 htmltext = "30616-02.htm".into();
-                                ctx.remove_radar(19815, 189703, -3032);
+                                ctx.remove_radar(12805, 189249, -3601);
                             } else if ctx.has_quest_items(&[GLOVE_OF_KEPRA]) {
                                 htmltext = "30616-05.htm".into();
                                 spawn_group(ctx, &self.enku_orc_overlords, &ENKU_ORC_OVERLORDS);
@@ -590,7 +579,7 @@ impl QuestScript for Q00220TestimonyOfGlory {
                         if cond > 3 {
                             if ctx.has_quest_items(&[KASMAN_LETTER_2]) {
                                 htmltext = "30617-02.htm".into();
-                                ctx.remove_radar(-94294, 110818, -3563);
+                                ctx.remove_radar(-94294, 110818, -3696);
                             } else if ctx.has_quest_items(&[GLOVE_OF_BURAI]) {
                                 htmltext = "30617-04.htm".into();
                                 spawn_group(ctx, &self.makum_bugbear_thugs, &MAKUM_BUGBEAR_THUGS);

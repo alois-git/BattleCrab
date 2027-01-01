@@ -457,6 +457,12 @@ fn q00220_testimony_of_glory() {
     event_page!(w, rx, kepra, Q, "30616-05.htm", "30616-05.htm");
     let overlords = npcs_of(&mut w, 27082);
     assert_eq!(overlords.len(), 4);
+    for overlord in overlords {
+        assert!(
+            crate::geo::distance::within_2d(&w, overlord, kepra, 300.0),
+            "the overlords stand beside Kepra"
+        );
+    }
     for _ in 0..4 {
         kill_with(&mut w, 27082, &[]);
     }
