@@ -98,14 +98,15 @@ fn the_castles_share_the_siege_times_of_a_weekend() {
 
         crate::game_loop::siege::schedule_all_at_boot(&mut world);
 
-        let on = |time: SiegeTime| {
-            world
-                .castles
-                .iter()
-                .filter(|c| time_of_week(c.siege_date) == time)
-                .count()
-        };
-        assert_eq!((on(SATURDAY_20), on(SUNDAY_16)), (5, 4), "{offset_hours} h");
+        let mut castles_by_date = std::collections::BTreeMap::new();
+        for castle in &world.castles {
+            let time = time_of_week(castle.siege_date);
+            assert!(time == SATURDAY_20 || time == SUNDAY_16, "{offset_hours} h");
+            *castles_by_date.entry(castle.siege_date).or_insert(0) += 1;
+        }
+        // From Friday evening on, the first possible time is on Sunday.
+        let castles_from_first_date: Vec<i32> = castles_by_date.into_values().collect();
+        assert_eq!(castles_from_first_date, [5, 4], "{offset_hours} h");
         let earliest = commons::util::now_millis() + DAY_MS;
         assert!(
             world
