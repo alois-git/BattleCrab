@@ -18,6 +18,7 @@ use crate::model;
 
 /// How close a player must be to talk to an NPC.
 pub(crate) const INTERACTION_DISTANCE: f64 = 250.0;
+const PET_WINDOW_DISTANCE: f64 = 150.0;
 
 /// Whether the attacker may attack the target without Ctrl. Clicks, normal attacks and
 /// harmful skills all use this.
@@ -94,6 +95,21 @@ pub(crate) fn can_interact(world: &World, player_object_id: i32, npc_object_id: 
         return false;
     }
     crate::geo::distance::within_3d(world, player_object_id, npc_object_id, INTERACTION_DISTANCE)
+}
+
+/// Whether the player must walk before a click opens the window of this NPC. For the
+/// player's own pet the height does not matter, and a servitor opens from everywhere.
+pub(crate) fn is_too_far_to_open(world: &World, player_object_id: i32, npc_object_id: i32) -> bool {
+    if crate::game_loop::servitor::owner_of(world, npc_object_id) != Some(player_object_id) {
+        return !can_interact(world, player_object_id, npc_object_id);
+    }
+    crate::game_loop::servitor::summon_type(world, npc_object_id) == 2
+        && !crate::geo::distance::within_2d(
+            world,
+            player_object_id,
+            npc_object_id,
+            PET_WINDOW_DISTANCE,
+        )
 }
 
 /// Whether the player has already selected this object. A second click then attacks, talks
@@ -621,9 +637,7 @@ pub(crate) fn interact_with_npc(
     // walked to first, a servitor is not. The Sin Eater also says something.
     if crate::game_loop::servitor::owner_of(world, npc_object_id) == Some(object_id) {
         let summon_type = crate::game_loop::servitor::summon_type(world, npc_object_id);
-        if summon_type == 2
-            && !crate::geo::distance::within_2d(world, object_id, npc_object_id, 150.0)
-        {
+        if is_too_far_to_open(world, object_id, npc_object_id) {
             crate::game_loop::combat::start_interact_intent(world, object_id, npc_object_id);
             return;
         }
@@ -658,7 +672,7 @@ pub(crate) fn interact_with_npc(
         }
         return;
     }
-    if !can_interact(world, object_id, npc_object_id) {
+    if is_too_far_to_open(world, object_id, npc_object_id) {
         crate::game_loop::combat::start_interact_intent(world, object_id, npc_object_id);
         return;
     }

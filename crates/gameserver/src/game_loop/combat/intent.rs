@@ -1019,6 +1019,12 @@ fn player_interact_think(world: &mut World, object_id: i32) {
     let Some(client_id) = helpers::client_for_player(world, object_id) else {
         return;
     };
+    // The walk only looks at the distance on the map. An NPC on another floor can be right
+    // above the player and still be too far away, and walking again would never end.
+    if super::target::is_too_far_to_open(world, object_id, target_object_id) {
+        helpers::send_action_failed(world, client_id);
+        return;
+    }
     // The player has walked up to the NPC. Attackable targets never come here.
     super::target::interact_with_npc(world, client_id, object_id, target_object_id);
 }

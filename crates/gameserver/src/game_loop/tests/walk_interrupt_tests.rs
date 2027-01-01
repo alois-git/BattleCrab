@@ -542,6 +542,21 @@ fn a_walk_to_talk_or_cast_goes_round_the_wall() {
     ));
 }
 
+#[test]
+fn a_click_on_an_npc_on_another_floor_does_nothing() {
+    let (mut world, _db, _l) = debuff_world();
+    let mut rx = ingame_caster(&mut world, WALKER_CLIENT, WALKER, 0, 0);
+    add_test_npc(&mut world, NPC_OID, 99100, "Folk", 5, 10, 0, 300);
+    drain(&mut rx);
+
+    combat::target::interact_with_npc(&mut world, WALKER_CLIENT, WALKER, NPC_OID);
+
+    assert!(!is_walking(&world, WALKER));
+    assert!(!world.objects.has_component::<Intent>(&WALKER));
+    let answers: Vec<u8> = drain(&mut rx).iter().map(|packet| packet[0]).collect();
+    assert_eq!(answers, [opcodes::ACTION_FAIL]);
+}
+
 // Flying and swimming NPCs.
 
 /// Ground at height 0 around a creature that starts at height 200.
