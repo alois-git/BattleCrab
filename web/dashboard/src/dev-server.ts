@@ -6,12 +6,16 @@
  * (docs/DASHBOARD.md §9).
  *
  *   Terminal 1:  cargo run -p dashboard_api
- *   Terminal 2:  bun run dev
+ *   Terminal 2:  bun run dev          the website, http://localhost:3000
+ *                bun run dev:admin    the admin page, http://localhost:3001
  */
-import index from "../index.html";
+import adminPage from "../admin.html";
+import website from "../index.html";
 
-const API_TARGET = process.env.DASHBOARD_API ?? "http://127.0.0.1:8080";
-const PORT = Number(process.env.PORT ?? 3000);
+// `bun run dev:admin` serves the admin page, which has its own API port.
+const isAdminPage = process.env.DASHBOARD_PAGE === "admin";
+const API_TARGET = process.env.DASHBOARD_API ?? `http://127.0.0.1:${isAdminPage ? 8081 : 8080}`;
+const PORT = Number(process.env.PORT ?? (isAdminPage ? 3001 : 3000));
 
 const server = Bun.serve({
   port: PORT,
@@ -58,7 +62,7 @@ const server = Bun.serve({
     },
 
     // Everything else is the SPA; Bun handles HMR for it.
-    "/*": index,
+    "/*": isAdminPage ? adminPage : website,
   },
 });
 

@@ -65,9 +65,14 @@ const DEFAULT_SMTP_FROM: &str = "BattleCrab <no-reply@battlecrab.com>";
 /// `web/dashboard/build.ts`).
 pub const TURNSTILE_SECRET_ENV: &str = "DASHBOARD_TURNSTILE_SECRET";
 
+#[derive(Clone)]
 pub struct DashboardConfig {
     pub bind_address: String,
     pub port: u16,
+
+    /// `AdminBindAddress` and `AdminPort`: where the admin page listens. Port 0 turns it off.
+    pub admin_bind_address: String,
+    pub admin_port: u16,
 
     /// `StatusChannelAddress`: the login server's status channel (`host:port`). When it is
     /// empty, `/server/status` always reports offline.
@@ -218,6 +223,8 @@ impl DashboardConfig {
         Self {
             bind_address: p.get_string("BindAddress", "0.0.0.0"),
             port: p.get_int("Port", 8080) as u16,
+            admin_bind_address: p.get_string("AdminBindAddress", "127.0.0.1"),
+            admin_port: p.get_int("AdminPort", 8081) as u16,
             public_base_url: p.get_string("PublicBaseUrl", "http://localhost:8080"),
             site_base_url: p.get_string("SiteBaseUrl", "https://battlecrab.com"),
             allowed_origins: p.get_string("AllowedOrigins", "battlecrab.com"),

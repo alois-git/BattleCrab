@@ -21,13 +21,8 @@ import {
   useInvalidateAudit,
 } from "../components/IpBans";
 import { Alert, Button, Field, Panel, Spinner, StatusBadge, cx } from "../components/ui";
-import {
-  ApiError,
-  type ConnectedClient,
-  type ConnectedClients,
-  type IpBanInput,
-  api,
-} from "../lib/api";
+import { adminApi } from "../lib/adminApi";
+import { ApiError, type ConnectedClient, type ConnectedClients, type IpBanInput } from "../lib/api";
 import {
   FIRST_DIR,
   SERVICE_LABEL,
@@ -78,7 +73,7 @@ function useServerNow(data: ConnectedClients | undefined, receivedAt: number): n
 export function Audit() {
   const list = useQuery({
     queryKey: ["admin", "monitor", "clients"],
-    queryFn: api.admin.monitor.clients,
+    queryFn: adminApi.monitor.clients,
     refetchInterval: REFRESH_MS,
     placeholderData: (previous) => previous,
   });
@@ -558,7 +553,7 @@ function ClientActions({
   const [done, setDone] = useState<ReactNode>(null);
 
   const disconnect = useMutation({
-    mutationFn: () => api.admin.monitor.disconnect(c),
+    mutationFn: () => adminApi.monitor.disconnect(c),
     onSuccess: () => {
       setMode("idle");
       setDone("Disconnected.");
@@ -566,7 +561,7 @@ function ClientActions({
     },
   });
   const ban = useMutation({
-    mutationFn: (input: IpBanInput) => api.admin.ipBans.create(input, true),
+    mutationFn: (input: IpBanInput) => adminApi.ipBans.create(input, true),
     onSuccess: (created) => {
       setMode("idle");
       setDone(createdSummary(created, true));

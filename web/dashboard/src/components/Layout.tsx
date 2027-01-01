@@ -161,28 +161,48 @@ function Brand() {
   );
 }
 
-export function Header({ account }: { account?: Account | null }) {
+/** The header of the admin page (src/AdminApp.tsx). The sections are in AdminNav. */
+export function AdminHeader({ account }: { account?: Account | null }) {
+  const logout = useLogout();
+  return (
+    <header className="sticky top-0 z-40 px-4 pt-4">
+      <div
+        className="glass glass-sheen mx-auto flex max-w-5xl items-center gap-2 rounded-2xl
+                   px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
+      >
+        <Brand />
+        <span className="text-sm text-(--text-muted)">Administration</span>
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+          {account && (
+            <>
+              <span
+                className="mx-2 hidden max-w-[24ch] truncate text-sm text-(--text-muted) md:inline"
+                title={account.email ?? undefined}
+              >
+                {account.email}
+              </span>
+              <Button
+                variant="ghost"
+                onClick={() => logout.mutate()}
+                loading={logout.isPending}
+                className="px-2.5 py-2 text-xs sm:px-3"
+              >
+                Log out
+              </Button>
+            </>
+          )}
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function useLogout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const location = useLocation();
-  const [menuOpen, setMenuOpen] = useState(false);
 
-  // Navigating (from a menu link or anywhere else) closes the menu; without
-  // this the panel would sit open over the page the user just moved to.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the path is not read in the body — it IS the trigger; any navigation closes the menu
-  useEffect(() => setMenuOpen(false), [location.pathname]);
-
-  // Escape closes, matching what everyone expects of an overlay.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
-
-  const logout = useMutation({
+  return useMutation({
     mutationFn: () => api.logout(),
     // onSettled, not onSuccess: if the request fails we are still logging out
     // locally, and leaving the UI signed in would strand the user.
@@ -219,6 +239,28 @@ export function Header({ account }: { account?: Account | null }) {
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
     },
   });
+}
+
+export function Header({ account }: { account?: Account | null }) {
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Navigating (from a menu link or anywhere else) closes the menu; without
+  // this the panel would sit open over the page the user just moved to.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the path is not read in the body — it IS the trigger; any navigation closes the menu
+  useEffect(() => setMenuOpen(false), [location.pathname]);
+
+  // Escape closes, matching what everyone expects of an overlay.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  const logout = useLogout();
 
   return (
     <header className="sticky top-0 z-40 px-4 pt-4">
@@ -237,8 +279,6 @@ export function Header({ account }: { account?: Account | null }) {
             {account ? (
               <>
                 <NavItem to="/account">Account</NavItem>
-                {/* Cosmetic only — the server 403s a non-admin regardless. */}
-                {account.isAdmin && <NavItem to="/admin">Admin</NavItem>}
                 {/* An address is far longer than the login name this replaced, so
                     it is truncated rather than allowed to push the nav around. */}
                 <span
@@ -321,7 +361,6 @@ export function Header({ account }: { account?: Account | null }) {
                     {account.email}
                   </span>
                   <MenuItem to="/account">Account</MenuItem>
-                  {account.isAdmin && <MenuItem to="/admin">Admin</MenuItem>}
                   <button
                     type="button"
                     onClick={() => logout.mutate()}
@@ -437,11 +476,11 @@ export function Footer() {
  * `100dvh + header` tall and every route scrolled by exactly the header's
  * height (82px) even when the content fit with room to spare.
  */
-export function Page({ account, children }: { account?: Account | null; children: ReactNode }) {
+export function Page({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <Background />
-      <Header account={account} />
+      {header}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 sm:pt-8">{children}</main>
       <Footer />
     </div>

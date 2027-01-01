@@ -1,12 +1,14 @@
 /**
- * Production build. Output lands in `dist/`, which `rust-embed` bakes into the
+ * Production build of the public website (`dist/`) and the admin page
+ * (`dist-admin/`). `rust-embed` bakes both into the
  * dashboard_api binary at compile time — so this must run *before* `cargo build`
  * (see docs/DASHBOARD.md §9).
  */
-import { rm } from "node:fs/promises";
+import { rename, rm } from "node:fs/promises";
 import tailwind from "bun-plugin-tailwind";
 
-const outdir = "./dist";
+const WEBSITE = "./dist";
+const ADMIN_PAGE = "./dist-admin";
 
 // Sourcemaps are opt-in: `dist/` is embedded into the Rust binary, and the map
 // is several times the size of the bundle itself.
@@ -29,44 +31,57 @@ const apiBaseUrl = process.env.API_BASE_URL ?? "https://api.battlecrab.com/api/v
 // the real key and grep the output to prove the substitution happened.
 const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "1x00000000000000000000AA";
 
-await rm(outdir, { recursive: true, force: true });
+async function build(page: string, outdir: string, apiBase: string) {
+  await rm(outdir, { recursive: true, force: true });
 
-const result = await Bun.build({
-  entrypoints: ["./index.html"],
-  outdir,
-  target: "browser",
-  minify: true,
-  sourcemap: sourcemap ? "linked" : "none",
-  // Without this React bundles its development build — bigger, and with dev-only
-  // warnings and slower reconciliation.
-  define: {
-    "process.env.NODE_ENV": JSON.stringify("production"),
-    // A bare identifier, not process.env.* — see the comment in src/lib/api.ts.
-    __API_BASE__: JSON.stringify(apiBaseUrl),
-    __TURNSTILE_SITE_KEY__: JSON.stringify(turnstileSiteKey),
-  },
-  // Content-hashed asset names, so everything except index.html can be cached
-  // immutably (the cache headers in crates/dashboard_api/src/web.rs rely on it).
-  // Absolute asset URLs. Bun's default is relative ("./index-x.js"), which
-  // resolves against the page's path: a hard refresh or direct link to any
-  // nested route (/admin/accounts/:email, /admin/monitor) then asked for
-  // /admin/index-x.js, got index.html back through the SPA fallback, and
-  // rendered a blank page. The SPA is always served from the site root, by
-  // both the Rust binary and Cloudflare.
-  publicPath: "/",
-  naming: {
-    entry: "[dir]/[name].[ext]",
-    chunk: "[name]-[hash].[ext]",
-    asset: "[name]-[hash].[ext]",
-  },
-  plugins: [tailwind],
-});
+  const result = await Bun.build({
+    entrypoints: [page],
+    outdir,
+    target: "browser",
+    minify: true,
+    sourcemap: sourcemap ? "linked" : "none",
+    // Without this React bundles its development build — bigger, and with dev-only
+    // warnings and slower reconciliation.
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("production"),
+      // A bare identifier, not process.env.* — see the comment in src/lib/api.ts.
+      __API_BASE__: JSON.stringify(apiBase),
+      __TURNSTILE_SITE_KEY__: JSON.stringify(turnstileSiteKey),
+    },
+    // Content-hashed asset names, so everything except index.html can be cached
+    // immutably (the cache headers in crates/dashboard_api/src/web.rs rely on it).
+    // Absolute asset URLs. Bun's default is relative ("./index-x.js"), which
+    // resolves against the page's path: a hard refresh or direct link to any
+    // nested route (/admin/accounts/:email, /admin/monitor) then asked for
+    // /admin/index-x.js, got index.html back through the SPA fallback, and
+    // rendered a blank page. The SPA is always served from the site root, by
+    // both the Rust binary and Cloudflare.
+    publicPath: "/",
+    naming: {
+      entry: "[dir]/[name].[ext]",
+      chunk: "[name]-[hash].[ext]",
+      asset: "[name]-[hash].[ext]",
+    },
+    plugins: [tailwind],
+  });
 
-if (!result.success) {
-  console.error("build failed");
-  for (const log of result.logs) console.error(log);
-  process.exit(1);
+  if (!result.success) {
+    console.error("build failed");
+    for (const log of result.logs) console.error(log);
+    process.exit(1);
+  }
+
+  const total = result.outputs.reduce((sum, output) => sum + output.size, 0);
+  console.log(
+    `built ${result.outputs.length} files (${(total / 1024).toFixed(1)} KiB) -> ${outdir}`,
+  );
 }
+
+await build("./index.html", WEBSITE, apiBaseUrl);
+// The admin page's own server answers its API calls too, so they stay on the
+// same origin.
+await build("./admin.html", ADMIN_PAGE, "/api/v1");
+await rename(`${ADMIN_PAGE}/admin.html`, `${ADMIN_PAGE}/index.html`);
 
 // The link-preview card, copied rather than bundled.
 //
@@ -83,8 +98,6 @@ if (!(await ogImage.exists())) {
   console.error(`build failed: assets/${OG_IMAGE} is missing — run \`bun run og-image\``);
   process.exit(1);
 }
-await Bun.write(`${outdir}/${OG_IMAGE}`, ogImage);
+await Bun.write(`${WEBSITE}/${OG_IMAGE}`, ogImage);
 
-const total = result.outputs.reduce((sum, output) => sum + output.size, 0);
-console.log(`built ${result.outputs.length} files (${(total / 1024).toFixed(1)} KiB) -> ${outdir}`);
 console.log(`copied ${OG_IMAGE} (${(ogImage.size / 1024).toFixed(1)} KiB)`);

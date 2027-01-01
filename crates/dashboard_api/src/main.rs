@@ -106,9 +106,12 @@ async fn main() {
         }
     }
 
-    let addr: SocketAddr = format!("{}:{}", config.bind_address, config.port)
-        .parse()
-        .expect("BindAddress/Port must form a valid socket address");
+    let website_address = socket_address("BindAddress/Port", &config.bind_address, config.port);
+    let admin_address = socket_address(
+        "AdminBindAddress/AdminPort",
+        &config.admin_bind_address,
+        config.admin_port,
+    );
 
     if !config.public_base_url.starts_with("https://") {
         tracing::warn!(
@@ -120,7 +123,11 @@ async fn main() {
     // Never fatal: with monitoring unconfigured or broken the account
     // features still serve, and `/admin/monitor` answers 503.
     let monitor = dashboard_api::monitor::start(&config).await;
-    let state = Arc::new(App::new(db, config).with_monitor(monitor));
+    let admin_state = (config.admin_port != 0).then(|| {
+        let app = App::new(db.clone(), config.clone()).with_monitor(monitor);
+        Arc::new(app.without_secure_cookies())
+    });
+    let state = Arc::new(App::new(db, config));
 
     if !state.mailer.is_enabled() {
         // The dashboard works without mail, but nobody can reset a password or verify an
@@ -152,25 +159,37 @@ async fn main() {
             dashboard_api::config::TURNSTILE_SECRET_ENV,
         );
     }
-    let app = dashboard_api::app(state);
-
-    let listener = match tokio::net::TcpListener::bind(addr).await {
-        Ok(l) => l,
-        Err(e) => {
-            eprintln!("FATAL: cannot bind {addr}: {e}");
-            std::process::exit(1);
+    let website = serve("website", website_address, dashboard_api::app(state));
+    let result = match admin_state {
+        Some(state) => {
+            let admin_page = serve("admin page", admin_address, dashboard_api::admin_app(state));
+            tokio::try_join!(website, admin_page).map(|_| ())
         }
+        None => website.await,
     };
-    tracing::info!("dashboard listening on http://{addr}");
+    if let Err(e) = result {
+        tracing::error!("server error: {e}");
+        eprintln!("FATAL: {e}");
+        std::process::exit(1);
+    }
+}
+
+fn socket_address(keys: &str, host: &str, port: u16) -> SocketAddr {
+    format!("{host}:{port}")
+        .parse()
+        .unwrap_or_else(|_| panic!("{keys} must form a valid socket address"))
+}
+
+async fn serve(name: &str, address: SocketAddr, app: axum::Router) -> std::io::Result<()> {
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .map_err(|e| std::io::Error::new(e.kind(), format!("cannot bind {address}: {e}")))?;
+    tracing::info!("{name} listening on http://{address}");
 
     // ConnectInfo carries the peer address the rate limiter keys on.
-    if let Err(e) = axum::serve(
+    axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
     .await
-    {
-        tracing::error!("server error: {e}");
-        std::process::exit(1);
-    }
 }

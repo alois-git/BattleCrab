@@ -503,6 +503,8 @@ on "$DASHBOARD_HOST" sudo systemctl --no-pager --lines=5 status l2-dashboard.ser
 
 echo "==> Done. Logs: $REMOTE_PATH/dist/game/log/dashboard.log"
 echo "    Listening on $DASHBOARD_BIND_ADDRESS:$DASHBOARD_PORT"
+echo "    Admin page: on the server only (AdminBindAddress and AdminPort in Dashboard.ini)."
+echo "    Open it with: ssh -L 8081:localhost:8081 <user>@$DASHBOARD_HOST, then http://localhost:8081"
 if [[ -n "$CLOUDFLARE_TUNNEL_TOKEN" ]]; then
     echo "    Exposed publicly by cloudflared at $DASHBOARD_PUBLIC_URL"
 else

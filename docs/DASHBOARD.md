@@ -816,7 +816,7 @@ There is also no way to delete or rename a game account. Deleting one would orph
 ## 16. Admin panel (2026-07-23)
 
 Implemented on `feat/dashboard-admin`. An account-administration surface in the **same crate, same
-SPA, same session mechanism** as the player dashboard, gated on the master account's
+session mechanism** as the player dashboard, but on its own port and as its own page (§16.7), gated on the master account's
 `accounts.accessLevel`.
 
 ### 16.1 Decisions, against the stated criteria
@@ -837,8 +837,8 @@ listing but get nothing until the knob is lowered). No new tables (§3's constra
 feature adds zero storage), no role enum to migrate later. Finer-grained permissions can be layered
 on if a real need shows up; none is visible from here.
 
-**Same session, boolean to the client.** `/auth/me` now carries `isAdmin`; the SPA's `RequireAdmin`
-route guard and the header's Admin link key off it. The raw level number never leaves the API. The
+**Same session, boolean to the client.** `/auth/me` carries `isAdmin`; the admin page's `AdminOnly`
+guard keys off it. The raw level number never leaves the API. The
 guard is UX only — every `/admin/*` handler starts with `require_admin`, which re-reads the account
 per request, so demotion takes effect on the target's next call with no stale claim baked into a
 cookie.
@@ -885,11 +885,10 @@ only *after* password verification, so it is not an enumeration oracle).
 
 ### 16.4 Frontend
 
-Two routes in the existing SPA, reusing `Panel`/`Field`/`Button`/`Alert` and the query client:
+Routes of the admin page (`src/AdminApp.tsx`), reusing `Panel`/`Field`/`Button`/`Alert` and the query client:
 `/admin` (searchable, paged master list) and `/admin/accounts/:email` (master card with
 verify/ban actions; per-game-account cards with ban and password-reset, characters grouped under
-their account). Non-admins never see the nav link and get bounced by `RequireAdmin`; the server
-would 403 them regardless.
+their account). Non-admins only see the login; the server would 403 them regardless.
 
 **MVP additions (2026-07-23).** The master list became a real table with server-side column
 sorting: `?sort=` / `?dir=` on `GET /admin/accounts`, whitelisted through the `MasterSort` /
@@ -932,6 +931,26 @@ lands:
 - First commands: config reload and graceful restart; kick/announce ride the same channel later.
 - Each command logs actor + action like every §16 mutation, and lands in the audit table once §7's
   storage decision unlocks it.
+
+### 16.7 Apart from the public website (2027-01-01)
+
+The public website and the admin page are two listeners of one `dashboard_api` process:
+
+| | Website | Admin page |
+| --- | --- | --- |
+| Listens on | `BindAddress:Port` (8080) | `AdminBindAddress:AdminPort` (127.0.0.1:8081) |
+| API | `/auth`, `/account`, `/server/status` | `/auth` (login, logout, me), `/admin/*`, `/server/status` |
+| Page | `index.html` → `dist/` | `admin.html` → `dist-admin/` |
+
+- On the public port an admin address answers 404, and the website's scripts contain none of the
+  admin code. Tests check both (`the_website_has_no_admin_routes`, `tests/admin-split.test.ts`).
+- The Cloudflare Tunnel only forwards the public port, and `deploy-web.sh` only uploads `dist/`.
+  Open the admin page through an SSH tunnel: `ssh -L 8081:localhost:8081 user@server`, then
+  http://localhost:8081. A VPN address in `AdminBindAddress` works too.
+- It is plain HTTP, so its session cookie is not marked `Secure`. Some browsers would drop it.
+- `require_admin` still guards every handler: the port is a second lock, not a replacement.
+
+---
 
 ## 17. Bot protection — Cloudflare Turnstile (2026-08-14)
 

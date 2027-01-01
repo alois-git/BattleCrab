@@ -10,13 +10,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, type SubmitEvent, useState } from "react";
 
+import { adminApi } from "../lib/adminApi";
 import {
   ApiError,
   type ConnectedClient,
   type IpBan,
   type IpBanCreated,
   type IpBanInput,
-  api,
 } from "../lib/api";
 import { BAN_DURATIONS, banCovers, banScope, formatExpiry } from "../lib/audit";
 import { Alert, Button, Field, LabeledSelect, Panel, Spinner, StatusBadge, cx } from "./ui";
@@ -196,7 +196,7 @@ export function BanForm({
 /* --------------------------------- Section -------------------------------- */
 
 export function IpBansSection({ clients }: { clients: ConnectedClient[] }) {
-  const list = useQuery({ queryKey: IP_BANS_KEY, queryFn: api.admin.ipBans.list });
+  const list = useQuery({ queryKey: IP_BANS_KEY, queryFn: adminApi.ipBans.list });
   const invalidate = useInvalidateAudit();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -204,7 +204,7 @@ export function IpBansSection({ clients }: { clients: ConnectedClient[] }) {
 
   const create = useMutation({
     mutationFn: (v: { ban: IpBanInput; disconnect: boolean }) =>
-      api.admin.ipBans.create(v.ban, v.disconnect),
+      adminApi.ipBans.create(v.ban, v.disconnect),
     onSuccess: (created, v) => {
       setAdding(false);
       setNotice(createdSummary(created, v.disconnect));
@@ -327,7 +327,7 @@ function EditBanPanel({
 }) {
   const invalidate = useInvalidateAudit();
   const update = useMutation({
-    mutationFn: (input: IpBanInput) => api.admin.ipBans.update(ban?.ip ?? "", input),
+    mutationFn: (input: IpBanInput) => adminApi.ipBans.update(ban?.ip ?? "", input),
     onSuccess: async () => {
       await invalidate();
       onDone();
@@ -370,7 +370,7 @@ function BanRow({
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const remove = useMutation({
-    mutationFn: () => api.admin.ipBans.remove(ban.ip),
+    mutationFn: () => adminApi.ipBans.remove(ban.ip),
     onSuccess: invalidate,
   });
 

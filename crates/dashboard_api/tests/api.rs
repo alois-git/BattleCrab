@@ -30,6 +30,8 @@ fn test_config() -> DashboardConfig {
         log_search_concurrency: 2,
         bind_address: "127.0.0.1".into(),
         port: 0,
+        admin_bind_address: "127.0.0.1".into(),
+        admin_port: 0,
         public_base_url: "http://localhost".into(),
         site_base_url: "https://battlecrab.com".into(),
         allowed_origins: "battlecrab.com".into(),
@@ -63,12 +65,29 @@ fn test_config() -> DashboardConfig {
     }
 }
 
+/// The website, with the admin routes answered by the admin page's own server.
+fn website_and_admin_page(state: Arc<App>) -> axum::Router {
+    let admin_page = dashboard_api::admin_app(state.clone());
+    dashboard_api::app(state).layer(axum::middleware::from_fn(
+        move |request: Request<Body>, next: axum::middleware::Next| {
+            let admin_page = admin_page.clone();
+            async move {
+                if request.uri().path().starts_with("/api/v1/admin") {
+                    admin_page.oneshot(request).await.unwrap()
+                } else {
+                    next.run(request).await
+                }
+            }
+        },
+    ))
+}
+
 async fn test_app() -> (axum::Router, TestPool) {
     let pool = TestPool::migrated().await;
     let db: DatabaseConnection = pool.db.clone();
 
     let state = Arc::new(App::new(db, test_config()));
-    (dashboard_api::app(state), pool)
+    (website_and_admin_page(state), pool)
 }
 
 /// Like `test_app`, but `/server/status` asks the status channel at `channel`
@@ -79,7 +98,7 @@ async fn test_app_with_status_channel(channel: &str) -> (axum::Router, TestPool)
     let mut config = test_config();
     config.status_channel_address = channel.to_string();
     let state = Arc::new(App::new(db, config));
-    (dashboard_api::app(state), pool)
+    (website_and_admin_page(state), pool)
 }
 
 /// Stand in for the login server's status channel: accept one connection,
@@ -2079,7 +2098,7 @@ async fn test_app_with_turnstile() -> (axum::Router, TestPool) {
     let db: DatabaseConnection = pool.db.clone();
     let mut state = App::new(db, test_config());
     state.turnstile = dashboard_api::turnstile::TurnstileVerifier::for_tests("secret", &url);
-    (dashboard_api::app(Arc::new(state)), pool)
+    (website_and_admin_page(Arc::new(state)), pool)
 }
 
 /// `post`, with the client identity Cloudflare's tunnel would attach.
@@ -2360,7 +2379,7 @@ async fn test_app_with_monitor(
         7,
     ));
     let state = Arc::new(App::new(db, test_config()).with_monitor(Some(monitor.clone())));
-    (dashboard_api::app(state), pool, monitor)
+    (website_and_admin_page(state), pool, monitor)
 }
 
 /// Stand in for a server's monitor channel: record each request line, answer
@@ -3022,7 +3041,7 @@ async fn test_app_with_logs_at(
             .with_log_search(Some(ls.clone()))
             .with_monitor(Some(monitor)),
     );
-    (dashboard_api::app(state), pool, ls)
+    (website_and_admin_page(state), pool, ls)
 }
 
 fn write_game_log(root: &ScratchRoot) {
@@ -3384,4 +3403,43 @@ async fn logs_from_a_target_answering_as_another_service_are_refused() {
         body.to_string().contains("check MonitorTargets"),
         "got {body}"
     );
+}
+
+// ---------------------------------------------------------------------------
+// The website and the admin page are two servers (docs/DASHBOARD.md §16.7)
+// ---------------------------------------------------------------------------
+
+async fn status_of(app: axum::Router, path: &str) -> StatusCode {
+    let request = Request::builder().uri(path).body(Body::empty()).unwrap();
+    app.oneshot(request).await.unwrap().status()
+}
+
+#[tokio::test]
+async fn the_website_has_no_admin_routes() {
+    let pool = TestPool::migrated().await;
+    let state = Arc::new(App::new(pool.db.clone(), test_config()));
+    for path in [
+        "/api/v1/admin/accounts",
+        "/api/v1/admin/monitor/services",
+        "/api/v1/admin/ip-bans",
+        "/api/v1/admin/logs/streams",
+    ] {
+        let website = dashboard_api::app(state.clone());
+        assert_eq!(status_of(website, path).await, StatusCode::NOT_FOUND);
+        let admin_page = dashboard_api::admin_app(state.clone());
+        assert_eq!(status_of(admin_page, path).await, StatusCode::UNAUTHORIZED);
+    }
+}
+
+#[tokio::test]
+async fn the_admin_page_has_no_player_routes() {
+    let pool = TestPool::migrated().await;
+    let state = Arc::new(App::new(pool.db.clone(), test_config()));
+    for path in ["/api/v1/account/characters", "/api/v1/auth/register"] {
+        let admin_page = dashboard_api::admin_app(state.clone());
+        assert_eq!(status_of(admin_page, path).await, StatusCode::NOT_FOUND);
+    }
+    let admin_page = dashboard_api::admin_app(state);
+    let me = status_of(admin_page, "/api/v1/auth/me").await;
+    assert_eq!(me, StatusCode::UNAUTHORIZED);
 }

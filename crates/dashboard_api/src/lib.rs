@@ -76,11 +76,12 @@ fn cors_layer(state: &AppState) -> CorsLayer {
         .max_age(Duration::from_secs(600))
 }
 
+/// The public website and its API. It has no admin routes: those are in [`admin_app`].
 pub fn app(state: AppState) -> Router {
     // Layer order matters: CORS is outermost so that *error* responses carry the
     // headers too. Without that a 401 or 429 reaches the browser as an opaque
     // "network error" and the SPA cannot show why the request failed.
-    let api = routes::api_router()
+    let api = routes::website_router()
         // Only for the API, because the website itself only answers GET requests. OPTIONS
         // requests pass, so that browsers can ask for permission.
         .layer(axum::middleware::from_fn(csrf::require_custom_header))
@@ -88,7 +89,20 @@ pub fn app(state: AppState) -> Router {
 
     Router::new()
         .nest("/api/v1", api)
-        .fallback(web::serve_spa)
+        .fallback(web::serve_website)
+        .layer(CompressionLayer::new())
+        .layer(TraceLayer::new_for_http())
+        .with_state(state)
+}
+
+/// The admin page and its API, for `AdminBindAddress` and `AdminPort`. No other website may
+/// call it, so it has no CORS rules.
+pub fn admin_app(state: AppState) -> Router {
+    let api = routes::admin_router().layer(axum::middleware::from_fn(csrf::require_custom_header));
+
+    Router::new()
+        .nest("/api/v1", api)
+        .fallback(web::serve_admin_page)
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())
         .with_state(state)

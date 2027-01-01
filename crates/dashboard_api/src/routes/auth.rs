@@ -16,12 +16,17 @@ use crate::error::{ApiError, ApiResult};
 use crate::routes::{client_ip, current_account, validate_email, validate_password};
 use crate::state::AppState;
 
-pub fn router() -> Router<AppState> {
+/// Logging in and out, which the admin page needs too.
+pub fn session_router() -> Router<AppState> {
     Router::new()
-        .route("/register", axum::routing::post(register))
         .route("/login", axum::routing::post(login))
         .route("/logout", axum::routing::post(logout))
         .route("/me", axum::routing::get(me))
+}
+
+pub fn router() -> Router<AppState> {
+    session_router()
+        .route("/register", axum::routing::post(register))
         .route(
             "/resend-verification",
             axum::routing::post(resend_verification),

@@ -1,74 +1,25 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { Page } from "./components/Layout";
-import { Spinner } from "./components/ui";
-import { ApiError } from "./lib/api";
+import { Header, Page } from "./components/Layout";
+import { PageSpinner } from "./components/ui";
+import { queryClient } from "./lib/queryClient";
 import { useAccount } from "./lib/session";
 import { ThemeProvider } from "./lib/theme";
 import { AccountPage } from "./pages/AccountPage";
-import { AdminAccountDetail, AdminAccounts } from "./pages/Admin";
-import { Audit } from "./pages/Audit";
-import { Logs } from "./pages/Logs";
-import { Monitoring } from "./pages/Monitoring";
 import { Login, Register } from "./pages/Auth";
 import { ForgotPassword, ResetPassword } from "./pages/PasswordReset";
 import { VerifyEmail } from "./pages/VerifyEmail";
 import { Landing } from "./pages/Landing";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 30_000,
-      refetchOnWindowFocus: false,
-      // A 401 means the session is gone; retrying just delays the redirect.
-      // `unavailable` is a feature switched off in the server's config, which
-      // no retry will change — retrying only delays saying so.
-      retry: (failureCount, error) =>
-        !(error instanceof ApiError && (error.status === 401 || error.code === "unavailable")) &&
-        failureCount < 2,
-    },
-  },
-});
-
 function RequireAuth({ children }: { children: ReactNode }) {
   const account = useAccount();
   const location = useLocation();
 
-  if (account.isPending) {
-    return (
-      <div className="grid place-items-center py-24 text-(--text-muted)">
-        <Spinner className="size-6" />
-      </div>
-    );
-  }
+  if (account.isPending) return <PageSpinner />;
   if (!account.data) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-  return <>{children}</>;
-}
-
-/**
- * Gates the /admin routes on `isAdmin`. UX only — every /admin API call is
- * re-checked server-side, so this hides pages that could only render errors.
- * A signed-in non-admin lands on /account rather than a 403 dead end.
- */
-function RequireAdmin({ children }: { children: ReactNode }) {
-  const account = useAccount();
-
-  if (account.isPending) {
-    return (
-      <div className="grid place-items-center py-24 text-(--text-muted)">
-        <Spinner className="size-6" />
-      </div>
-    );
-  }
-  if (!account.data) {
-    return <Navigate to="/login" replace />;
-  }
-  if (!account.data.isAdmin) {
-    return <Navigate to="/account" replace />;
   }
   return <>{children}</>;
 }
@@ -84,7 +35,7 @@ function Shell() {
   const account = useAccount();
 
   return (
-    <Page account={account.data}>
+    <Page header={<Header account={account.data} />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route
@@ -116,46 +67,6 @@ function Shell() {
             <RequireAuth>
               <AccountPage />
             </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <RequireAdmin>
-              <AdminAccounts />
-            </RequireAdmin>
-          }
-        />
-        <Route
-          path="/admin/accounts/:email"
-          element={
-            <RequireAdmin>
-              <AdminAccountDetail />
-            </RequireAdmin>
-          }
-        />
-        <Route
-          path="/admin/monitor"
-          element={
-            <RequireAdmin>
-              <Monitoring />
-            </RequireAdmin>
-          }
-        />
-        <Route
-          path="/admin/audit"
-          element={
-            <RequireAdmin>
-              <Audit />
-            </RequireAdmin>
-          }
-        />
-        <Route
-          path="/admin/logs"
-          element={
-            <RequireAdmin>
-              <Logs />
-            </RequireAdmin>
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />

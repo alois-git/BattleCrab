@@ -15,9 +15,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type SubmitEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
+import { adminApi } from "../lib/adminApi";
 import {
   ApiError,
-  api,
   type AdminGameAccount,
   type AdminMasterSummary,
   type AdminSortDir,
@@ -89,7 +89,7 @@ export function AdminAccounts() {
 
   const list = useQuery({
     queryKey: ["admin", "accounts", query, offset, sort, dir],
-    queryFn: () => api.admin.accounts(query, offset, PAGE_SIZE, sort, dir),
+    queryFn: () => adminApi.accounts(query, offset, PAGE_SIZE, sort, dir),
     // Typing a new search resets paging; keeping the previous page on screen
     // while the next loads stops the list from flashing empty.
     placeholderData: (previous) => previous,
@@ -355,7 +355,7 @@ function CreateGameAccountPanel({
   const [password, setPassword] = useState("");
 
   const create = useMutation({
-    mutationFn: () => api.admin.createGameAccount(login, password),
+    mutationFn: () => adminApi.createGameAccount(login, password),
     onSuccess: () => {
       invalidate();
       onCreated();
@@ -426,7 +426,7 @@ export function AdminAccountDetail() {
 
   const detail = useQuery({
     queryKey: ["admin", "account", email],
-    queryFn: () => api.admin.account(email),
+    queryFn: () => adminApi.account(email),
   });
 
   return (
@@ -491,11 +491,11 @@ function MasterCard({ master }: { master: AdminMasterSummary }) {
   const invalidate = useInvalidateAdmin();
 
   const verify = useMutation({
-    mutationFn: () => api.admin.verifyMaster(master.email),
+    mutationFn: () => adminApi.verifyMaster(master.email),
     onSuccess: invalidate,
   });
   const setLevel = useMutation({
-    mutationFn: (level: number) => api.admin.setMasterAccessLevel(master.email, level),
+    mutationFn: (level: number) => adminApi.setMasterAccessLevel(master.email, level),
     onSuccess: invalidate,
   });
 
@@ -558,7 +558,7 @@ function GameAccountCard({
   const banned = gameAccount.accessLevel < 0;
 
   const setLevel = useMutation({
-    mutationFn: (level: number) => api.admin.setGameAccountAccessLevel(gameAccount.login, level),
+    mutationFn: (level: number) => adminApi.setGameAccountAccessLevel(gameAccount.login, level),
     onSuccess: invalidate,
   });
 
@@ -638,7 +638,7 @@ function ResetPasswordRow({ login }: { login: string }) {
   const [password, setPassword] = useState("");
 
   const reset = useMutation({
-    mutationFn: () => api.admin.setGameAccountPassword(login, password),
+    mutationFn: () => adminApi.setGameAccountPassword(login, password),
     onSuccess: () => {
       setPassword("");
       setOpen(false);

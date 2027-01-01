@@ -86,6 +86,12 @@ impl App {
         self
     }
 
+    /// For the admin page, which is opened over plain HTTP, mostly through an SSH tunnel.
+    pub fn without_secure_cookies(mut self) -> Self {
+        self.secure_cookies = false;
+        self
+    }
+
     /// Attach a running monitor. Separate from [`App::new`] because opening
     /// `metrics.db` is async and optional.
     pub fn with_monitor(mut self, monitor: Option<Arc<crate::monitor::Monitor>>) -> Self {

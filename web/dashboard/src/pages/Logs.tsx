@@ -14,7 +14,8 @@ import { type SubmitEvent, useEffect, useMemo, useState } from "react";
 
 import { AdminNav } from "../components/AdminNav";
 import { Alert, Button, Field, LabeledSelect, Panel, Spinner, cx } from "../components/ui";
-import { ApiError, api, type LogHit, type LogSearchParams, type TargetAnswer } from "../lib/api";
+import { adminApi } from "../lib/adminApi";
+import { ApiError, type LogHit, type LogSearchParams, type TargetAnswer } from "../lib/api";
 import { formatBytes } from "../lib/chart";
 
 const RANGES = [
@@ -53,7 +54,7 @@ function errorText(error: unknown): string {
 export function Logs() {
   const streams = useQuery({
     queryKey: ["admin", "logs", "streams"],
-    queryFn: api.admin.logs.streams,
+    queryFn: adminApi.logs.streams,
   });
 
   const [service, setService] = useState("");
@@ -86,7 +87,7 @@ export function Logs() {
   const results = useInfiniteQuery({
     queryKey: ["admin", "logs", "search", submitted],
     queryFn: ({ pageParam }) =>
-      api.admin.logs.search({ ...submitted!, cursor: pageParam ?? undefined }),
+      adminApi.logs.search({ ...submitted!, cursor: pageParam ?? undefined }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.cursor,
     enabled: submitted !== null,

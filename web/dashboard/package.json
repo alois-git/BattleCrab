@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun run --hot src/dev-server.ts",
+    "dev:admin": "DASHBOARD_PAGE=admin bun run --hot src/dev-server.ts",
     "build": "bun run build.ts",
     "og-image": "bun run scripts/og-image.ts",
     "typecheck": "tsc --noEmit",

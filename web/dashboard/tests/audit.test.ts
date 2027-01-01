@@ -15,7 +15,7 @@ import type { Browser } from "playwright";
 
 import type { ConnectedClient, ConnectedClients, IpBans } from "../src/lib/api";
 
-const DIST = new URL("../dist", import.meta.url).pathname;
+const DIST = new URL("../dist-admin", import.meta.url).pathname;
 const distBuilt = await Bun.file(`${DIST}/index.html`).exists();
 
 let browser: Browser | null = null;

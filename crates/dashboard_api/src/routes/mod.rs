@@ -15,10 +15,16 @@ use crate::db::accounts::{self, Account};
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-pub fn api_router() -> Router<AppState> {
+pub fn website_router() -> Router<AppState> {
     Router::new()
         .nest("/auth", auth::router())
         .nest("/account", account::router())
+        .merge(status::router())
+}
+
+pub fn admin_router() -> Router<AppState> {
+    Router::new()
+        .nest("/auth", auth::session_router())
         .nest("/admin", admin::router())
         .nest("/admin/monitor", monitor::router())
         .nest("/admin/ip-bans", ip_bans::router())
@@ -184,6 +190,8 @@ mod tests {
             log_search_concurrency: 2,
             bind_address: "127.0.0.1".into(),
             port: 0,
+            admin_bind_address: String::new(),
+            admin_port: 0,
             public_base_url: "http://localhost".into(),
             site_base_url: "http://localhost:3000".into(),
             allowed_origins: "battlecrab.com".into(),

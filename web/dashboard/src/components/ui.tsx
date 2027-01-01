@@ -108,6 +108,15 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
+/** Shown instead of a page while the session is being looked up. */
+export function PageSpinner() {
+  return (
+    <div className="grid place-items-center py-24 text-(--text-muted)">
+      <Spinner className="size-6" />
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /* Field                                                                      */
 /* -------------------------------------------------------------------------- */

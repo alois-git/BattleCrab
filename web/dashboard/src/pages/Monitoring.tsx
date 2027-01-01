@@ -15,9 +15,9 @@ import { useState } from "react";
 import { AdminNav } from "../components/AdminNav";
 import { type ChartLine, LineChart } from "../components/LineChart";
 import { Alert, Panel, Spinner, cx } from "../components/ui";
+import { adminApi } from "../lib/adminApi";
 import {
   ApiError,
-  api,
   type MonitorSeries,
   type MonitorService,
   type MonitorServiceStatus,
@@ -69,7 +69,7 @@ export function Monitoring() {
 
   const services = useQuery({
     queryKey: ["admin", "monitor", "services"],
-    queryFn: api.admin.monitor.services,
+    queryFn: adminApi.monitor.services,
     refetchInterval: 5_000,
   });
   const pollMs = (services.data?.pollSeconds ?? 5) * 1000;
@@ -81,7 +81,7 @@ export function Monitoring() {
     queryFn: () => {
       const to = Date.now();
       const from = to - rangeMs;
-      return api.admin.monitor.series(tab, from, to, MAX_POINTS);
+      return adminApi.monitor.series(tab, from, to, MAX_POINTS);
     },
     refetchInterval: refetchMs,
     placeholderData: (previous, previousQuery) =>

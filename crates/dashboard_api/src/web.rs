@@ -1,5 +1,5 @@
-//! Serves the website. Release builds contain its files, and debug builds read them from
-//! disk (DASHBOARD.md §9).
+//! Serves the website and the admin page. Release builds contain their files, and debug
+//! builds read them from disk (DASHBOARD.md §9).
 
 use axum::http::{StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
@@ -7,14 +7,26 @@ use rust_embed::RustEmbed;
 
 #[derive(RustEmbed)]
 #[folder = "../../web/dashboard/dist"]
-struct Assets;
+struct Website;
+
+#[derive(RustEmbed)]
+#[folder = "../../web/dashboard/dist-admin"]
+struct AdminPage;
+
+pub async fn serve_website(uri: Uri) -> Response {
+    serve::<Website>(uri)
+}
+
+pub async fn serve_admin_page(uri: Uri) -> Response {
+    serve::<AdminPage>(uri)
+}
 
 /// Static file if one matches, otherwise `index.html` so client-side routes
 /// survive a hard refresh.
-pub async fn serve_spa(uri: Uri) -> Response {
+fn serve<Files: RustEmbed>(uri: Uri) -> Response {
     let path = uri.path().trim_start_matches('/');
 
-    if let Some(response) = asset(path) {
+    if let Some(response) = asset::<Files>(path) {
         return response;
     }
 
@@ -23,7 +35,7 @@ pub async fn serve_spa(uri: Uri) -> Response {
         return (StatusCode::NOT_FOUND, "not found").into_response();
     }
 
-    asset("index.html").unwrap_or_else(|| {
+    asset::<Files>("index.html").unwrap_or_else(|| {
         (
             StatusCode::NOT_FOUND,
             "frontend not built — run `bun run build` in web/dashboard",
@@ -32,8 +44,8 @@ pub async fn serve_spa(uri: Uri) -> Response {
     })
 }
 
-fn asset(path: &str) -> Option<Response> {
-    let file = Assets::get(path)?;
+fn asset<Files: RustEmbed>(path: &str) -> Option<Response> {
+    let file = Files::get(path)?;
     let mime = mime_guess::from_path(path).first_or_octet_stream();
 
     // Hashed filenames can be cached hard. The two that are NOT hashed cannot
