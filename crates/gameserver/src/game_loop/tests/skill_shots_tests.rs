@@ -102,7 +102,12 @@ fn charge(world: &mut World, shot: ShotType) {
 /// Cast `skill_id` on the first mob and return the damage both mobs took.
 /// The rolls are fixed for each target: no critical, no resist, no block.
 fn cast_and_measure(world: &mut World, skill_id: i32) -> (f64, f64) {
-    let hp = |world: &World| (nvit(world, FIRST_MOB).cur_hp, nvit(world, SECOND_MOB).cur_hp);
+    let hp = |world: &World| {
+        (
+            nvit(world, FIRST_MOB).cur_hp,
+            nvit(world, SECOND_MOB).cur_hp,
+        )
+    };
     let before = hp(world);
     use_magic(world, 1, CASTER, skill_id, true, false);
     world.clear_forced_rolls();
@@ -229,7 +234,10 @@ fn a_servitors_shot_boosts_every_target() {
             zero_random_damage(&mut world, servitor);
             world.objects.add_components(&servitor, charged_shots);
             let skill = world.data.skill_data.get(skill_id, 1).unwrap().clone();
-            let before = (nvit(&world, FIRST_MOB).cur_hp, nvit(&world, SECOND_MOB).cur_hp);
+            let before = (
+                nvit(&world, FIRST_MOB).cur_hp,
+                nvit(&world, SECOND_MOB).cur_hp,
+            );
             crate::game_loop::npc::cast::start_cast(&mut world, servitor, FIRST_MOB, &skill);
             world.clear_forced_rolls();
             let per_target: &[i32] = if skill_id == NUKE {
@@ -239,7 +247,10 @@ fn a_servitors_shot_boosts_every_target() {
             };
             world.force_rolls(per_target.iter().chain(per_target).copied());
             advance_ticks(&mut world, 60);
-            let shots = *world.objects.get_component::<ChargedShots>(&servitor).unwrap();
+            let shots = *world
+                .objects
+                .get_component::<ChargedShots>(&servitor)
+                .unwrap();
             (
                 before.0 - nvit(&world, FIRST_MOB).cur_hp,
                 before.1 - nvit(&world, SECOND_MOB).cur_hp,
@@ -248,15 +259,24 @@ fn a_servitors_shot_boosts_every_target() {
         };
         let (plain, _, _) = damage_with_shots(NO_SHOTS);
         let (first, second, left) = damage_with_shots(charged_shots);
-        assert!(plain > 0.0 && first > plain, "{spent_shot:?}: {first} / {plain}");
-        assert_eq!(second, first, "{spent_shot:?}: the second target gets it too");
+        assert!(
+            plain > 0.0 && first > plain,
+            "{spent_shot:?}: {first} / {plain}"
+        );
+        assert_eq!(
+            second, first,
+            "{spent_shot:?}: the second target gets it too"
+        );
         let is_left = |was_charged: bool, shot: ShotType| was_charged && shot != spent_shot;
         assert_eq!(
             (left.soulshot, left.spiritshot, left.blessed_spiritshot),
             (
                 is_left(charged_shots.soulshot, ShotType::Soulshots),
                 is_left(charged_shots.spiritshot, ShotType::Spiritshots),
-                is_left(charged_shots.blessed_spiritshot, ShotType::BlessedSpiritshots),
+                is_left(
+                    charged_shots.blessed_spiritshot,
+                    ShotType::BlessedSpiritshots
+                ),
             ),
             "{spent_shot:?}: only this one is spent"
         );

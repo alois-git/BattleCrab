@@ -16,11 +16,18 @@ pub(crate) fn move_fees_to_won_ranges(world: &mut World, winner: Cabal) {
     if winner == Cabal::None {
         return;
     }
-    let is_won: Vec<bool> =
-        (0..FESTIVAL_COUNT).map(|id| records::leading_side(world, id) == winner).collect();
+    let is_won: Vec<bool> = (0..FESTIVAL_COUNT)
+        .map(|id| records::leading_side(world, id) == winner)
+        .collect();
     let pools = &mut world.seven_signs.festival_accumulated_bonus;
-    let weight_sum: i64 = (0..FESTIVAL_COUNT).filter(|&id| is_won[id]).map(|id| SHARE_WEIGHTS[id]).sum();
-    let moved: i64 = (0..FESTIVAL_COUNT).filter(|&id| !is_won[id]).map(|id| i64::from(pools[id])).sum();
+    let weight_sum: i64 = (0..FESTIVAL_COUNT)
+        .filter(|&id| is_won[id])
+        .map(|id| SHARE_WEIGHTS[id])
+        .sum();
+    let moved: i64 = (0..FESTIVAL_COUNT)
+        .filter(|&id| !is_won[id])
+        .map(|id| i64::from(pools[id]))
+        .sum();
     if weight_sum == 0 || moved == 0 {
         return;
     }
@@ -71,7 +78,9 @@ pub(super) fn claim(world: &mut World, key: RoomKey, client_id: u32, player: i32
         return "bonus_does_not_fit";
     }
     let records = world.festival.records.get_mut(&cycle).expect("found above");
-    let record = records.get_mut(&record_index(key.side, key.festival_id)).expect("found above");
+    let record = records
+        .get_mut(&record_index(key.side, key.festival_id))
+        .expect("found above");
     record.claimed_ids.push(player);
     super::store_players_with_festival(world, &[player], &[key]);
     "bonus_paid"

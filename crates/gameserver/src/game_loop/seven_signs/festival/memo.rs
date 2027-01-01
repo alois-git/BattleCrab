@@ -26,7 +26,10 @@ pub(crate) fn read(world: &World, player: i32) -> Option<Memo> {
         }),
         _ => None,
     };
-    Some(Memo { entered_at_ms, room })
+    Some(Memo {
+        entered_at_ms,
+        room,
+    })
 }
 
 pub(super) fn write(world: &mut World, player: i32, memo: Memo) {

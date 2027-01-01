@@ -48,7 +48,10 @@ fn duel_world() -> (World, UnboundedReceiver<bytes::Bytes>) {
 }
 
 fn set_max_hp(world: &mut World, creature: i32) {
-    let vitals = world.objects.get_component_mut::<Vitals>(&creature).unwrap();
+    let vitals = world
+        .objects
+        .get_component_mut::<Vitals>(&creature)
+        .unwrap();
     (vitals.max_hp, vitals.cur_hp) = (MAX_HP, f64::from(MAX_HP));
 }
 
@@ -77,9 +80,15 @@ fn a_hit_interrupts_twice_as_often_as_its_share_of_max_hp() {
             let (mut world, mut rx) = duel_world();
             start_player_cast(&mut world, magic_type);
             drain(&mut rx);
-            assert!(!interrupts(&mut world, CASTER, damage, chance_percent), "{damage}");
+            assert!(
+                !interrupts(&mut world, CASTER, damage, chance_percent),
+                "{damage}"
+            );
             set_max_hp(&mut world, CASTER);
-            assert!(interrupts(&mut world, CASTER, damage, chance_percent - 1), "{damage}");
+            assert!(
+                interrupts(&mut world, CASTER, damage, chance_percent - 1),
+                "{damage}"
+            );
             let interrupted = server_packets::sm_ids::YOUR_CASTING_HAS_BEEN_INTERRUPTED;
             assert!(has_sm(&drain(&mut rx), interrupted));
         }

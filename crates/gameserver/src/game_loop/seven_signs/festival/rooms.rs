@@ -24,7 +24,11 @@ struct Hall {
 
 impl Hall {
     const fn new(corners: [Point2d; 4], z_min: i32) -> Self {
-        Self { corners, z_min, z_max: z_min + 200 }
+        Self {
+            corners,
+            z_min,
+            z_max: z_min + 200,
+        }
     }
 
     fn contains(&self, (x, y, z): Point3d) -> bool {
@@ -45,22 +49,106 @@ impl Hall {
 }
 
 const DAWN_HALLS: [Hall; FESTIVAL_COUNT] = [
-    Hall::new([(-80270, 112110), (-78103, 112104), (-78102, 114242), (-80244, 114241)], -4944),
-    Hall::new([(-77253, 112709), (-75111, 112708), (-75105, 114849), (-77243, 114846)], -4936),
-    Hall::new([(-74924, 110871), (-72691, 110878), (-72680, 113134), (-74917, 113137)], -4942),
-    Hall::new([(-77019, 109073), (-74876, 109073), (-74877, 111213), (-77022, 111240)], -4930),
-    Hall::new([(-79959, 108433), (-77835, 108438), (-77781, 110609), (-79968, 110586)], -4940),
+    Hall::new(
+        [
+            (-80270, 112110),
+            (-78103, 112104),
+            (-78102, 114242),
+            (-80244, 114241),
+        ],
+        -4944,
+    ),
+    Hall::new(
+        [
+            (-77253, 112709),
+            (-75111, 112708),
+            (-75105, 114849),
+            (-77243, 114846),
+        ],
+        -4936,
+    ),
+    Hall::new(
+        [
+            (-74924, 110871),
+            (-72691, 110878),
+            (-72680, 113134),
+            (-74917, 113137),
+        ],
+        -4942,
+    ),
+    Hall::new(
+        [
+            (-77019, 109073),
+            (-74876, 109073),
+            (-74877, 111213),
+            (-77022, 111240),
+        ],
+        -4930,
+    ),
+    Hall::new(
+        [
+            (-79959, 108433),
+            (-77835, 108438),
+            (-77781, 110609),
+            (-79968, 110586),
+        ],
+        -4940,
+    ),
 ];
 const DUSK_HALLS: [Hall; FESTIVAL_COUNT] = [
-    Hall::new([(-81238, 87263), (-79149, 87266), (-79153, 89422), (-81239, 89412)], -5188),
-    Hall::new([(-78234, 87871), (-76168, 87870), (-76153, 89989), (-78224, 89997)], -5194),
-    Hall::new([(-75913, 86060), (-73841, 86086), (-73802, 88185), (-75910, 88182)], -5195),
-    Hall::new([(-77995, 84262), (-75893, 84260), (-75903, 86366), (-77992, 86384)], -5204),
-    Hall::new([(-81025, 83608), (-78909, 83606), (-78914, 85780), (-81036, 85777)], -5195),
+    Hall::new(
+        [
+            (-81238, 87263),
+            (-79149, 87266),
+            (-79153, 89422),
+            (-81239, 89412),
+        ],
+        -5188,
+    ),
+    Hall::new(
+        [
+            (-78234, 87871),
+            (-76168, 87870),
+            (-76153, 89989),
+            (-78224, 89997),
+        ],
+        -5194,
+    ),
+    Hall::new(
+        [
+            (-75913, 86060),
+            (-73841, 86086),
+            (-73802, 88185),
+            (-75910, 88182),
+        ],
+        -5195,
+    ),
+    Hall::new(
+        [
+            (-77995, 84262),
+            (-75893, 84260),
+            (-75903, 86366),
+            (-77992, 86384),
+        ],
+        -5204,
+    ),
+    Hall::new(
+        [
+            (-81025, 83608),
+            (-78909, 83606),
+            (-78914, 85780),
+            (-81036, 85777),
+        ],
+        -5195,
+    ),
 ];
 
 fn hall(key: RoomKey) -> &'static Hall {
-    let halls = if key.side == Cabal::Dawn { &DAWN_HALLS } else { &DUSK_HALLS };
+    let halls = if key.side == Cabal::Dawn {
+        &DAWN_HALLS
+    } else {
+        &DUSK_HALLS
+    };
     &halls[key.festival_id]
 }
 
@@ -113,7 +201,11 @@ pub(crate) struct Room {
 }
 
 fn guide_id(key: RoomKey) -> i32 {
-    let first = if key.side == Cabal::Dawn { FIRST_DAWN_GUIDE } else { FIRST_DUSK_GUIDE };
+    let first = if key.side == Cabal::Dawn {
+        FIRST_DAWN_GUIDE
+    } else {
+        FIRST_DUSK_GUIDE
+    };
     first + key.festival_id as i32
 }
 
@@ -122,7 +214,10 @@ fn number(template: &NpcTemplate, name: &str) -> Option<i32> {
 }
 
 fn point(template: &NpcTemplate, name: &str) -> Option<Point2d> {
-    Some((number(template, &format!("{name}x"))?, number(template, &format!("{name}y"))?))
+    Some((
+        number(template, &format!("{name}x"))?,
+        number(template, &format!("{name}y"))?,
+    ))
 }
 
 fn four_points(template: &NpcTemplate, prefix: &str) -> Option<[Point2d; 4]> {
@@ -150,10 +245,19 @@ pub(crate) fn room(npc_data: &NpcData, key: RoomKey) -> Option<Room> {
             number(guide, "SibylPosY")?,
             number(guide, "SibylPosZ")?,
         ),
-        exit: (number(witch, "escape_x")?, number(witch, "escape_y")?, floor_z),
+        exit: (
+            number(witch, "escape_x")?,
+            number(witch, "escape_y")?,
+            floor_z,
+        ),
         floor_z,
         corner_leaders: four_points(witch, "battle1_")?,
-        corner_archers: [archers_of(1)?, archers_of(2)?, archers_of(3)?, archers_of(4)?],
+        corner_archers: [
+            archers_of(1)?,
+            archers_of(2)?,
+            archers_of(3)?,
+            archers_of(4)?,
+        ],
         middle_archers: four_points(witch, "stair_")?,
         troops: four_points(witch, "battle2_")?,
         monsters: RoomMonsters {

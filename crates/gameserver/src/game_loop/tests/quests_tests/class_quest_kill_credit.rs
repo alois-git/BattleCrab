@@ -43,7 +43,11 @@ fn hunt(items: &[i32]) -> Hunt {
         ingame_player(&mut world, 3, STRANGER, 0, 0, 0),
     ];
     add_quest_items(&mut world, &quest_rows(items.iter().copied()));
-    Hunt { world, first_rx, _others_rx: others_rx }
+    Hunt {
+        world,
+        first_rx,
+        _others_rx: others_rx,
+    }
 }
 
 fn knights(count: usize) -> Hunt {
@@ -82,7 +86,11 @@ impl Hunt {
     }
 
     fn move_to(&mut self, player: i32, x: i32) {
-        self.world.objects.get_component_mut::<Position>(&player).unwrap().x = x;
+        self.world
+            .objects
+            .get_component_mut::<Position>(&player)
+            .unwrap()
+            .x = x;
     }
 
     fn hold(&mut self, player: i32, weapon: i32) {
@@ -127,7 +135,11 @@ fn a_second_quest_holder_spoils_the_monster_for_both() {
     let untouched_spider = hunt.monster(POISON_SPIDER);
     hunt.hit(SECOND, untouched_spider);
     hunt.kill(SECOND, untouched_spider);
-    assert_eq!(hunt.count(SECOND, KNIGHTS_SPIDER_LEG), 1, "the next monster is a fresh start");
+    assert_eq!(
+        hunt.count(SECOND, KNIGHTS_SPIDER_LEG),
+        1,
+        "the next monster is a fresh start"
+    );
 }
 
 /// The killer must be within 1500 of the monster, the paid player can be anywhere.
@@ -138,7 +150,11 @@ fn only_the_distance_of_the_killer_counts() {
     hunt.hit(FIRST, spider);
     hunt.move_to(STRANGER, 2000);
     hunt.kill(STRANGER, spider);
-    assert_eq!(hunt.count(FIRST, KNIGHTS_SPIDER_LEG), 0, "the killer is too far");
+    assert_eq!(
+        hunt.count(FIRST, KNIGHTS_SPIDER_LEG),
+        0,
+        "the killer is too far"
+    );
 
     let spider = hunt.monster(POISON_SPIDER);
     hunt.hit(FIRST, spider);
@@ -153,7 +169,13 @@ fn only_the_distance_of_the_killer_counts() {
 fn a_monster_killed_by_the_first_blow_pays() {
     let mut hunt = knights(1);
     let spider = hunt.monster(POISON_SPIDER);
-    crate::game_loop::combat::npc_receive_damage(&mut hunt.world, spider, FIRST, 1_000_000.0, false);
+    crate::game_loop::combat::npc_receive_damage(
+        &mut hunt.world,
+        spider,
+        FIRST,
+        1_000_000.0,
+        false,
+    );
     assert_eq!(hunt.count(FIRST, KNIGHTS_SPIDER_LEG), 1);
 }
 
@@ -210,12 +232,20 @@ fn q00401_every_hit_needs_the_sword_and_pets_do_not_count() {
     hunt.hold(FIRST, RUSTED_BRONZE_SWORD);
     hunt.hit(FIRST, spider);
     hunt.kill(FIRST, spider);
-    assert_eq!(hunt.count(FIRST, WARRIORS_SPIDER_LEG), 0, "one hit without the sword");
+    assert_eq!(
+        hunt.count(FIRST, WARRIORS_SPIDER_LEG),
+        0,
+        "one hit without the sword"
+    );
 
     let spider = hunt.monster(POISON_SPIDER);
     hunt.pet_hits(FIRST, spider);
     hunt.kill(FIRST, spider);
-    assert_eq!(hunt.count(FIRST, WARRIORS_SPIDER_LEG), 0, "only the pet hit it");
+    assert_eq!(
+        hunt.count(FIRST, WARRIORS_SPIDER_LEG),
+        0,
+        "only the pet hit it"
+    );
 
     let spider = hunt.monster(POISON_SPIDER);
     hunt.pet_hits(FIRST, spider);
@@ -244,7 +274,10 @@ fn q00403_every_hit_needs_netis_weapon() {
     hunt.hit(FIRST, bandit);
     assert!(said(&drain(&mut hunt.first_rx), "You childish fool"));
     hunt.hit(FIRST, bandit);
-    assert!(!said(&drain(&mut hunt.first_rx), "You childish fool"), "only at the first hit");
+    assert!(
+        !said(&drain(&mut hunt.first_rx), "You childish fool"),
+        "only at the first hit"
+    );
     hunt.world.force_rolls([0]);
     hunt.kill(STRANGER, bandit);
     assert!(said(&drain(&mut hunt.first_rx), "this shameful incident"));
@@ -258,9 +291,15 @@ fn q00409_the_monsters_speak() {
     let warrior = hunt.monster(27032);
     drain(&mut hunt.first_rx);
     hunt.hit(FIRST, warrior);
-    assert!(said(&drain(&mut hunt.first_rx), "The sacred flame is ours!"));
+    assert!(said(
+        &drain(&mut hunt.first_rx),
+        "The sacred flame is ours!"
+    ));
     hunt.kill(FIRST, warrior);
-    assert!(said(&drain(&mut hunt.first_rx), "we shall never.. surrender"));
+    assert!(said(
+        &drain(&mut hunt.first_rx),
+        "we shall never.. surrender"
+    ));
     assert_eq!(quest_cond(&hunt.world, FIRST, ORACLE), Some(3));
 }
 
@@ -308,7 +347,11 @@ fn q00415_every_hit_needs_fists_but_only_the_last_blow_for_aren() {
     hunt.hold(FIRST, FIST);
     hunt.hit(FIRST, bear);
     hunt.kill(FIRST, bear);
-    assert_eq!(hunt.count(FIRST, KASHA_BEAR_CLAW), 0, "one hit with the sword");
+    assert_eq!(
+        hunt.count(FIRST, KASHA_BEAR_CLAW),
+        0,
+        "one hit with the sword"
+    );
     assert_eq!(quest_cond(&hunt.world, FIRST, MONK), Some(2));
 
     set_quest_cond(&mut hunt.world, FIRST, MONK, 17);
@@ -346,7 +389,11 @@ fn q00417_a_failed_spoil_counts_and_the_first_attacker_of_all_is_paid() {
     let bear = hunt.monster(HONEY_BEAR);
     spoil(&mut hunt, FIRST, bear);
     hunt.kill(FIRST, bear);
-    assert_eq!(hunt.count(FIRST, HONEY_JAR), 1, "the Spoil is the first hit");
+    assert_eq!(
+        hunt.count(FIRST, HONEY_JAR),
+        1,
+        "the Spoil is the first hit"
+    );
 
     let bear = hunt.monster(HONEY_BEAR);
     hunt.hit(FIRST, bear);

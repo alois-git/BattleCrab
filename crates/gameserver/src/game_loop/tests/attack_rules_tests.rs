@@ -174,7 +174,10 @@ fn a_hit_may_load_the_soulshot_of_a_monster() {
         world.objects.remove_component::<ShotsUsedInLife>(&monster);
         world.objects.add_components(
             &monster,
-            ShotsUsedInLife { soulshots: 1_000, spiritshots: 1_000 },
+            ShotsUsedInLife {
+                soulshots: 1_000,
+                spiritshots: 1_000,
+            },
         );
     }
     panic!("the soulshot was never spent");

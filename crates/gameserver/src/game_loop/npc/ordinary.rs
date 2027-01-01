@@ -46,7 +46,10 @@ pub(super) fn sight_range(template: &NpcTemplate) -> i32 {
 /// False for raid bosses and their minions, for guards, siege and festival
 /// monsters, for summons, and for monsters that a script or a GM controls.
 pub(crate) fn is_ordinary_monster(world: &World, npc_oid: i32) -> bool {
-    let Some(npc) = world.objects.get_component::<crate::model::npc::Npc>(&npc_oid) else {
+    let Some(npc) = world
+        .objects
+        .get_component::<crate::model::npc::Npc>(&npc_oid)
+    else {
         return false;
     };
     !npc.core_ai_disabled

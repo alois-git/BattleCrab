@@ -17,7 +17,11 @@ const TEST_OF_THE_DUELIST: &str = "Q00222_TestOfTheDuelist";
 
 /// A Knight in front of Hannavalt and Hollint.
 fn knight(level: i32) -> (World, Rx, i32, i32) {
-    let (mut w, rx, n) = setup(level, &[(DIAMOND, "Dimensional Diamond", false)], &[HANNAVALT, HOLLINT]);
+    let (mut w, rx, n) = setup(
+        level,
+        &[(DIAMOND, "Dimensional Diamond", false)],
+        &[HANNAVALT, HOLLINT],
+    );
     set_first_occupation(&mut w, KNIGHT);
     (w, rx, n[0], n[1])
 }
@@ -31,9 +35,18 @@ fn accept_trial_of_duty(w: &mut World, rx: &mut Rx, hannavalt: i32) -> Option<St
 fn each_level_group_gives_its_own_diamonds() {
     let (mut w, mut rx, hannavalt, hollint) = knight(37);
     let accepted = accept_trial_of_duty(&mut w, &mut rx, hannavalt);
-    assert_eq!(accepted, Some(page(TRIAL_OF_DUTY, "30109-04a.htm", hannavalt)));
+    assert_eq!(
+        accepted,
+        Some(page(TRIAL_OF_DUTY, "30109-04a.htm", hannavalt))
+    );
     assert_eq!(item_count(&w, PLAYER, DIAMOND), 45);
-    talk_and_click(&mut w, &mut rx, hollint, TESTIMONY_OF_TRUST, &["30191-04.htm"]);
+    talk_and_click(
+        &mut w,
+        &mut rx,
+        hollint,
+        TESTIMONY_OF_TRUST,
+        &["30191-04.htm"],
+    );
     assert!(quest_started(&w, PLAYER, TESTIMONY_OF_TRUST));
     assert_eq!(item_count(&w, PLAYER, DIAMOND), 45 + 96);
 }
@@ -45,7 +58,10 @@ fn an_abandoned_quest_gives_no_second_diamonds() {
     quests::abandon_quest(&mut w, PLAYER, TRIAL_OF_DUTY);
     assert!(!quest_started(&w, PLAYER, TRIAL_OF_DUTY));
     let accepted = accept_trial_of_duty(&mut w, &mut rx, hannavalt);
-    assert_eq!(accepted, Some(page(TRIAL_OF_DUTY, "30109-04.htm", hannavalt)));
+    assert_eq!(
+        accepted,
+        Some(page(TRIAL_OF_DUTY, "30109-04.htm", hannavalt))
+    );
     assert!(quest_started(&w, PLAYER, TRIAL_OF_DUTY));
     assert_eq!(item_count(&w, PLAYER, DIAMOND), 45);
 }
@@ -54,10 +70,13 @@ fn an_abandoned_quest_gives_no_second_diamonds() {
 fn a_restart_gives_no_second_diamonds() {
     let (mut w, mut rx, hannavalt, _) = knight(35);
     accept_trial_of_duty(&mut w, &mut rx, hannavalt);
-    let saved = crate::game_loop::net::build_save_data(&w, PLAYER).expect("save data").variables;
+    let saved = crate::game_loop::net::build_save_data(&w, PLAYER)
+        .expect("save data")
+        .variables;
 
     let (mut w, mut rx, hannavalt, _) = knight(35);
-    w.objects.add_components(&PLAYER, PlayerVariables(saved.into_iter().collect()));
+    w.objects
+        .add_components(&PLAYER, PlayerVariables(saved.into_iter().collect()));
     accept_trial_of_duty(&mut w, &mut rx, hannavalt);
     assert!(quest_started(&w, PLAYER, TRIAL_OF_DUTY));
     assert_eq!(item_count(&w, PLAYER, DIAMOND), 0);
@@ -67,14 +86,21 @@ fn a_restart_gives_no_second_diamonds() {
 #[test]
 fn the_second_quest_of_a_level_group_gives_none() {
     const WARRIOR: i32 = 1;
-    let (mut w, mut rx, n) = setup(39, &[(DIAMOND, "Dimensional Diamond", false)], &[30623, 30624]);
+    let (mut w, mut rx, n) = setup(
+        39,
+        &[(DIAMOND, "Dimensional Diamond", false)],
+        &[30623, 30624],
+    );
     set_first_occupation(&mut w, WARRIOR);
     talk(&mut w, &mut rx, n[0], TEST_OF_THE_DUELIST);
     event(&mut w, &mut rx, TEST_OF_THE_DUELIST, "30623-07.htm");
     assert_eq!(item_count(&w, PLAYER, DIAMOND), 72);
     talk(&mut w, &mut rx, n[1], TEST_OF_THE_CHAMPION);
     let accepted = event(&mut w, &mut rx, TEST_OF_THE_CHAMPION, "30624-06.htm");
-    assert_eq!(accepted, Some(page(TEST_OF_THE_CHAMPION, "30624-06.htm", n[1])));
+    assert_eq!(
+        accepted,
+        Some(page(TEST_OF_THE_CHAMPION, "30624-06.htm", n[1]))
+    );
     assert_eq!(item_count(&w, PLAYER, DIAMOND), 72);
 }
 

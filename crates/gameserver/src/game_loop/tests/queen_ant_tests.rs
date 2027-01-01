@@ -255,9 +255,15 @@ fn the_queen_answers_hits_with_her_skills() {
     assert_eq!(queen_hit(100, &[4]), Some((BRANDISH, true)));
     assert_eq!(queen_hit(100, &[5, 99]), None);
 
-    assert_eq!(answer_to_hit(NURSE_ANT, 400, None, &[4, 0]), Some((STRIKE, false)));
+    assert_eq!(
+        answer_to_hit(NURSE_ANT, 400, None, &[4, 0]),
+        Some((STRIKE, false))
+    );
     assert_eq!(answer_to_hit(NURSE_ANT, 400, None, &[5]), None);
-    assert_eq!(answer_to_hit(GUARD_ANT, 400, None, &[2, 0]), Some((STRIKE, false)));
+    assert_eq!(
+        answer_to_hit(GUARD_ANT, 400, None, &[2, 0]),
+        Some((STRIKE, false))
+    );
     assert_eq!(answer_to_hit(GUARD_ANT, 400, None, &[3]), None);
 }
 
@@ -270,7 +276,13 @@ fn the_queen_runs_to_a_fire_mage_and_strikes_them() {
     let _rx = ingame_player(&mut world, CID, PLAYER, x + 800, y, z);
     world.force_roll(69);
     quests::notify_attack_with_damage(
-        &mut world, PLAYER, queen, QUEEN_ANT, Some(BLAZE), false, 1.0,
+        &mut world,
+        PLAYER,
+        queen,
+        QUEEN_ANT,
+        Some(BLAZE),
+        false,
+        1.0,
     );
     let mut has_struck = false;
     for _ in 0..80 {
@@ -278,7 +290,10 @@ fn the_queen_runs_to_a_fire_mage_and_strikes_them() {
         has_struck |= cast_of(&world, queen) == Some((STRIKE, PLAYER));
     }
     assert!(has_struck);
-    assert_eq!(answer_to_hit(QUEEN_ANT, 400, Some(BLAZE), &[70, 99, 99]), None);
+    assert_eq!(
+        answer_to_hit(QUEEN_ANT, 400, Some(BLAZE), &[70, 99, 99]),
+        None
+    );
 }
 
 #[test]

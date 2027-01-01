@@ -72,7 +72,11 @@ pub(super) fn give_for_kill(
     }
     let class_id = helpers::player(world, leader).map_or(0, |player| player.class_id);
     let is_wizard = world.data.categories.contains("WIZARD_GROUP", class_id);
-    let range = if is_wizard { WIZARD_NEAR_CORPSE_RANGE } else { NEAR_CORPSE_RANGE };
+    let range = if is_wizard {
+        WIZARD_NEAR_CORPSE_RANGE
+    } else {
+        NEAR_CORPSE_RANGE
+    };
     let is_near_corpse = within_3d(world, leader, corpse, range);
     let is_lucky = world.roll(2) == 0;
     let count = offerings_for(monster, is_wizard, is_near_corpse, is_lucky);

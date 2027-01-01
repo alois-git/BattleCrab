@@ -31,7 +31,12 @@ pub(super) async fn save_fishing_championship(
     }
 }
 
-pub(super) async fn store_raid_points(db: &DatabaseConnection, char_id: i32, boss_id: i32, points: i32) {
+pub(super) async fn store_raid_points(
+    db: &DatabaseConnection,
+    char_id: i32,
+    boss_id: i32,
+    points: i32,
+) {
     use entity::character_raid_points::{ActiveModel, Column, Entity};
     warn_err(
         Entity::insert(ActiveModel {
@@ -51,7 +56,9 @@ pub(super) async fn store_raid_points(db: &DatabaseConnection, char_id: i32, bos
 
 pub(super) async fn clear_raid_points(db: &DatabaseConnection) {
     warn_err(
-        entity::character_raid_points::Entity::delete_many().exec(db).await,
+        entity::character_raid_points::Entity::delete_many()
+            .exec(db)
+            .await,
     );
 }
 

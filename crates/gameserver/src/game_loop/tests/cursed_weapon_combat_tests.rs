@@ -126,8 +126,14 @@ fn buffs_do_not_pass_between_a_cursed_weapon_holder_and_others() {
 
     let mut world = two_players();
     hold_cursed_weapon(&mut world, HOLDER);
-    assert!(!bless(&mut world, OTHER_CLIENT, OTHER, HOLDER), "to the holder");
-    assert!(!bless(&mut world, HOLDER_CLIENT, HOLDER, OTHER), "from the holder");
+    assert!(
+        !bless(&mut world, OTHER_CLIENT, OTHER, HOLDER),
+        "to the holder"
+    );
+    assert!(
+        !bless(&mut world, HOLDER_CLIENT, HOLDER, OTHER),
+        "from the holder"
+    );
 }
 
 /// The holder still buffs themselves and their own servitor. Somebody else's

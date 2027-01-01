@@ -86,7 +86,11 @@ fn an_attack_on_a_clean_player_keeps_the_flag_long() {
 
     world.tick += 100;
     pvp::update_pvp_status(&mut world, A);
-    assert_eq!(flag_ticks_left(&world, A), 400, "a later harmless act keeps it long");
+    assert_eq!(
+        flag_ticks_left(&world, A),
+        400,
+        "a later harmless act keeps it long"
+    );
 
     world.tick += 400;
     pvp::pvp_flag_tick(&mut world);
@@ -115,7 +119,10 @@ fn a_red_player_gets_no_karma_for_killing_a_flagged_one() {
     player_do_die(&mut world, B, A);
 
     let killer = player(&world, A);
-    assert_eq!((killer.karma, killer.pvp_kills, killer.pk_kills), (240, 1, 0));
+    assert_eq!(
+        (killer.karma, killer.pvp_kills, killer.pk_kills),
+        (240, 1, 0)
+    );
 }
 
 #[test]
@@ -188,7 +195,10 @@ fn a_red_player_restarts_outside_the_town() {
         let mut world = real_world();
         let position = world.objects.get_component_mut::<Position>(&A).unwrap();
         (position.x, position.y, position.z) = TALKING_ISLAND;
-        (player_mut(&mut world, A).karma, player_mut(&mut world, A).pk_kills) = (karma, pk_kills);
+        (
+            player_mut(&mut world, A).karma,
+            player_mut(&mut world, A).pk_kills,
+        ) = (karma, pk_kills);
         world.objects.get_component_mut::<Vitals>(&A).unwrap().dead = true;
         world.force_rolls([0; 20]);
         handle_request_restart_point(&mut world, A_CLIENT, &0i32.to_le_bytes());
@@ -198,18 +208,30 @@ fn a_red_player_restarts_outside_the_town() {
     };
     let world = real_world();
     let points = |name: &str| {
-        let region = world.data.map_region.region_by_name(name).expect("a region");
+        let region = world
+            .data
+            .map_region
+            .region_by_name(name)
+            .expect("a region");
         (region.respawn_points.clone(), region.chaotic_points.clone())
     };
     let (island_town, island_outskirts) = points("talking_island_town");
     let (_, floran_outskirts) = points("floran_town");
     let is_near = |(x, y): (i32, i32), points: &[(i32, i32, i32)]| {
-        points.iter().any(|p| (p.0 - x).abs() <= 100 && (p.1 - y).abs() <= 100)
+        points
+            .iter()
+            .any(|p| (p.0 - x).abs() <= 100 && (p.1 - y).abs() <= 100)
     };
 
-    assert!(is_near(restart_with(0, 9), &island_town), "without karma the PKs do not matter");
+    assert!(
+        is_near(restart_with(0, 9), &island_town),
+        "without karma the PKs do not matter"
+    );
     assert!(is_near(restart_with(240, 4), &island_outskirts));
-    assert!(is_near(restart_with(240, 5), &floran_outskirts), "5 PKs are too many");
+    assert!(
+        is_near(restart_with(240, 5), &floran_outskirts),
+        "5 PKs are too many"
+    );
 }
 
 #[test]
@@ -231,9 +253,19 @@ fn a_resurrection_gives_a_lost_level_back_but_no_extra_hp() {
     let share = regained as f64 / lost as f64;
     assert!((share - 0.448).abs() < 0.001, "{regained} of {lost}");
     let level = player(&world, B).level;
-    assert_eq!(level, if player(&world, B).exp >= exp - 10 { 40 } else { 39 });
+    assert_eq!(
+        level,
+        if player(&world, B).exp >= exp - 10 {
+            40
+        } else {
+            39
+        }
+    );
     let vitals = world.objects.get_component::<Vitals>(&B).unwrap();
-    assert!((vitals.cur_hp / f64::from(vitals.max_hp) - 0.7).abs() < 0.01, "70 % HP");
+    assert!(
+        (vitals.cur_hp / f64::from(vitals.max_hp) - 0.7).abs() < 0.01,
+        "70 % HP"
+    );
 
     // The whole loss back gives the whole level back.
     let mut world = real_world();
@@ -249,7 +281,9 @@ fn a_free_death_leaves_nothing_of_an_older_one() {
     let mut world = real_world();
     player_mut(&mut world, B).lost_exp_on_death = 5000;
     player_mut(&mut world, B).charges = 3;
-    let flags = world.objects.get_component_mut::<model::components::space::ZoneFlags>(&B);
+    let flags = world
+        .objects
+        .get_component_mut::<model::components::space::ZoneFlags>(&B);
     flags.unwrap().mask = ZoneKind::Pvp.bit();
 
     player_do_die(&mut world, B, A);
@@ -267,7 +301,11 @@ fn lucky_saves_the_exp_of_a_newbie() {
         book.0.insert(LUCKY, 1);
         add_test_npc(&mut world, MONSTER, PLAIN_MONSTER, "Monster", 40, 100, 0, 0);
         player_do_die(&mut world, B, MONSTER);
-        assert_eq!(player(&world, B).lost_exp_on_death > 0, loses, "level {level}");
+        assert_eq!(
+            player(&world, B).lost_exp_on_death > 0,
+            loses,
+            "level {level}"
+        );
     }
 }
 
@@ -277,7 +315,9 @@ fn a_death_works_off_karma_by_the_exp_it_costs() {
         let mut world = real_world();
         player_mut(&mut world, B).karma = 10_000;
         if is_arena {
-            let flags = world.objects.get_component_mut::<model::components::space::ZoneFlags>(&B);
+            let flags = world
+                .objects
+                .get_component_mut::<model::components::space::ZoneFlags>(&B);
             flags.unwrap().mask = ZoneKind::Pvp.bit();
         }
         player_do_die(&mut world, B, A);
@@ -287,7 +327,11 @@ fn a_death_works_off_karma_by_the_exp_it_costs() {
         expected
     };
     assert!(karma_after(false) < 10_000);
-    assert_eq!(karma_after(true), 10_000, "a death without a loss works nothing off");
+    assert_eq!(
+        karma_after(true),
+        10_000,
+        "a death without a loss works nothing off"
+    );
 }
 
 #[test]
@@ -320,12 +364,19 @@ fn a_raid_charm_guards_a_player_whom_a_raid_boss_kills() {
         let bag = world.objects.get_component::<Inventory>(&B).unwrap();
         let keeps_the_sword = bag.items().iter().any(|i| i.object_id == 0x6000_0001);
         let has_buff = |id| crate::game_loop::abnormal::has_buff(&world, B, id);
-        assert!(charm.is_none_or(|(id, _)| !has_buff(id)), "the charm is used up");
+        assert!(
+            charm.is_none_or(|(id, _)| !has_buff(id)),
+            "the charm is used up"
+        );
         (death::death_penalty::level(&world, B), keeps_the_sword)
     };
     for charm in [FORTUNE_OF_NOBLESSE, RAID_BLESSING] {
         assert_eq!(die_with(Some(charm), RAID_BOSS), (0, true), "{charm:?}");
-        assert_eq!(die_with(Some(charm), PLAIN_MONSTER), (1, false), "{charm:?}");
+        assert_eq!(
+            die_with(Some(charm), PLAIN_MONSTER),
+            (1, false),
+            "{charm:?}"
+        );
     }
     assert_eq!(die_with(None, RAID_BOSS), (1, false));
     assert_eq!(die_with(Some(NOBLESSE_BLESSING), RAID_BOSS), (1, false));
@@ -345,16 +396,25 @@ fn a_servitor_costs_its_lone_owner_exp_but_no_sp() {
                 .effects
                 .iter()
                 .find_map(|e| match e {
-                    model::skill::effects::SkillEffect::Summon { owner_exp_share, .. } => {
-                        Some(*owner_exp_share)
-                    }
+                    model::skill::effects::SkillEffect::Summon {
+                        owner_exp_share, ..
+                    } => Some(*owner_exp_share),
                     _ => None,
                 })
                 .expect("a summoning skill");
             apply_skill_effects(&mut world, A, A, &skill);
             assert!(servitor_of(&world, A).is_some());
         }
-        add_test_npc(&mut world, MONSTER, LEVEL_40_MONSTER, "Monster", 40, 100, 0, 0);
+        add_test_npc(
+            &mut world,
+            MONSTER,
+            LEVEL_40_MONSTER,
+            "Monster",
+            40,
+            100,
+            0,
+            0,
+        );
         let (exp, sp) = (player(&world, A).exp, player(&world, A).sp);
         combat::npc_receive_damage(&mut world, MONSTER, A, 1_000_000.0, false);
         let killer = player(&world, A);
@@ -362,8 +422,14 @@ fn a_servitor_costs_its_lone_owner_exp_but_no_sp() {
     };
     let (exp_alone, sp_alone, _) = reward(false);
     let (exp, sp, share) = reward(true);
-    assert!(exp_alone > 0.0 && share < 1.0, "{exp_alone} exp, share {share}");
-    assert!((exp - exp_alone * share).abs() <= 1.0, "{exp} of {exp_alone}");
+    assert!(
+        exp_alone > 0.0 && share < 1.0,
+        "{exp_alone} exp, share {share}"
+    );
+    assert!(
+        (exp - exp_alone * share).abs() <= 1.0,
+        "{exp} of {exp_alone}"
+    );
     assert_eq!(sp, sp_alone);
 }
 
@@ -390,7 +456,11 @@ fn a_new_attack_order_ends_the_old_one() {
         combat::target::set_ref(&mut world, A, Some(monster));
         crate::game_loop::servitor::summon_do_attack(&mut world, A_CLIENT, servitor, monster);
     }
-    let hate = &world.objects.get_component::<AggroList>(&servitor).unwrap().0;
+    let hate = &world
+        .objects
+        .get_component::<AggroList>(&servitor)
+        .unwrap()
+        .0;
     assert_eq!(hate.get(&monsters[0]).map_or(0.0, |info| info.hate), 0.0);
     assert!(hate[&monsters[1]].hate > 0.0);
 }
@@ -400,23 +470,47 @@ fn transfer_pain_needs_a_servitor_nearby_and_never_kills_it() {
     let hit = |servitor_hp: f64, distance: i32, is_dot: bool| {
         let mut world = real_world();
         let servitor = summon_for(&mut world, B);
-        world.objects.get_component_mut::<Position>(&servitor).unwrap().x = distance;
-        world.objects.get_component_mut::<Vitals>(&servitor).unwrap().cur_hp = servitor_hp;
-        let stats = world.objects.get_component_mut::<model::components::stats::StatModifiers>(&B);
-        stats.unwrap().add.insert(Stat::TransferDamageSummonPercent, 50.0);
-        world.objects.get_component_mut::<PlayerVitals>(&B).unwrap().cur_cp = 0.0;
+        world
+            .objects
+            .get_component_mut::<Position>(&servitor)
+            .unwrap()
+            .x = distance;
+        world
+            .objects
+            .get_component_mut::<Vitals>(&servitor)
+            .unwrap()
+            .cur_hp = servitor_hp;
+        let stats = world
+            .objects
+            .get_component_mut::<model::components::stats::StatModifiers>(&B);
+        stats
+            .unwrap()
+            .add
+            .insert(Stat::TransferDamageSummonPercent, 50.0);
+        world
+            .objects
+            .get_component_mut::<PlayerVitals>(&B)
+            .unwrap()
+            .cur_cp = 0.0;
         let vitals = world.objects.get_component_mut::<Vitals>(&B).unwrap();
         (vitals.max_hp, vitals.cur_hp) = (5000, 5000.0);
         add_test_npc(&mut world, MONSTER, PLAIN_MONSTER, "Monster", 40, 100, 0, 0);
 
         combat::apply_attack_damage(&mut world, MONSTER, B, 100.0, is_dot, None);
 
-        (5000.0 - hp_of(&world, B), servitor_hp - hp_of(&world, servitor))
+        (
+            5000.0 - hp_of(&world, B),
+            servitor_hp - hp_of(&world, servitor),
+        )
     };
     assert_eq!(hit(200.0, 800, false), (50.0, 50.0));
     assert_eq!(hit(200.0, 800, true), (50.0, 50.0), "poison counts too");
     assert_eq!(hit(200.0, 1000, false), (100.0, 0.0), "too far");
-    assert_eq!(hit(31.0, 800, false), (70.0, 30.0), "it keeps one hit point");
+    assert_eq!(
+        hit(31.0, 800, false),
+        (70.0, 30.0),
+        "it keeps one hit point"
+    );
 }
 
 // --- War ---------------------------------------------------------------------
@@ -429,7 +523,10 @@ fn world_at_war() -> World {
         install_clan(&mut world, clan_id, &[leader]);
     }
     for (declarer_id, target_id) in [(500, 700), (700, 500)] {
-        let war = model::clan::ClanWarDeclaration { declarer_id, target_id };
+        let war = model::clan::ClanWarDeclaration {
+            declarer_id,
+            target_id,
+        };
         world.clan_wars.push(war);
     }
     world
@@ -456,8 +553,16 @@ fn a_noble_hits_the_enemies_of_his_war_a_tenth_harder() {
             world.clan_wars.clear();
         }
         player_mut(&mut world, A).is_noble = is_noble;
-        world.objects.get_component_mut::<CombatStats>(&A).unwrap().m_atk = 5000.0;
-        world.objects.get_component_mut::<PlayerVitals>(&B).unwrap().cur_cp = 0.0;
+        world
+            .objects
+            .get_component_mut::<CombatStats>(&A)
+            .unwrap()
+            .m_atk = 5000.0;
+        world
+            .objects
+            .get_component_mut::<PlayerVitals>(&B)
+            .unwrap()
+            .cur_cp = 0.0;
         let vitals = world.objects.get_component_mut::<Vitals>(&B).unwrap();
         (vitals.max_hp, vitals.cur_hp) = (50_000, 50_000.0);
         // The same middling luck for every cast.
@@ -470,5 +575,8 @@ fn a_noble_hits_the_enemies_of_his_war_a_tenth_harder() {
     assert!(normal > 100.0, "{normal}");
     assert_eq!(damage_of(true, false), normal, "no war, no bonus");
     let noble = damage_of(true, true);
-    assert!((noble - normal * 1.1).abs() <= 1.0, "{noble} against {normal}");
+    assert!(
+        (noble - normal * 1.1).abs() <= 1.0,
+        "{noble} against {normal}"
+    );
 }
