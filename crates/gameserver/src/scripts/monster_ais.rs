@@ -954,10 +954,10 @@ impl QuestScript for CorpseRaisers {
             if is_monster != raises_monsters || ctx.roll(100) >= chance {
                 continue;
             }
-            if is_monster && !use_up_corpse(ctx, corpse) {
-                continue;
-            }
             raise_undead(ctx.world, raiser, corpse, enemy);
+            if is_monster {
+                use_up_corpse(ctx, corpse);
+            }
         }
     }
 }
@@ -977,17 +977,18 @@ fn corpses_in_range(world: &World, oid: i32, range: f64) -> Vec<i32> {
     corpses
 }
 
-/// Fails while the necromancer is busy with another spell.
-fn use_up_corpse(ctx: &mut QuestCtx, corpse: i32) -> bool {
+/// A necromancer who is casting another spell uses the corpse without showing it.
+fn use_up_corpse(ctx: &mut QuestCtx, corpse: i32) {
     let raiser = ctx.npc;
-    let Some((skill, level)) = param_skill(ctx.world, raiser, "ClearCorpse") else {
-        return false;
-    };
-    if ctx.world.objects.has_component::<Casting>(&raiser) {
-        return false;
+    let spell = param_skill(ctx.world, raiser, "ClearCorpse")
+        .filter(|_| !ctx.world.objects.has_component::<Casting>(&raiser));
+    let is_shown = spell.is_some_and(|(skill, level)| {
+        crate::game_loop::npc::ai::stop_npc(ctx.world, raiser);
+        ctx.npc_cast(raiser, corpse, skill, level)
+    });
+    if !is_shown {
+        crate::game_loop::npc::handle_npc_decay(ctx.world, corpse);
     }
-    crate::game_loop::npc::ai::stop_npc(ctx.world, raiser);
-    ctx.npc_cast(raiser, corpse, skill, level)
 }
 
 fn raise_undead(world: &mut World, raiser: i32, corpse: i32, enemy: i32) {

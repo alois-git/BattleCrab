@@ -662,6 +662,19 @@ fn a_necromancer_turns_a_corpse_into_an_undead_minion() {
 }
 
 #[test]
+fn a_necromancer_raises_the_dead_even_without_showing_the_spell() {
+    let (mut w, raiser, corpse) = necromancer_beside_corpse(21557);
+    crate::game_loop::npc::minions::add_hate(&mut w, raiser, PLAYER, 5.0);
+    let mut without_spell = w.data.npc_data.get(21557).unwrap().clone();
+    without_spell.ai_skill_params.clear();
+    w.data.npc_data.insert_for_test(without_spell);
+    w.force_rolls([0; 500]);
+    advance_ticks(&mut w, 50);
+    assert_eq!(raised_undead(&w).len(), 1);
+    assert!(!w.objects.has_component::<Npc>(&corpse));
+}
+
+#[test]
 fn a_necromancer_without_an_enemy_leaves_the_corpse_alone() {
     let (mut w, ..) = necromancer_beside_corpse(21557);
     w.force_rolls([0; 500]);
