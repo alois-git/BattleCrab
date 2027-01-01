@@ -53,7 +53,7 @@ pub enum DbEvent {
     /// boot like the first `IdBlock`.
     ClansLoaded {
         clans: Vec<crate::model::clan::Clan>,
-        wars: Vec<crate::model::clan::ClanWarDeclaration>,
+        wars: Vec<crate::model::clan::StoredClanWar>,
         crests: Vec<crate::model::clan::Crest>,
         /// `clan_notices` rows as `clan_id → (enabled, notice)`.
         notices: Vec<(i32, bool, String)>,

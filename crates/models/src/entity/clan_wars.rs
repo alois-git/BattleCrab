@@ -11,6 +11,7 @@ pub struct Model {
     pub clan2: String,
     pub wantspeace1: i32,
     pub wantspeace2: i32,
+    pub expiry_time: i64,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

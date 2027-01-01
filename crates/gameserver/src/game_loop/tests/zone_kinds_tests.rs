@@ -92,11 +92,11 @@ fn the_real_mother_trees_carry_their_bonuses() {
 }
 
 // ---------------------------------------------------------------------------
-// NoStoreZone
+// Stores in the prison
 // ---------------------------------------------------------------------------
 
 #[test]
-fn a_no_store_zone_refuses_a_private_store() {
+fn the_prison_refuses_a_private_store() {
     let (mut world, ..) = test_world();
     let mut rx = ingame_player(&mut world, CID, PLAYER, 0, 0, 0);
     drain(&mut rx);
@@ -108,11 +108,11 @@ fn a_no_store_zone_refuses_a_private_store() {
     world
         .data
         .zone_data
-        .insert(zone_at_origin(ZoneKind::NoStore, None));
+        .insert(zone_at_origin(ZoneKind::Jail, None));
 
     assert!(
         !crate::game_loop::commerce::private_store::can_open_private_store(&world, CID, PLAYER),
-        "and is refused inside a NoStoreZone"
+        "and is refused in the prison"
     );
     assert!(
         drain(&mut rx)
@@ -175,7 +175,7 @@ const BUY: u8 = 3;
 /// The player can still walk while the setup window is open, so the zone is checked again
 /// at the end.
 #[test]
-fn a_store_cannot_be_confirmed_after_walking_into_a_no_store_zone() {
+fn a_store_cannot_be_confirmed_after_walking_into_the_prison() {
     for (confirm, open_type) in [
         (confirm_sell_store as fn(&mut World), SELL),
         (confirm_buy_store, BUY),
@@ -185,7 +185,7 @@ fn a_store_cannot_be_confirmed_after_walking_into_a_no_store_zone() {
         world
             .data
             .zone_data
-            .insert(zone_at_origin(ZoneKind::NoStore, None));
+            .insert(zone_at_origin(ZoneKind::Jail, None));
         confirm(&mut world);
         assert_ne!(store_type(&world), open_type, "refused inside the zone");
 
@@ -215,13 +215,13 @@ fn a_store_cannot_be_confirmed_during_a_duel() {
 
 /// `tryOpenPrivateBuyStore` asks `canOpenPrivateStore` like the sell side.
 #[test]
-fn the_buy_store_window_does_not_open_in_a_no_store_zone() {
+fn the_buy_store_window_does_not_open_in_the_prison() {
     let (mut world, ..) = test_world();
     let _rx = shopkeeper(&mut world);
     world
         .data
         .zone_data
-        .insert(zone_at_origin(ZoneKind::NoStore, None));
+        .insert(zone_at_origin(ZoneKind::Jail, None));
     crate::game_loop::commerce::private_store::open_manage_buy(&mut world, CID);
     assert_eq!(store_type(&world), 0, "not even in the setup state");
 }

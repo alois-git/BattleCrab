@@ -385,7 +385,7 @@ pub(crate) fn may_open_workshop(world: &World, client_id: u32, oid: i32) -> bool
         Some(NOT_DURING_A_FIGHT)
     } else if is_casting(world, oid) {
         Some(sm_ids::A_PRIVATE_STORE_MAY_NOT_BE_OPENED_WHILE_USING_A_SKILL)
-    } else if crate::game_loop::commerce::private_store::in_no_store_zone(world, oid) {
+    } else if crate::game_loop::commerce::private_store::is_store_forbidden_here(world, oid) {
         Some(sm_ids::YOU_CANNOT_OPEN_A_PRIVATE_WORKSHOP_HERE)
     } else {
         None

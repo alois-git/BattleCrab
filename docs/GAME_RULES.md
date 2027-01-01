@@ -1618,7 +1618,8 @@ From aCis:
 - **Exp lost at death** is at most a tenth of the level. It is lost in a siege zone too, and only
   a quarter there or in a war.
 - **Clan wars** are declared by one clan at a time. Only when both have declared it is a kill
-  free of karma.
+  free of karma. A clan that stops a war has to wait 5 days before it declares war on the
+  same clan again (`DaysBeforeSameClanWar`, aCis). The other clan does not have to wait.
 - **Raid points** (aCis) — each boss is worth a number of points (`raidPoints` in the NPC data).
   They are shared by damage, and within a party or command channel by the square of the level.
   Players far above the level of the boss earn less, and `RateXp` multiplies the points. On the 1st of the month at 05:00 the top 100
@@ -1640,7 +1641,9 @@ From aCis:
 - Buffs still expire and can be removed inside an olympiad match; only the
   `ResurrectionSpecial` revive is skipped there.
 - A private store is checked again when it is confirmed (attack stance, duel,
-  no-store zone), and the buy-store window has the same checks as the sell one.
+  prison), and the buy-store window has the same checks as the sell one. Stores can be
+  opened everywhere else, as in aCis and C4; CT_0's custom no-store areas in Giran, Aden
+  and Giran Harbor were removed.
 - A clan leader keeps the siege skills after an olympiad match.
 - A trade request expires after 15 seconds (`REQUEST_TIMEOUT`); a late "yes"
   counts as a refusal.

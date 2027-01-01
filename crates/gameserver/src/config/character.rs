@@ -241,6 +241,9 @@ pub struct CharacterConfig {
     /// `DaysBeforeJoinAClan`: how long a player who left a clan cannot join another one,
     /// and how long the clan cannot invite after dismissing a member.
     pub alt_clan_join_days: i32,
+    /// How many days a clan has to wait after it stopped a war, before it can declare war on
+    /// the same clan again.
+    pub days_before_same_clan_war: i32,
     /// How many days the leader of a dissolved clan has to wait before founding a new one.
     pub alt_clan_create_days: i32,
     /// `DaysToPassToDissolveAClan` — the delay between requesting dissolution
@@ -426,6 +429,7 @@ impl Default for CharacterConfig {
             alt_allow_augment_trade: false,
             alt_blacksmith_use_recipes: true,
             alt_clan_join_days: 1,
+            days_before_same_clan_war: 5,
             alt_clan_create_days: 10,
             alt_clan_dissolve_days: 1,
             alt_ally_join_days_when_leaved: 1,
@@ -725,6 +729,8 @@ impl CharacterConfig {
             alt_blacksmith_use_recipes: p
                 .get_bool("AltBlacksmithUseRecipes", d.alt_blacksmith_use_recipes),
             alt_clan_join_days: p.get_int("DaysBeforeJoinAClan", d.alt_clan_join_days),
+            days_before_same_clan_war: p
+                .get_int("DaysBeforeSameClanWar", d.days_before_same_clan_war),
             alt_clan_create_days: p.get_int("DaysBeforeCreateAClan", d.alt_clan_create_days),
             alt_clan_dissolve_days: p
                 .get_int("DaysToPassToDissolveAClan", 7),

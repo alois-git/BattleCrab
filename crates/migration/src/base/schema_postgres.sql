@@ -394,6 +394,7 @@ CREATE TABLE "clan_wars" (
     "clan2" varchar(35) NOT NULL DEFAULT '',
     "wantspeace1" integer NOT NULL DEFAULT 0,
     "wantspeace2" integer NOT NULL DEFAULT 0,
+    "expiry_time" BIGINT NOT NULL DEFAULT 0,
     PRIMARY KEY (clan1, clan2)
 );
 

@@ -611,9 +611,11 @@ pub(crate) async fn run(
             DbCommand::SaveClanWar { declarer, target } => {
                 clans::save_clan_war(&db, declarer, target).await
             }
-            DbCommand::DeleteClanWar { declarer, target } => {
-                clans::delete_clan_war(&db, declarer, target).await
-            }
+            DbCommand::StopClanWar {
+                declarer,
+                target,
+                can_declare_again_at_millis,
+            } => clans::stop_clan_war(&db, declarer, target, can_declare_again_at_millis).await,
             DbCommand::UpdateClanNewLeader {
                 clan_id,
                 new_leader_id,

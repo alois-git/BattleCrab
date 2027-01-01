@@ -435,11 +435,12 @@ pub(super) async fn update_ally_crest_for_alliance(
 
 pub(super) async fn save_clan_war(db: &DatabaseConnection, declarer: i32, target: i32) {
     // The clan id columns are `varchar(35)`, so the ids are stored as text.
-    // `load_clan_wars` parses them. A row that is already there is left as it is.
+    // `load_clan_wars` parses them. The row of an earlier, stopped war is used again.
     warn_err(
         entity::clan_wars::Entity::insert(entity::clan_wars::ActiveModel {
             clan1: Set(declarer.to_string()),
             clan2: Set(target.to_string()),
+            expiry_time: Set(0),
             ..Default::default()
         })
         .on_conflict(
@@ -447,7 +448,7 @@ pub(super) async fn save_clan_war(db: &DatabaseConnection, declarer: i32, target
                 entity::clan_wars::Column::Clan1,
                 entity::clan_wars::Column::Clan2,
             ])
-            .do_nothing()
+            .update_column(entity::clan_wars::Column::ExpiryTime)
             .to_owned(),
         )
         .exec_without_returning(db)
@@ -455,9 +456,18 @@ pub(super) async fn save_clan_war(db: &DatabaseConnection, declarer: i32, target
     );
 }
 
-pub(super) async fn delete_clan_war(db: &DatabaseConnection, declarer: i32, target: i32) {
+pub(super) async fn stop_clan_war(
+    db: &DatabaseConnection,
+    declarer: i32,
+    target: i32,
+    can_declare_again_at_millis: i64,
+) {
     warn_err(
-        entity::clan_wars::Entity::delete_many()
+        entity::clan_wars::Entity::update_many()
+            .col_expr(
+                entity::clan_wars::Column::ExpiryTime,
+                can_declare_again_at_millis.into(),
+            )
             .filter(entity::clan_wars::Column::Clan1.eq(declarer.to_string()))
             .filter(entity::clan_wars::Column::Clan2.eq(target.to_string()))
             .exec(db)

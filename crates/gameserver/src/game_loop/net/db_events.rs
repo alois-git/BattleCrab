@@ -435,7 +435,7 @@ pub(crate) fn handle_db_event(world: &mut World, event: DbEvent) {
                 crests.len(),
             );
             world.clans = clans.into_iter().map(|c| (c.id, c)).collect();
-            world.clan_wars = crate::game_loop::clans::wars::restore_clan_wars(world, wars);
+            crate::game_loop::clans::wars::restore_clan_wars(world, wars);
             world.next_crest_id = crests.iter().map(|c| c.id + 1).max().unwrap_or(1);
             world.crests = crests.into_iter().map(|c| (c.id, c)).collect();
             // Clans whose waiting time ended while the server was down are dissolved soon.

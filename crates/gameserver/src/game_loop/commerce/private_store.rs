@@ -1083,7 +1083,7 @@ pub(crate) fn can_open_private_store(world: &World, client_id: u32, owner: i32) 
             }
         }
     }
-    if in_no_store_zone(world, owner) {
+    if is_store_forbidden_here(world, owner) {
         send_cannot_open_here(world, client_id);
         return false;
     }
@@ -1101,9 +1101,10 @@ pub(crate) fn can_open_private_store(world: &World, client_id: u32, owner: i32) 
             .has_component::<crate::model::components::combat::Casting>(&owner)
 }
 
-pub(crate) fn in_no_store_zone(world: &World, owner: i32) -> bool {
+/// Stores can be opened everywhere except in the prison.
+pub(crate) fn is_store_forbidden_here(world: &World, owner: i32) -> bool {
     maybe_position(world, owner)
-        .is_some_and(|pos| world.data.zone_data.in_no_store_zone(pos.x, pos.y, pos.z))
+        .is_some_and(|pos| world.data.zone_data.in_jail_zone(pos.x, pos.y, pos.z))
 }
 
 /// Whether the store may open when the owner confirms the list. This is checked again,

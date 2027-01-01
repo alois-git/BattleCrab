@@ -347,10 +347,19 @@ impl Clan {
 
 /// One clan has declared war on another. Both clans can only fight freely if the other one
 /// has declared war as well.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ClanWarDeclaration {
     pub declarer_id: i32,
     pub target_id: i32,
+}
+
+/// A row of the table `clan_wars`. The row of a stopped war stays until the clan can
+/// declare war on the same clan again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoredClanWar {
+    pub declaration: ClanWarDeclaration,
+    /// `None` while the war goes on.
+    pub can_declare_again_at_millis: Option<i64>,
 }
 
 #[cfg(test)]

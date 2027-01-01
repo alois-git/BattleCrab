@@ -19,7 +19,7 @@ use crate::game_loop::helpers::send_message;
 use crate::game_loop::helpers::send_sm_to_player as send_sm_with;
 use crate::game_loop::helpers::send_to_client;
 use crate::model::Player;
-use crate::model::clan::{CL_PLEDGE_WAR, ClanWarDeclaration, SUBUNIT_ACADEMY};
+use crate::model::clan::{CL_PLEDGE_WAR, ClanWarDeclaration, SUBUNIT_ACADEMY, StoredClanWar};
 use crate::network::server_packets;
 use crate::network::server_packets::SmParam;
 use crate::network::server_packets::sm_ids;
@@ -89,25 +89,28 @@ pub(crate) fn player_at_war_with(world: &World, player_oid: i32, target_oid: i32
     )
 }
 
-/// The wars from the database, without those of clans that do not exist any more.
-pub(crate) fn restore_clan_wars(
-    world: &World,
-    rows: Vec<ClanWarDeclaration>,
-) -> Vec<ClanWarDeclaration> {
-    rows.into_iter()
-        .filter(|w| {
-            let known =
-                world.clans.contains_key(&w.declarer_id) && world.clans.contains_key(&w.target_id);
-            if !known {
-                tracing::warn!(
-                    "restore clan wars: one of the clans is missing, clan1 {} clan2 {}",
-                    w.declarer_id,
-                    w.target_id
-                );
+/// Takes over the wars from the database, without those of clans that do not exist any more.
+pub(crate) fn restore_clan_wars(world: &mut World, rows: Vec<StoredClanWar>) {
+    world.clan_wars.clear();
+    world.stopped_clan_wars.clear();
+    for row in rows {
+        let war = row.declaration;
+        if !world.clans.contains_key(&war.declarer_id) || !world.clans.contains_key(&war.target_id)
+        {
+            tracing::warn!(
+                "restore clan wars: one of the clans is missing, clan1 {} clan2 {}",
+                war.declarer_id,
+                war.target_id
+            );
+            continue;
+        }
+        match row.can_declare_again_at_millis {
+            Some(time) => {
+                world.stopped_clan_wars.insert(war, time);
             }
-            known
-        })
-        .collect()
+            None => world.clan_wars.push(war),
+        }
+    }
 }
 
 /// Forgets all wars of a destroyed clan. The database deletes them with the clan.
@@ -115,6 +118,22 @@ pub(crate) fn forget_wars_of(world: &mut World, clan_id: i32) {
     world
         .clan_wars
         .retain(|w| w.declarer_id != clan_id && w.target_id != clan_id);
+    world
+        .stopped_clan_wars
+        .retain(|w, _| w.declarer_id != clan_id && w.target_id != clan_id);
+}
+
+/// Whether the clan stopped a war against the other one a short time ago and cannot declare
+/// it again yet.
+fn must_wait_for_same_war(world: &World, declarer_id: i32, target_id: i32) -> bool {
+    let war = ClanWarDeclaration {
+        declarer_id,
+        target_id,
+    };
+    world
+        .stopped_clan_wars
+        .get(&war)
+        .is_some_and(|&can_declare_again_at| can_declare_again_at > now_millis())
 }
 
 /// The swords that the viewer sees next to the name of `subject`: one if the viewer's clan
@@ -179,14 +198,28 @@ pub(crate) fn store_clan_wars(world: &mut World, declarer: i32, target: i32) {
 }
 
 /// Ends the war that `declarer` has declared. If the other clan has declared war too, that
-/// one goes on.
+/// one goes on. The clan has to wait some days before it can declare this war again.
 pub(crate) fn delete_clan_wars(world: &mut World, declarer: i32, target: i32) {
+    let days_to_wait = i64::from(world.cfg.character.days_before_same_clan_war);
+    let can_declare_again_at_millis =
+        now_millis() + days_to_wait * crate::game_loop::time::MILLIS_PER_DAY;
+    let war = ClanWarDeclaration {
+        declarer_id: declarer,
+        target_id: target,
+    };
+    world
+        .stopped_clan_wars
+        .insert(war, can_declare_again_at_millis);
     world
         .clan_wars
         .retain(|w| !(w.declarer_id == declarer && w.target_id == target));
     broadcast_clan_status(world, declarer);
     broadcast_clan_status(world, target);
-    let _ = world.db.send(DbCommand::DeleteClanWar { declarer, target });
+    let _ = world.db.send(DbCommand::StopClanWar {
+        declarer,
+        target,
+        can_declare_again_at_millis,
+    });
     let stopped = server_packets::system_message_with(
         sm_ids::THE_WAR_AGAINST_S1_CLAN_HAS_BEEN_STOPPED,
         &[SmParam::Text(clan_name_or_empty(world, target))],
@@ -309,6 +342,9 @@ fn war_target(
     }
     if has_declared_war_on(world, clan_id, target.id) {
         return refusal(sm_ids::WAR_HAS_ALREADY_BEEN_DECLARED_AGAINST_THAT_CLAN_BUT_I_LL_MAKE_NOTE_THAT_YOU_REALLY_DON_T_LIKE_THEM);
+    }
+    if must_wait_for_same_war(world, clan_id, target.id) {
+        return Err((sm_ids::YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN, Some(target.name.clone())));
     }
     Ok(target.id)
 }

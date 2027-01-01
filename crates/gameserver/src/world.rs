@@ -257,6 +257,8 @@ pub struct World {
     pub clans: HashMap<i32, crate::model::clan::Clan>,
     /// All declared clan wars, changed by `game_loop/clans/wars.rs`.
     pub clan_wars: Vec<crate::model::clan::ClanWarDeclaration>,
+    /// The stopped wars, with the time in ms from which each can be declared again.
+    pub stopped_clan_wars: HashMap<crate::model::clan::ClanWarDeclaration, i64>,
     /// All stored crest images by id.
     pub crests: HashMap<i32, crate::model::clan::Crest>,
     /// The id of the next crest. An id is never used twice, because clients keep the images
@@ -515,6 +517,7 @@ impl World {
             region_activation: std::collections::HashMap::new(),
             clans: HashMap::new(),
             clan_wars: Vec::new(),
+            stopped_clan_wars: HashMap::new(),
             crests: HashMap::new(),
             next_crest_id: 1,
             grand_bosses: HashMap::new(),

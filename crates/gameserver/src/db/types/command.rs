@@ -597,10 +597,11 @@ pub enum DbCommand {
         declarer: i32,
         target: i32,
     },
-    /// Deletes one declaration of war. A declaration by the other clan stays.
-    DeleteClanWar {
+    /// Ends one declaration of war. A declaration by the other clan stays.
+    StopClanWar {
         declarer: i32,
         target: i32,
+        can_declare_again_at_millis: i64,
     },
     /// Deletes a clan and its wars, and removes the clan from all its members, online or
     /// not. The leader may not create a new clan until `leader_expiry`.

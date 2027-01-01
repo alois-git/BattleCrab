@@ -6,7 +6,7 @@ use super::*;
 use crate::game_loop::clans;
 use crate::game_loop::clans::wars;
 use crate::game_loop::combat::pvp;
-use crate::model::clan::ClanWarDeclaration;
+use crate::model::clan::{ClanWarDeclaration, StoredClanWar};
 use crate::model::components::combat::AttackState;
 use server_packets::sm_ids;
 
@@ -317,9 +317,10 @@ fn stop_and_surrender_withdraw_only_our_declaration() {
     );
     assert!(drain_db(&mut db_rx).iter().any(|c| matches!(
         c,
-        db::DbCommand::DeleteClanWar {
+        db::DbCommand::StopClanWar {
             declarer: A_CLAN,
-            target: B_CLAN
+            target: B_CLAN,
+            ..
         }
     )));
     assert_eq!(
@@ -498,6 +499,32 @@ fn the_death_penalty_is_quartered_when_the_victim_declared() {
     assert_eq!(lost_with(vec![declare(A_CLAN, B_CLAN)]), full);
 }
 
+/// After a war was stopped, the same clan can only be attacked again after five days. The
+/// other clan can still declare war at once.
+#[test]
+fn a_stopped_war_cannot_be_declared_again_for_five_days() {
+    let (mut world, _db_rx, mut a_rx, _b_rx) = two_clans(true);
+    let must_wait = sm_ids::YOU_HAVE_ALREADY_BEEN_AT_WAR_WITH_THE_S1_CLAN_5_DAYS_MUST_PASS_BEFORE_YOU_CAN_DECLARE_WAR_AGAIN;
+    clans::handle_request_start_pledge_war(&mut world, 1, &name_body("Clan5001"));
+    clans::handle_request_stop_pledge_war(&mut world, 1, &name_body("Clan5001"));
+    drain(&mut a_rx);
+
+    clans::handle_request_start_pledge_war(&mut world, 1, &name_body("Clan5001"));
+    assert!(sm_ids_of(&drain(&mut a_rx)).contains(&must_wait));
+    assert!(world.clan_wars.is_empty());
+
+    clans::handle_request_start_pledge_war(&mut world, 2, &name_body("Clan5000"));
+    assert_eq!(world.clan_wars, vec![declare(B_CLAN, A_CLAN)]);
+
+    let five_days = 5 * 24 * 60 * 60 * 1000;
+    *world
+        .stopped_clan_wars
+        .get_mut(&declare(A_CLAN, B_CLAN))
+        .unwrap() -= five_days;
+    clans::handle_request_start_pledge_war(&mut world, 1, &name_body("Clan5001"));
+    assert!(wars::has_declared_war_on(&world, A_CLAN, B_CLAN));
+}
+
 /// Declarations that name a deleted clan are not restored.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn declarations_are_stored_and_restored() {
@@ -527,7 +554,8 @@ async fn declarations_are_stored_and_restored() {
             .send(db::DbCommand::SaveClanWar { declarer, target })
             .unwrap();
     }
-    // Saving twice keeps one row; a delete takes only its own direction.
+    // Saving twice keeps one row. Stopping a war only changes its own direction, and the
+    // row goes when the waiting time is over.
     db_tx
         .send(db::DbCommand::SaveClanWar {
             declarer: A_CLAN,
@@ -535,9 +563,18 @@ async fn declarations_are_stored_and_restored() {
         })
         .unwrap();
     db_tx
-        .send(db::DbCommand::DeleteClanWar {
+        .send(db::DbCommand::StopClanWar {
             declarer: A_CLAN,
             target: 5002,
+            can_declare_again_at_millis: 1,
+        })
+        .unwrap();
+    let in_an_hour = commons::util::now_millis() + 60 * 60 * 1000;
+    db_tx
+        .send(db::DbCommand::StopClanWar {
+            declarer: B_CLAN,
+            target: A_CLAN,
+            can_declare_again_at_millis: in_an_hour,
         })
         .unwrap();
     drop(db_tx);
@@ -547,21 +584,30 @@ async fn declarations_are_stored_and_restored() {
 
     let conn = commons::db::connect(&test_db.url, 1).await.unwrap();
     let mut rows = db::load_clan_wars(&conn).await;
-    rows.sort_by_key(|w| (w.declarer_id, w.target_id));
+    rows.sort_by_key(|w| (w.declaration.declarer_id, w.declaration.target_id));
+    let stored = |declaration, can_declare_again_at_millis| StoredClanWar {
+        declaration,
+        can_declare_again_at_millis,
+    };
     assert_eq!(
         rows,
         vec![
-            declare(A_CLAN, B_CLAN),
-            declare(A_CLAN, 5009),
-            declare(B_CLAN, A_CLAN),
+            stored(declare(A_CLAN, B_CLAN), None),
+            stored(declare(A_CLAN, 5009), None),
+            stored(declare(B_CLAN, A_CLAN), Some(in_an_hour)),
         ]
     );
 
-    let (world, ..) = two_clans(false);
+    let (mut world, ..) = two_clans(false);
+    wars::restore_clan_wars(&mut world, rows);
     assert_eq!(
-        wars::restore_clan_wars(&world, rows),
-        vec![declare(A_CLAN, B_CLAN), declare(B_CLAN, A_CLAN)],
+        world.clan_wars,
+        vec![declare(A_CLAN, B_CLAN)],
         "the row naming a missing clan is skipped"
+    );
+    assert_eq!(
+        world.stopped_clan_wars[&declare(B_CLAN, A_CLAN)],
+        in_an_hour
     );
 }
 

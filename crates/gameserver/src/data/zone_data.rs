@@ -80,8 +80,6 @@ pub enum ZoneKind {
     /// A festival hall, the Dimensional Rift or the Four Sepulchers: a player who dies here
     /// drops no items, nobody can be summoned, and everyone outside the own party is an enemy.
     SevenSigns,
-    /// Nobody can open a private store, a manufacture store or a buff shop here.
-    NoStore,
     /// Summon Friend and similar skills do not work into or out of this area.
     NoSummonFriend,
     /// Where a player on a wyvern is low enough to end the transformation.
@@ -114,7 +112,6 @@ impl ZoneKind {
             // mask are taken.
             ZoneKind::MotherTree
             | ZoneKind::SevenSigns
-            | ZoneKind::NoStore
             | ZoneKind::NoSummonFriend
             | ZoneKind::Landing => 0,
             // Queried by geometry (`clan_hall_at`), no membership bit.
@@ -321,7 +318,6 @@ impl ZoneData {
             // The areas where new characters arrive.
             ("start_peace.xml", ZoneKind::Peace),
             ("elven_mother_tree.xml", ZoneKind::MotherTree),
-            ("custom_no_store.xml", ZoneKind::NoStore),
             ("no_summon_friend.xml", ZoneKind::NoSummonFriend),
             // The 22 Olympiad stadiums.
             ("olympiad_stadium.xml", ZoneKind::OlympiadStadium),
@@ -569,12 +565,6 @@ impl ZoneData {
             .and_then(|zn| zn.mother_tree.as_ref())
     }
 
-    /// Whether no store can be opened here.
-    pub fn in_no_store_zone(&self, x: i32, y: i32, z: i32) -> bool {
-        self.zones_at(x, y, z)
-            .any(|zn| zn.kind == ZoneKind::NoStore)
-    }
-
     /// Whether `(x, y, z)` is inside an Olympiad stadium.
     pub fn in_olympiad_stadium(&self, x: i32, y: i32, z: i32) -> bool {
         self.zones_at(x, y, z)
@@ -653,7 +643,6 @@ fn kind_from_type(ty: &str) -> Option<ZoneKind> {
         "ConditionZone" => ZoneKind::Condition,
         "MotherTreeZone" => ZoneKind::MotherTree,
         "SevenSignsZone" => ZoneKind::SevenSigns,
-        "NoStoreZone" => ZoneKind::NoStore,
         "NoSummonFriendZone" => ZoneKind::NoSummonFriend,
         "LandingZone" => ZoneKind::Landing,
         _ => return None,
@@ -928,12 +917,11 @@ mod tests {
     fn loads_real_dist_files() {
         let data = ZoneData::load_from(crate::data::DIST_GAME);
         // All zones in the loaded files, without those of unknown kinds.
-        assert_eq!(data.zones.len(), 1353);
+        assert_eq!(data.zones.len(), 1325);
         let count = |k: ZoneKind| data.zones.iter().filter(|z| z.kind == k).count();
         assert_eq!(count(ZoneKind::HallTeleport), 12);
         assert_eq!(count(ZoneKind::MotherTree), 16);
         assert_eq!(count(ZoneKind::SevenSigns), 41);
-        assert_eq!(count(ZoneKind::NoStore), 28);
         assert_eq!(count(ZoneKind::NoSummonFriend), 28);
         assert_eq!(count(ZoneKind::Landing), 0, "ships no landing.xml");
         assert_eq!(count(ZoneKind::Condition), 7, "no_drop_item.xml");
@@ -1134,7 +1122,6 @@ mod effect_zone_tests {
                         | ZoneKind::NoLanding
                         | ZoneKind::MotherTree
                         | ZoneKind::SevenSigns
-                        | ZoneKind::NoStore
                         | ZoneKind::NoSummonFriend
                         | ZoneKind::Landing
                         | ZoneKind::Hq

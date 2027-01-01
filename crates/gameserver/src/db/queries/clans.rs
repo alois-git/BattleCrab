@@ -110,23 +110,32 @@ pub(crate) async fn load_clans(db: &DatabaseConnection) -> Vec<crate::model::cla
     }
     out
 }
-/// The clan wars. Wars with a clan that no longer exists are dropped later by
-/// `wars::restore_clan_wars`.
+/// The clan wars, and the stopped ones that cannot be declared again yet. Wars with a clan
+/// that no longer exists are dropped later by `wars::restore_clan_wars`.
 pub(crate) async fn load_clan_wars(
     db: &DatabaseConnection,
-) -> Vec<crate::model::clan::ClanWarDeclaration> {
+) -> Vec<crate::model::clan::StoredClanWar> {
     // The columns `clan1` and `clan2` hold the clan ids as text.
     fn id(raw: &str) -> i32 {
         raw.trim().parse().unwrap_or(0)
     }
+    super::warn_err(
+        entity::clan_wars::Entity::delete_many()
+            .filter(entity::clan_wars::Column::ExpiryTime.between(1, commons::util::now_millis()))
+            .exec(db)
+            .await,
+    );
     entity::clan_wars::Entity::find()
         .all(db)
         .await
         .unwrap_or_default()
         .into_iter()
-        .map(|r| crate::model::clan::ClanWarDeclaration {
-            declarer_id: id(&r.clan1),
-            target_id: id(&r.clan2),
+        .map(|r| crate::model::clan::StoredClanWar {
+            declaration: crate::model::clan::ClanWarDeclaration {
+                declarer_id: id(&r.clan1),
+                target_id: id(&r.clan2),
+            },
+            can_declare_again_at_millis: (r.expiry_time > 0).then_some(r.expiry_time),
         })
         .collect()
 }

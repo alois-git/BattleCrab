@@ -156,7 +156,8 @@ fn can_start(world: &World, client_id: u32, player_oid: i32) -> bool {
     if p.is_mounted() {
         return refuse("You can't sell buffs in Mount state!");
     }
-    let no_store = crate::game_loop::commerce::private_store::in_no_store_zone(world, player_oid);
+    let no_store =
+        crate::game_loop::commerce::private_store::is_store_forbidden_here(world, player_oid);
     let in_peace = crate::game_loop::space::zones::has_zone_flag(
         world,
         player_oid,
