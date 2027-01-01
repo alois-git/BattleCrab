@@ -974,7 +974,7 @@
 				<node x="79914" y="-72452" />
 			</territory>
 		</territories>
-		<npc id="27215" count="10" respawnTime="180sec" /> <!-- Guardian of Forbidden Knowledge - Quest Monster -->
+		<npc id="27215" count="10" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge - Quest Monster -->
 	</spawn>
 	<spawn name="rune08_qm2215_06">
 		<territories>
@@ -985,6 +985,6 @@
 				<node x="93079" y="-88818" />
 			</territory>
 		</territories>
-		<npc id="27214" count="10" respawnTime="180sec" /> <!-- Guardian of Forbidden Knowledge - Quest Monster -->
+		<npc id="27214" count="10" respawnTime="360sec" /> <!-- Guardian of Forbidden Knowledge - Quest Monster -->
 	</spawn>
 </list>
