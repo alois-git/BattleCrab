@@ -723,7 +723,7 @@
 		<magicLevel>66</magicLevel>
 		<mpConsume>256</mpConsume>
 		<mpInitialConsume>64</mpInitialConsume>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>900000</reuseDelay>
 		<conditions>
 			<condition name="TargetMyParty">
 				<includeMe>false</includeMe>
@@ -963,7 +963,7 @@
 		<magicLevel>79</magicLevel>
 		<mpConsume>22</mpConsume>
 		<mpInitialConsume>5</mpInitialConsume>
-		<reuseDelay>15000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<effects>
 			<effect name="SkillTurning">
 				<chance>80</chance>

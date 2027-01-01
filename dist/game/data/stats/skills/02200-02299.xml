@@ -1893,7 +1893,7 @@
 		<itemConsumeId>8192</itemConsumeId> <!-- Breaking Arrow -->
 		<magicLevel>85</magicLevel>
 		<power>2320</power>
-		<reuseDelay>30000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<trait>SHOCK</trait>
 		<conditions>
 			<condition name="OpInZoneList">
@@ -2356,7 +2356,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>7912</itemConsumeId> <!-- Fire Crystal -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>
@@ -2376,7 +2376,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>7913</itemConsumeId> <!-- Water Crystal -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>
@@ -2396,7 +2396,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>7914</itemConsumeId> <!-- Wind Crystal -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>
@@ -2416,7 +2416,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>7915</itemConsumeId> <!-- Earth Crystal -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>
@@ -2436,7 +2436,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>7916</itemConsumeId> <!-- Dark Crystal -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>
@@ -2456,7 +2456,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>7917</itemConsumeId> <!-- Sanctity Crystal -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>
@@ -4369,7 +4369,7 @@
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>300000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="Heal">
 				<power>
@@ -4389,7 +4389,7 @@
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>300000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="ManaHeal">
 				<power>
@@ -4409,7 +4409,7 @@
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>300000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="CpHeal">
 				<power>

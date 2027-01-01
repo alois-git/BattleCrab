@@ -1206,7 +1206,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="MaxHp">
 				<amount>
@@ -1716,7 +1716,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="10">
 				<stat>pAtk</stat>
@@ -1794,7 +1794,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="10">
 				<stat>mAtk</stat>
@@ -1875,7 +1875,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>pvpPhysDmg</stat>
@@ -1950,7 +1950,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="10">
 				<stat>pDef</stat>
@@ -2031,7 +2031,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="10">
 				<stat>mDef</stat>
@@ -2424,7 +2424,7 @@
 			<value level="9">77</value>
 			<value level="10">82</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="10">
 				<stat>mCritRate</stat>
@@ -2635,7 +2635,7 @@
 		<magicLevel>40</magicLevel>
 		<mpConsume>88</mpConsume>
 		<mpInitialConsume>22</mpInitialConsume>
-		<reuseDelay>1800000</reuseDelay>
+		<reuseDelay>3600000</reuseDelay>
 		<conditions>
 			<condition name="OpCanEscape" />
 			<condition name="OpInZoneList">
@@ -2670,7 +2670,7 @@
 		<magicLevel>56</magicLevel>
 		<mpConsume>127</mpConsume>
 		<mpInitialConsume>32</mpInitialConsume>
-		<reuseDelay>1800000</reuseDelay>
+		<reuseDelay>3600000</reuseDelay>
 		<conditions>
 			<condition name="OpCanEscape" />
 			<condition name="OpInZoneList">
@@ -3265,7 +3265,7 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>60</magicLevel>
 		<mpConsume>8</mpConsume>
-		<reuseDelay>15000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 	</skill>
 	<skill id="3157" toLevel="1" name="Item Skill: Large Firework">
 		<!-- Active: Ignites a Large Firework. -->
@@ -3276,7 +3276,7 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>75</magicLevel>
 		<mpConsume>24</mpConsume>
-		<reuseDelay>15000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 	</skill>
 	<skill id="3158" toLevel="1" name="Item Skill: Celestial Shield">
 		<!-- Active: Bestows temporary invincibility. -->
@@ -3295,7 +3295,7 @@
 		<lvlBonusRate>1</lvlBonusRate>
 		<magicLevel>74</magicLevel>
 		<mpConsume>82</mpConsume>
-		<reuseDelay>360000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<effects>
 			<effect name="Invincible" />
 		</effects>
@@ -3702,7 +3702,7 @@
 			<value level="9">102</value>
 			<value level="10">110</value>
 		</power>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="MagicalDamage" />
@@ -3789,7 +3789,7 @@
 			<value level="9">102</value>
 			<value level="10">110</value>
 		</power>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="MagicalDamage" />
@@ -3876,7 +3876,7 @@
 			<value level="9">102</value>
 			<value level="10">110</value>
 		</power>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="MagicalDamage" />
@@ -3963,7 +3963,7 @@
 			<value level="9">102</value>
 			<value level="10">110</value>
 		</power>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="MagicalDamage" />
@@ -4139,7 +4139,7 @@
 			<value level="9">102</value>
 			<value level="10">110</value>
 		</power>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="MagicalDamage" />
@@ -5539,7 +5539,7 @@
 			<value level="9">65</value>
 			<value level="10">69</value>
 		</mpConsume>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="StatModify">
@@ -5602,7 +5602,7 @@
 			<value level="9">65</value>
 			<value level="10">69</value>
 		</mpConsume>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="StatModify">
@@ -5670,7 +5670,7 @@
 			<value level="10">69</value>
 		</mpConsume>
 		<power>40</power>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<trait>SHOCK</trait>
 		<effects>
 			<effect name="Stun" />
@@ -5731,7 +5731,7 @@
 			<value level="10">69</value>
 		</mpConsume>
 		<power>40</power>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>HOLD</trait>
 		<effects>
@@ -5797,7 +5797,7 @@
 		</mpConsume>
 		<power>40</power>
 		<removedOnDamage>true</removedOnDamage>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>SLEEP</trait>
 		<effects>
@@ -5861,7 +5861,7 @@
 			<value level="9">65</value>
 			<value level="10">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>PARALYZE</trait>
 		<effects>
@@ -5924,7 +5924,7 @@
 			<value level="9">65</value>
 			<value level="10">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<effects>
 			<effect name="Petrification" />
@@ -5984,7 +5984,7 @@
 			<value level="9">65</value>
 			<value level="10">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>DERANGEMENT</trait>
 		<effects>
@@ -6065,7 +6065,7 @@
 			<value level="9">65</value>
 			<value level="10">69</value>
 		</mpConsume>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>POISON</trait>
 		<effects>
@@ -6161,7 +6161,7 @@
 			<value level="10">69</value>
 		</mpConsume>
 		<nextActionAttack>true</nextActionAttack>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<trait>BLEED</trait>
 		<effects>
 			<effect name="DamOverTime">
@@ -6248,7 +6248,7 @@
 			<value level="10">14</value>
 		</mpInitialConsume>
 		<power>40</power>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>DERANGEMENT</trait>
 		<effects>
@@ -6310,7 +6310,7 @@
 			<value level="10">69</value>
 		</mpConsume>
 		<power>40</power>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>30000</reuseDelay>
 		<staticReuse>true</staticReuse>
 		<trait>DERANGEMENT</trait>
 		<effects>
@@ -6344,7 +6344,7 @@
 			<value level="2">62</value>
 			<value level="3">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>pReuse</stat>

@@ -743,7 +743,7 @@
 			<value level="9">34</value>
 			<value level="10">34</value>
 		</mpConsume>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>12000</reuseDelay>
 		<trait>HOLD</trait>
 		<abnormalTime>
 			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">10</value>
@@ -1169,7 +1169,7 @@
 			<value level="2">153</value>
 			<value level="3">170</value>
 		</mpConsume>
-		<reuseDelay>600000</reuseDelay>
+		<reuseDelay>1200000</reuseDelay>
 		<conditions>
 			<condition name="RemainHpPer">
 				<amount>30</amount>
@@ -3391,7 +3391,7 @@
 		<hitTime>1500</hitTime>
 		<magicLevel>78</magicLevel>
 		<mpConsume>57</mpConsume>
-		<reuseDelay>120000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="CpHeal">
 				<power>1000</power>
@@ -3448,7 +3448,7 @@
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>79</magicLevel>
 		<mpConsume>65</mpConsume>
-		<reuseDelay>900000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<conditions>
 			<condition name="EquipWeapon">
 				<weaponType>
@@ -3486,7 +3486,7 @@
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>79</magicLevel>
 		<mpConsume>72</mpConsume>
-		<reuseDelay>900000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<conditions>
 			<condition name="EquipWeapon">
 				<weaponType>
@@ -3538,7 +3538,7 @@
 		<hitTime>2000</hitTime>
 		<magicLevel>79</magicLevel>
 		<mpConsume>43</mpConsume>
-		<reuseDelay>300000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="TriggerSkillByDamageReceived">
 				<attackerType>Playable</attackerType>
@@ -3945,7 +3945,7 @@
 			<value level="1">29</value>
 			<value level="2">32</value>
 		</mpConsume>
-		<reuseDelay>60000</reuseDelay>
+		<reuseDelay>120000</reuseDelay>
 		<conditions>
 			<condition name="EquipWeapon">
 				<weaponType>
@@ -4076,7 +4076,7 @@
 		<hitTime>4000</hitTime>
 		<magicLevel>60</magicLevel>
 		<mpConsume>60</mpConsume>
-		<reuseDelay>6000</reuseDelay>
+		<reuseDelay>10000</reuseDelay>
 		<effects>
 			<effect name="DispelBySlot">
 				<dispel>ROOT_PHYSICALLY,3</dispel>

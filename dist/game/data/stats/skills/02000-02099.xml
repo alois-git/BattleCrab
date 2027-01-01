@@ -280,7 +280,7 @@
 		<itemConsumeCount>1</itemConsumeCount>
 		<itemConsumeId>6406</itemConsumeId> <!-- Firework -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>1000</reuseDelay>
+		<reuseDelay>1500</reuseDelay>
 	</skill>
 	<skill id="2025" toLevel="1" name="Large Firework">
 		<isMagic>2</isMagic> <!-- Static Skill -->

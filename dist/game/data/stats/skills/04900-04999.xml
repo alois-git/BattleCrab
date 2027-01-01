@@ -707,7 +707,7 @@
 		<magicLevel>75</magicLevel>
 		<mpConsume>88</mpConsume>
 		<power>12450</power>
-		<reuseDelay>5000</reuseDelay>
+		<reuseDelay>20000</reuseDelay>
 		<effects>
 			<effect name="PhysicalDamage" />
 		</effects>

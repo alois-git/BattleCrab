@@ -10714,7 +10714,7 @@
 		<hitTime>2000</hitTime>
 		<magicLevel>68</magicLevel>
 		<mpConsume>32</mpConsume>
-		<reuseDelay>120000</reuseDelay>
+		<reuseDelay>180000</reuseDelay>
 		<conditions>
 			<condition name="EquipWeapon">
 				<weaponType>

@@ -12359,7 +12359,7 @@
 			<value level="12">40</value>
 			<value level="13">41</value>
 		</mpInitialConsume>
-		<reuseDelay>20000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="DeleteHate">

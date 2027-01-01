@@ -45,7 +45,7 @@
 		<hitTime>2000</hitTime>
 		<magicLevel>70</magicLevel>
 		<mpConsume>49</mpConsume>
-		<reuseDelay>15000</reuseDelay>
+		<reuseDelay>8000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>absorbDam</stat>
@@ -68,7 +68,7 @@
 		<magicLevel>70</magicLevel>
 		<mpConsume>103</mpConsume>
 		<power>100</power>
-		<reuseDelay>5000</reuseDelay>
+		<reuseDelay>15000</reuseDelay>
 		<effects>
 			<effect name="MagicalDamage" />
 		</effects>
@@ -2998,7 +2998,7 @@
 		<hitTime>3000</hitTime>
 		<magicLevel>80</magicLevel>
 		<mpConsume>75</mpConsume>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>20000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>pAtkSpd</stat>

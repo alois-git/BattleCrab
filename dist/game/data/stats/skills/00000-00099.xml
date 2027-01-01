@@ -499,7 +499,7 @@
 			<value level="1">10</value>
 			<value level="2">21</value>
 		</mpConsume>
-		<reuseDelay>80000</reuseDelay>
+		<reuseDelay>120000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="2">
 				<stat>runSpd</stat>

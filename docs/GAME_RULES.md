@@ -90,7 +90,11 @@ Known gaps:
   captures, both divide by speed: `reuse = reuseDelay × reuseRate × 333 /
   speed`, casting speed for magic skills and attack speed for everything
   else (dances and songs are physical in the official data). Static and
-  `<staticReuse>` skills, potions included, stay unscaled. 
+  `<staticReuse>` skills, potions included, stay unscaled.
+  The reuse times themselves follow aCis. Exceptions are the skills where the web
+  confirms another value (such as Aggression 3 s and Dodge 5 min), twelve where aCis
+  has an extreme value (such as Summon Friend and Spirit of Sagittarius), and monster
+  skills that have no reuse time in aCis.
 - **Cast interruption by a hit — official C4 rule.** CT_0's `calcAtkBreak` starts at 15 % and adds
   `√(13 × damage)`, whatever the caster's max HP. The official server
   (`CSkillAction2::OnDamaged`, 0x6b0aa0) compares the hit with max HP: the

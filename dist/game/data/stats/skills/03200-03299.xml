@@ -26,7 +26,7 @@
 			<value level="2">62</value>
 			<value level="3">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>mReuse</stat>
@@ -61,7 +61,7 @@
 			<value level="2">62</value>
 			<value level="3">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>dReuse</stat>
@@ -96,7 +96,7 @@
 			<value level="2">62</value>
 			<value level="3">69</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>600000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>mReuse</stat>
@@ -129,7 +129,7 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
 		<mpConsume>10</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<trait>ETC</trait>
 		<effects>
 			<effect name="Buff" />
@@ -165,7 +165,7 @@
 			<value level="2">30</value>
 			<value level="3">35</value>
 		</mpConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>6000</reuseDelay>
 		<effects>
 			<effect name="StatModify" fromLevel="1" toLevel="3">
 				<stat>reflectDam</stat>
@@ -204,7 +204,7 @@
 			<value level="1">51</value>
 			<value level="2">61</value>
 		</mpInitialConsume>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>3600000</reuseDelay>
 		<conditions>
 			<condition name="OpCanEscape" />
 			<condition name="OpInZoneList">
@@ -246,7 +246,7 @@
 			<value level="9">70</value>
 			<value level="10">75</value>
 		</magicLevel>
-		<reuseDelay>180000</reuseDelay>
+		<reuseDelay>12000</reuseDelay>
 	</skill>
 	<skill id="3207" toLevel="10" name="Item Skill: Heal">
 		<!-- Chance: Restores your HP by using attack rate. -->
@@ -2150,7 +2150,7 @@
 		<hitTime>15000</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3600000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<conditions>
 			<condition name="OpResurrection" />
 		</conditions>
@@ -2169,7 +2169,7 @@
 		<hitTime>200</hitTime>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3600000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<conditions>
 			<condition name="OpCanEscape" />
 			<condition name="OpInZoneList">
@@ -2203,7 +2203,7 @@
 		<abnormalVisualEffect>BIG_HEAD</abnormalVisualEffect>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3600000</reuseDelay>
+		<reuseDelay>1800000</reuseDelay>
 		<trait>ETC</trait>
 		<effects>
 			<effect name="Buff" />
@@ -2216,6 +2216,6 @@
 		<targetType>SELF</targetType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<reuseDelay>3600000</reuseDelay>
+		<reuseDelay>300000</reuseDelay>
 	</skill>
 </list>

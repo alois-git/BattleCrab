@@ -3090,7 +3090,7 @@
 			<value level="11">153</value>
 			<value level="12">155</value>
 		</mpConsume>
-		<reuseDelay>6000</reuseDelay>
+		<reuseDelay>8000</reuseDelay>
 		<effects>
 			<effect name="StatModify">
 				<stat>mDef</stat>

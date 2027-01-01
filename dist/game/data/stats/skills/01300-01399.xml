@@ -4647,7 +4647,7 @@
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>80</magicLevel>
 		<mpInitialConsume>109</mpInitialConsume>
-		<reuseDelay>300000</reuseDelay>
+		<reuseDelay>1200000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="Mute">
@@ -4706,7 +4706,7 @@
 		<lvlBonusRate>2</lvlBonusRate>
 		<magicLevel>80</magicLevel>
 		<mpInitialConsume>109</mpInitialConsume>
-		<reuseDelay>300000</reuseDelay>
+		<reuseDelay>1200000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<effects>
 			<effect name="Fear">
@@ -6230,7 +6230,7 @@
 			<value level="9">13</value>
 			<value level="10">14</value>
 		</mpInitialConsume>
-		<reuseDelay>32000</reuseDelay>
+		<reuseDelay>44000</reuseDelay>
 		<trait>DERANGEMENT</trait>
 		<magicLevel>
 			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">76</value>
@@ -6694,7 +6694,7 @@
 			<value level="9">157</value>
 			<value level="10">162</value>
 		</power>
-		<reuseDelay>8000</reuseDelay>
+		<reuseDelay>12000</reuseDelay>
 		<magicLevel>
 			<value fromLevel="10" toLevel="10" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="10" toLevel="10" fromSubLevel="104" toSubLevel="106">77</value>
@@ -6874,7 +6874,7 @@
 			<value level="4">77</value>
 			<value level="5">81</value>
 		</power>
-		<reuseDelay>10000</reuseDelay>
+		<reuseDelay>20000</reuseDelay>
 		<magicLevel>
 			<value fromLevel="5" toLevel="5" fromSubLevel="101" toSubLevel="103">76</value>
 			<value fromLevel="5" toLevel="5" fromSubLevel="104" toSubLevel="106">77</value>
