@@ -50,7 +50,11 @@ Known gaps:
   (91·√mAtk, ×4 crit) take the resist of official C4: see below. `calcManaDam`, `Lethal` (one roll against full/half
   thresholds), `Heal` (no magic crit; see below). Traits use
   CT_0's clamps (general/attack `[0.05, 2]`, weapon `1 − defence` with no
-  floor).
+  floor). Several resistances to the same trait multiply, as in aCis: 60 % and
+  40 % give 76 %. A race skill (4416) makes a monster 15 % weaker to attacks
+  against its own race only, so Detect Beast Weakness does nothing against
+  other races. The boss jewels only raise resistances, with the values of aCis
+  (Antharas: stun 60 %); they do not raise the wearer's own chance.
 - **Rolls** — `calcCrit` of a skill (`baseCritRate·10·STR`, defender
   `DEFENCE_CRITICAL_RATE`); hits and criticals of normal attacks and the chance
   of a blow follow aCis. The shield roll (official C4, not CT_0 — see

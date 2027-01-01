@@ -211,7 +211,7 @@
 		<effects>
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-30</amount>
+				<amount>30</amount>
 				<mode>PER</mode>
 			</effect>
 			<effect name="DefenceTrait">
@@ -699,7 +699,7 @@
 		<magicLevel>76</magicLevel>
 		<effects>
 			<effect name="DefenceTrait">
-				<SLEEP>90</SLEEP>
+				<SLEEP>-90</SLEEP>
 				<SHOCK>-90</SHOCK>
 			</effect>
 		</effects>
@@ -733,7 +733,7 @@
 				<amount>
 					<value level="1">-20</value>
 					<value level="2">-40</value>
-					<value level="3">-30</value>
+					<value level="3">-70</value>
 				</amount>
 				<mode>PER</mode>
 			</effect>

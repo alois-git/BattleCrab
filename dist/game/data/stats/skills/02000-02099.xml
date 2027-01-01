@@ -118,13 +118,6 @@
 		<abnormalType>HIT_UP</abnormalType>
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>1</magicLevel>
-		<effects>
-			<effect name="StatModify">
-				<stat>accCombat</stat>
-				<amount>4</amount>
-				<mode>DIFF</mode>
-			</effect>
-		</effects>
 	</skill>
 	<skill id="2011" toLevel="1" name="Haste Potion">
 		<!-- Increases Speed. Effect 1. -->

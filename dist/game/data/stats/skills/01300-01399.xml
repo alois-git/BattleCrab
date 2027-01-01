@@ -3497,8 +3497,8 @@
 			</effect>
 			<effect name="StatModify">
 				<stat>mCritRate</stat>
-				<amount>2</amount>
-				<mode>DIFF</mode>
+				<amount>100</amount>
+				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>mAtk</stat>
@@ -3518,7 +3518,7 @@
 			<effect name="StatModify">
 				<stat>debuffVuln</stat>
 				<amount>-10</amount>
-				<mode>DIFF</mode>
+				<mode>PER</mode>
 			</effect>
 		</effects>
 	</skill>

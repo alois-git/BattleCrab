@@ -60,15 +60,6 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify" fromLevel="7" toLevel="9">
-				<stat>pvpPhysSkillsDmg</stat>
-				<amount>
-					<value level="7">5</value>
-					<value level="8">5</value>
-					<value level="9">5</value>
-				</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify" fromLevel="7" toLevel="9">
 				<stat>pvpMagicalDmg</stat>
 				<amount>
 					<value level="7">5</value>
@@ -191,15 +182,6 @@
 			</effect>
 			<effect name="StatModify" fromLevel="7" toLevel="9">
 				<stat>pvpPhysDmg</stat>
-				<amount>
-					<value level="7">5</value>
-					<value level="8">5</value>
-					<value level="9">5</value>
-				</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify" fromLevel="7" toLevel="9">
-				<stat>pvpPhysSkillsDmg</stat>
 				<amount>
 					<value level="7">5</value>
 					<value level="8">5</value>
@@ -407,14 +389,14 @@
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
+				<stat>pDef</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>pAtk</stat>
-				<amount>5</amount>
-				<mode>PER</mode>
+				<stat>maxHp</stat>
+				<amount>85.7</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
@@ -426,14 +408,14 @@
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
+				<stat>pDef</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>critDmg</stat>
-				<amount>5</amount>
-				<mode>PER</mode>
+				<stat>rEvas</stat>
+				<amount>3</amount>
+				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>
@@ -445,7 +427,7 @@
 		<magicLevel>1</magicLevel>
 		<effects>
 			<effect name="StatModify">
-				<stat>regMp</stat>
+				<stat>pDef</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>

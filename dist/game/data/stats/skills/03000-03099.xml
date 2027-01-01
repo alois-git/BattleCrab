@@ -2630,21 +2630,6 @@
 		</magicLevel>
 		<trait>PARALYZE</trait>
 		<effects>
-			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>runSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
 			<effect name="Paralyze" />
 		</effects>
 	</skill>
@@ -2768,21 +2753,6 @@
 		</magicLevel>
 		<trait>PARALYZE</trait>
 		<effects>
-			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>runSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtkSpd</stat>
-				<amount>-50</amount>
-				<mode>PER</mode>
-			</effect>
 			<effect name="Paralyze" />
 		</effects>
 	</skill>

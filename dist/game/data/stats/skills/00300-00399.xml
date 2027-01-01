@@ -4679,7 +4679,7 @@
 		<effects>
 			<effect name="StatModify">
 				<stat>mCritRate</stat>
-				<amount>100</amount>
+				<amount>200</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>

@@ -25,7 +25,8 @@ fn count_stat(
 // fromLevel / toLevel
 // ---------------------------------------------------------------------------
 
-/// Special Ability: Anger (3600) has three PvP damage effects for the levels 7 to 9 only.
+/// Special Ability: Anger (3600) has two PvP damage effects for the levels 7 to 9 only. None
+/// of its levels raises the damage of physical skills in PvP.
 #[test]
 fn frenzy_gains_its_extra_patk_effects_only_from_level_six() {
     let skills = super::dist::skills_owned();
@@ -50,11 +51,11 @@ fn frenzy_gains_its_extra_patk_effects_only_from_level_six() {
         }
     }
     for level in 7..=9 {
-        for stat in [
-            Stat::PvpPhysicalAttackDamage,
-            Stat::PvpPhysicalSkillDamage,
-            Stat::PvpMagicalSkillDamage,
-        ] {
+        assert_eq!(
+            count_stat(&skills, 3600, level, Stat::PvpPhysicalSkillDamage),
+            0
+        );
+        for stat in [Stat::PvpPhysicalAttackDamage, Stat::PvpMagicalSkillDamage] {
             assert_eq!(
                 count_stat(&skills, 3600, level, stat),
                 1,

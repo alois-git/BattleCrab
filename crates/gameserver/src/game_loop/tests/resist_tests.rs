@@ -259,8 +259,8 @@ fn stun_resistance_lowers_a_shock_debuffs_land_rate() {
     );
 }
 
-/// Two resistances add up. A value of 100 or more in the data means full immunity, and the
-/// bonus is then 0.
+/// Two resistances weaken each other instead of adding up. A value of 100 or more in the
+/// data means full immunity, and the bonus is then 0.
 #[test]
 fn defence_traits_stack_and_100_means_invulnerable() {
     use crate::game_loop::skills::effects::{
@@ -275,10 +275,10 @@ fn defence_traits_stack_and_100_means_invulnerable() {
     merge_defence_traits(&mut world, 3001, &[(TraitType::Shock, 0.20)]);
     assert!(
         (calc_general_trait_bonus(&world, ATTACKER_NO_TRAITS, 3001, TraitType::Shock, false)
-            - 0.50)
+            - 0.56)
             .abs()
             < 1e-9,
-        "30% + 20% = 50%"
+        "0.7 * 0.8 = 0.56"
     );
     // Removing one leaves the other.
     remove_defence_traits(&mut world, 3001, &[(TraitType::Shock, 0.20)]);

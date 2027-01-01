@@ -1049,31 +1049,6 @@
 		<mpConsume>2</mpConsume>
 		<effects>
 			<effect name="StatModify">
-				<stat>mCritRate</stat>
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>regMp</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>pAtk</stat>
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>pDef</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
 				<stat>mAtk</stat>
 				<amount>20</amount>
 				<mode>PER</mode>
@@ -1089,9 +1064,14 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>debuffVuln</stat>
-				<amount>-10</amount>
-				<mode>DIFF</mode>
+				<stat>mCritRate</stat>
+				<amount>100</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regMp</stat>
+				<amount>20</amount>
+				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>runSpd</stat>
@@ -1099,18 +1079,8 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>magicalMpConsumeRate</stat>
-				<amount>-5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>physicalMpConsumeRate</stat>
-				<amount>-5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>danceMpConsumeRate</stat>
-				<amount>-5</amount>
+				<stat>debuffVuln</stat>
+				<amount>-10</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -1133,26 +1103,6 @@
 		<mpConsume>2</mpConsume>
 		<effects>
 			<effect name="StatModify">
-				<stat>maxMp</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>regHp</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mCritRate</stat>
-				<amount>2</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>critDmg</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
 				<stat>pAtk</stat>
 				<amount>10</amount>
 				<mode>PER</mode>
@@ -1163,38 +1113,33 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>pAtkSpd</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtk</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mDef</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtkSpd</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
 				<stat>accCombat</stat>
 				<amount>4</amount>
 				<mode>DIFF</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>debuffVuln</stat>
-				<amount>-10</amount>
-				<mode>DIFF</mode>
+				<stat>pAtkSpd</stat>
+				<amount>20</amount>
+				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>runSpd</stat>
-				<amount>-20</amount>
+				<amount>-10</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>maxHp</stat>
+				<amount>20</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>regHp</stat>
+				<amount>20</amount>
+				<mode>PER</mode>
+			</effect>
+			<effect name="StatModify">
+				<stat>debuffVuln</stat>
+				<amount>-10</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -1216,30 +1161,23 @@
 		<magicLevel>78</magicLevel>
 		<mpConsume>2</mpConsume>
 		<effects>
-			<effect name="StatModify">
-				<stat>maxHp</stat>
+			<effect name="CriticalRatePositionBonus" fromLevel="1" toLevel="1">
 				<amount>20</amount>
-				<mode>PER</mode>
+				<position>BACK</position>
+			</effect>
+			<effect name="CriticalDamagePosition" fromLevel="1" toLevel="1">
+				<amount>20</amount>
+				<position>BACK</position>
 			</effect>
 			<effect name="StatModify">
-				<stat>critRate</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
+				<stat>accCombat</stat>
+				<amount>4</amount>
+				<mode>DIFF</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>mCritPower</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>pAtk</stat>
-				<amount>10</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>pDef</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
+				<stat>rEvas</stat>
+				<amount>4</amount>
+				<mode>DIFF</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>pAtkSpd</stat>
@@ -1247,34 +1185,14 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>mAtk</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mDef</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>mAtkSpd</stat>
-				<amount>20</amount>
-				<mode>PER</mode>
+				<stat>absorbDam</stat>
+				<amount>5</amount>
+				<mode>DIFF</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>debuffVuln</stat>
 				<amount>-10</amount>
-				<mode>DIFF</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>runSpd</stat>
-				<amount>-20</amount>
 				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
-				<stat>absorbDam</stat>
-				<amount>5</amount> <!-- absorb 5% HP from damage inflicted on enemies -->
-				<mode>DIFF</mode>
 			</effect>
 		</effects>
 	</skill>

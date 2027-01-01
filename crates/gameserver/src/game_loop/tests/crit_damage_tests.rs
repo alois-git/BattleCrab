@@ -145,17 +145,17 @@ fn focus_death_penalises_frontal_crits_and_rewards_backstabs() {
     );
 }
 
-/// Only the Prophecy of Wind of the Master's Blessing (7063) raises magic critical damage.
-/// The learnable one (1357) does not.
+/// The prophecies of the Master's Blessing do the same as those a player can learn.
 #[test]
-fn prophecy_of_wind_grants_magic_critical_damage() {
+fn the_masters_blessing_prophecies_equal_the_learnable_ones() {
     let skills = dist::skills_owned();
-    let mods = plain_mods(&skills, 7063, 1);
-    assert!(
-        mods.iter()
-            .any(|(s, a)| *s == Stat::MagicCriticalDamage && *a == 20.0),
-        "Master's Blessing - Prophecy of Wind pumps MagicCriticalDamage +20, got {mods:?}"
-    );
+    for (blessing, learnable) in [(7061, 1355), (7062, 1356), (7063, 1357)] {
+        assert_eq!(
+            plain_mods(&skills, blessing, 1),
+            plain_mods(&skills, learnable, 1),
+            "{blessing}"
+        );
+    }
 }
 
 /// End to end through the passive path: a player who has learned a

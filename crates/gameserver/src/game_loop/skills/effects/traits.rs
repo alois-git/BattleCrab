@@ -168,6 +168,17 @@ pub(crate) fn calc_attack_trait_bonus(world: &World, attacker_oid: i32, target_o
     (weapon * weakness).clamp(0.05, 2.0)
 }
 
+/// Adds a value to a total so that several values weaken each other: 60 % and 40 % give
+/// 76 %, not 100 %.
+fn stack(total: f64, value: f64) -> f64 {
+    1.0 - (1.0 - total) * (1.0 - value)
+}
+
+/// Takes a value that [`stack`] added out of the total again.
+fn unstack(total: f64, value: f64) -> f64 {
+    1.0 - (1.0 - total) / (1.0 - value)
+}
+
 /// Adds the resistances of a buff to its bearer.
 pub(crate) fn merge_defence_traits(
     world: &mut World,
@@ -194,7 +205,8 @@ pub(crate) fn merge_defence_traits(
         for &(t, value) in traits {
             // 100 % or more means immunity.
             if value < 1.0 {
-                *dt.resist.entry(t).or_insert(0.0) += value;
+                let total = dt.resist.entry(t).or_insert(0.0);
+                *total = stack(*total, value);
             } else {
                 dt.invulnerable.insert(t);
             }
@@ -223,7 +235,8 @@ pub(crate) fn merge_attack_traits(
     }
     if let Some(at) = world.objects.get_component_mut::<AttackTraits>(&target_oid) {
         for &(t, value) in traits {
-            *at.values.entry(t).or_insert(1.0) += value;
+            let factor = at.values.entry(t).or_insert(1.0);
+            *factor = 1.0 + stack(*factor - 1.0, value);
         }
     }
 }
@@ -240,7 +253,7 @@ pub(crate) fn remove_attack_traits(
     };
     for &(t, value) in traits {
         if let Some(cur) = at.values.get_mut(&t) {
-            *cur -= value;
+            *cur = 1.0 + unstack(*cur - 1.0, value);
             if (*cur - 1.0).abs() < 1e-9 {
                 at.values.remove(&t);
             }
@@ -264,10 +277,10 @@ pub(crate) fn remove_defence_traits(
     for &(t, value) in traits {
         if value < 1.0 {
             if let Some(cur) = dt.resist.get_mut(&t) {
-                *cur -= value;
-                // Subtracting floats can leave a tiny rest, which would stay as a
+                *cur = unstack(*cur, value);
+                // Calculating with floats can leave a tiny rest, which would stay as a
                 // resistance.
-                if *cur <= 1e-9 {
+                if cur.abs() < 1e-9 {
                     dt.resist.remove(&t);
                 }
             }

@@ -959,11 +959,6 @@
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
-				<stat>pvpPhysSkillsDmg</stat>
-				<amount>5</amount>
-				<mode>PER</mode>
-			</effect>
-			<effect name="StatModify">
 				<stat>pvpMagicalDmg</stat>
 				<amount>5</amount>
 				<mode>PER</mode>
@@ -1114,11 +1109,8 @@
 				<amount>5</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<SLEEP>40</SLEEP>
-			</effect>
 			<effect name="DefenceTrait">
-				<SLEEP>40</SLEEP>
+				<SLEEP>80</SLEEP>
 			</effect>
 		</effects>
 	</skill>
@@ -1154,15 +1146,10 @@
 				<amount>4</amount> <!-- absorb 4% HP from damage inflicted on enemies -->
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<BLEED>40</BLEED>
-				<SHOCK>30</SHOCK>
-				<DERANGEMENT>30</DERANGEMENT>
-			</effect>
 			<effect name="DefenceTrait">
-				<BLEED>40</BLEED>
-				<SHOCK>30</SHOCK>
-				<DERANGEMENT>30</DERANGEMENT>
+				<BLEED>80</BLEED>
+				<SHOCK>60</SHOCK>
+				<DERANGEMENT>60</DERANGEMENT>
 			</effect>
 		</effects>
 	</skill>
@@ -1183,15 +1170,10 @@
 				<amount>4</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<BLEED>30</BLEED>
-				<SHOCK>20</SHOCK>
-				<DERANGEMENT>20</DERANGEMENT>
-			</effect>
 			<effect name="DefenceTrait">
-				<BLEED>30</BLEED>
-				<SHOCK>20</SHOCK>
-				<DERANGEMENT>20</DERANGEMENT>
+				<BLEED>60</BLEED>
+				<SHOCK>40</SHOCK>
+				<DERANGEMENT>40</DERANGEMENT>
 			</effect>
 		</effects>
 	</skill>
@@ -1207,11 +1189,8 @@
 				<amount>6</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<BLEED>20</BLEED>
-			</effect>
 			<effect name="DefenceTrait">
-				<BLEED>20</BLEED>
+				<BLEED>30</BLEED>
 			</effect>
 		</effects>
 	</skill>
@@ -1242,13 +1221,9 @@
 				<amount>4</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<POISON>40</POISON>
-				<HOLD>30</HOLD>
-			</effect>
 			<effect name="DefenceTrait">
-				<POISON>40</POISON>
-				<HOLD>30</HOLD>
+				<POISON>80</POISON>
+				<HOLD>60</HOLD>
 			</effect>
 		</effects>
 	</skill>
@@ -1269,13 +1244,9 @@
 				<amount>15</amount>
 				<mode>PER</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<POISON>30</POISON>
-				<HOLD>20</HOLD>
-			</effect>
 			<effect name="DefenceTrait">
-				<POISON>30</POISON>
-				<HOLD>20</HOLD>
+				<POISON>60</POISON>
+				<HOLD>40</HOLD>
 			</effect>
 		</effects>
 	</skill>
@@ -1291,11 +1262,8 @@
 				<amount>1</amount>
 				<mode>DIFF</mode>
 			</effect>
-			<effect name="AttackTrait">
-				<POISON>20</POISON>
-			</effect>
 			<effect name="DefenceTrait">
-				<POISON>20</POISON>
+				<POISON>40</POISON>
 			</effect>
 		</effects>
 	</skill>
@@ -2261,17 +2229,17 @@
 			</effect>
 			<effect name="StatModify">
 				<stat>pvpPhysDmg</stat>
-				<amount>7</amount>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>pvpMagicalDmg</stat>
-				<amount>7</amount>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>pvpPhysSkillsDmg</stat>
-				<amount>7</amount>
+				<amount>5</amount>
 				<mode>PER</mode>
 			</effect>
 		</effects>
@@ -2322,8 +2290,8 @@
 			</effect>
 			<effect name="StatModify">
 				<stat>mCritRate</stat>
-				<amount>1</amount>
-				<mode>DIFF</mode>
+				<amount>54</amount>
+				<mode>PER</mode>
 			</effect>
 			<effect name="StatModify">
 				<stat>pvpPhysDmg</stat>

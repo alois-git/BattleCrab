@@ -249,7 +249,7 @@ pub struct DefenceTraits {
 /// resistance from it.
 #[derive(Component, Debug, Clone, Default)]
 pub struct AttackTraits {
-    /// trait → `1.0 + Σ(amount / 100)`.
+    /// The factor for each trait. 1.3 means 30 % more.
     pub values: HashMap<crate::model::skill::traits::TraitType, f64>,
 }
 

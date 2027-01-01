@@ -46,7 +46,7 @@ fn attack_traits_merge_onto_an_identity_of_one() {
         .expect("the accumulator exists");
     assert!((traits.values[&beast] - 1.30).abs() < 1e-9, "1.0 + 30/100");
 
-    // A second grant stacks; removing one leaves the other.
+    // 30 % and 20 % give 44 %; removing one leaves the other.
     merge_attack_traits(&mut world, ATTACKER, &[(beast, 0.20)]);
     assert!(
         (world
@@ -54,7 +54,7 @@ fn attack_traits_merge_onto_an_identity_of_one() {
             .get_component::<model::components::stats::AttackTraits>(&ATTACKER)
             .unwrap()
             .values[&beast]
-            - 1.50)
+            - 1.44)
             .abs()
             < 1e-9
     );
@@ -126,10 +126,10 @@ fn a_weapon_defence_trait_softens_that_weapons_hits() {
     );
 }
 
-/// Provoke (286) gives −10 % defence against poles, so they do more damage. There is no
-/// lower limit either: more than 100 % defence gives a negative value.
+/// Provoke (286) gives −10 % defence against poles, so they do more damage. Several
+/// resistances never reach full immunity.
 #[test]
-fn a_negative_weapon_trait_is_a_vulnerability_and_there_is_no_floor() {
+fn a_negative_weapon_trait_is_a_vulnerability_and_resistances_never_make_immune() {
     let mut world = two_players();
     world.data.item_data = dist::items_owned();
     {
@@ -151,8 +151,8 @@ fn a_negative_weapon_trait_is_a_vulnerability_and_there_is_no_floor() {
     merge_defence_traits(&mut world, TARGET, &[(bow, 0.9)]);
     merge_defence_traits(&mut world, TARGET, &[(bow, 0.9)]);
     assert!(
-        (calc_weapon_trait_bonus(&world, ATTACKER, TARGET) + 0.7).abs() < 1e-9,
-        "1 - 1.7 = -0.7, got {}",
+        (calc_weapon_trait_bonus(&world, ATTACKER, TARGET) - 0.011).abs() < 1e-9,
+        "1.1 * 0.1 * 0.1 = 0.011, got {}",
         calc_weapon_trait_bonus(&world, ATTACKER, TARGET)
     );
 }
@@ -284,25 +284,32 @@ fn an_auto_attack_is_softened_by_the_targets_weapon_defence() {
     );
 }
 
-/// Undead (4416) has a positive value, which is a resistance. The Weak Point skills (4057
-/// to 4061) have −15.
+/// A race skill (4416) makes its bearer weak to attacks against its own race and no other.
+/// Undead (level 1) have no weakness. The Weak Point skills (4057 to 4061) have −15.
 #[test]
 fn the_race_skills_carry_the_weakness_defence_traits() {
     let sd = dist::skills();
-    let undead = sd.get(4416, 2).expect("Undead lvl 2");
-    let traits = defence_traits(undead).expect("a DefenceTrait effect");
+    for (level, weakness) in [
+        (2, WeaknessTrait::Construct),
+        (3, WeaknessTrait::Beast),
+        (4, WeaknessTrait::Animal),
+        (5, WeaknessTrait::Plant),
+        (10, WeaknessTrait::Dragon),
+        (11, WeaknessTrait::Giant),
+        (12, WeaknessTrait::Bug),
+    ] {
+        let race = sd.get(4416, level).expect("a race skill");
+        let traits = defence_traits(race).expect("a DefenceTrait effect");
+        let carried: Vec<_> = traits.iter().filter(|(_, v)| *v != 0.0).collect();
+        assert_eq!(carried.len(), 1, "level {level}: {traits:?}");
+        assert_eq!(carried[0].0, TraitType::Weakness(weakness));
+        assert!((carried[0].1 + 0.15).abs() < 1e-6);
+    }
+    let undead = sd.get(4416, 1).expect("Undead");
     assert!(
-        traits
-            .iter()
-            .any(|(t, v)| *t == TraitType::Weakness(WeaknessTrait::Construct)
-                && (*v - 0.0085).abs() < 1e-6),
-        "CONSTRUCT_WEAKNESS 0.85 / 100: {traits:?}"
-    );
-    assert!(
-        traits
-            .iter()
-            .all(|(t, v)| !matches!(t, TraitType::Weakness(_)) || *v >= 0.0),
-        "Undead carries no vulnerability: {traits:?}"
+        defence_traits(undead).is_none_or(|traits| traits.is_empty()),
+        "{:?}",
+        defence_traits(undead)
     );
 
     let beast_weak_point = sd.get(4060, 1).expect("Beast Weak Point 4060");
