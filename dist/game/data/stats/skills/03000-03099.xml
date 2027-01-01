@@ -1856,9 +1856,12 @@
 			<value level="2">70</value>
 		</magicLevel>
 		<effects>
-			<effect name="StatModify">
+			<effect name="StatModify" fromLevel="1" toLevel="2">
 				<stat>critRate</stat>
-				<amount>67.3</amount>
+				<amount>
+					<value level="1">67.3</value>
+					<value level="2">116</value>
+				</amount>
 				<mode>DIFF</mode>
 			</effect>
 			<effect name="StatModify">
