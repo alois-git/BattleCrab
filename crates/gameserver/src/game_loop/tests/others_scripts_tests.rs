@@ -899,6 +899,44 @@ fn only_the_in_phase_half_of_a_day_night_template_stands() {
     assert_eq!(npc_count(&mut world, DAY_MOB), 0);
 }
 
+#[test]
+fn a_phase_change_swaps_the_monsters_of_every_template_and_leaves_the_others() {
+    const DAY_MOB: i32 = 24052;
+    const NIGHT_MOB: i32 = 24055;
+    const ALWAYS_MOB: i32 = 24056;
+    const DAY_NIGHT_TEMPLATES: usize = 3;
+    let (mut world, _db, _l) = combat_test_world();
+    for npc_id in [DAY_MOB, NIGHT_MOB, ALWAYS_MOB] {
+        register_monster(&mut world, npc_id);
+    }
+    let mut always = day_night_test_template(ALWAYS_MOB, ALWAYS_MOB);
+    always.ai = None;
+    always.groups.truncate(1);
+    always.groups[0].spawn_by_default = true;
+    world.data.spawn_data.spawns.push(always);
+    for _ in 0..DAY_NIGHT_TEMPLATES {
+        world
+            .data
+            .spawn_data
+            .spawns
+            .push(day_night_test_template(DAY_MOB, NIGHT_MOB));
+    }
+    game_loop::npc::spawn_all(&mut world);
+    assert_eq!(npc_count(&mut world, ALWAYS_MOB), 1);
+
+    for night in [true, false, true] {
+        spawn_scripts::on_day_night_change(&mut world, night);
+        let (present, absent) = if night {
+            (NIGHT_MOB, DAY_MOB)
+        } else {
+            (DAY_MOB, NIGHT_MOB)
+        };
+        assert_eq!(npc_count(&mut world, present), DAY_NIGHT_TEMPLATES);
+        assert_eq!(npc_count(&mut world, absent), 0);
+        assert_eq!(npc_count(&mut world, ALWAYS_MOB), 1);
+    }
+}
+
 /// At nightfall the new monsters must also be shown to the players who are already there.
 #[test]
 fn a_phase_change_shows_the_new_half_to_players_already_there() {

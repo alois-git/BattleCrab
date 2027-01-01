@@ -48,28 +48,38 @@ pub(crate) fn on_day_night_change(world: &mut World, night: bool) {
 /// Switches between the monsters of the day and of the night. At the start of the server
 /// nothing stands yet, so `despawn_stale` is false.
 fn apply_phase(world: &mut World, night: bool, despawn_stale: bool) -> usize {
-    let mut placed = 0;
-    for spawn_idx in 0..world.data.spawn_data.spawns.len() {
-        if world.data.spawn_data.spawns[spawn_idx].ai.as_deref() != Some(DAY_NIGHT_AI) {
+    let mut groups_to_place = Vec::new();
+    let mut groups_to_remove = rustc_hash::FxHashSet::default();
+    for (spawn_idx, spawn) in world.data.spawn_data.spawns.iter().enumerate() {
+        if spawn.ai.as_deref() != Some(DAY_NIGHT_AI) {
             continue;
         }
-        for group_idx in 0..world.data.spawn_data.spawns[spawn_idx].groups.len() {
-            let group = &world.data.spawn_data.spawns[spawn_idx].groups[group_idx];
-            let Some(night_group) = is_night_group(group.name.as_deref()) else {
-                continue;
-            };
-            if night_group == night {
-                let fresh = spawn_group(world, spawn_idx, group_idx);
-                placed += fresh.len();
-                // Players may already be standing there, so the new monsters must be shown
-                // to them. At the server start nobody is there.
-                if despawn_stale {
-                    for oid in fresh {
-                        crate::game_loop::npc::introduce_npc(world, oid);
-                    }
+        for (group_idx, group) in spawn.groups.iter().enumerate() {
+            match is_night_group(group.name.as_deref()) {
+                Some(night_group) if night_group == night => {
+                    groups_to_place.push((spawn_idx, group_idx));
                 }
-            } else if despawn_stale {
-                despawn_group(world, spawn_idx, group_idx);
+                Some(_) => {
+                    groups_to_remove.insert((spawn_idx, group_idx));
+                }
+                None => {}
+            }
+        }
+    }
+
+    if despawn_stale {
+        // This looks at every NPC of the world, so it runs once for all groups together.
+        despawn_npcs_of(world, |group| groups_to_remove.contains(&group));
+    }
+    let mut placed = 0;
+    for (spawn_idx, group_idx) in groups_to_place {
+        let fresh = spawn_group(world, spawn_idx, group_idx);
+        placed += fresh.len();
+        // Players may already be standing there, so the new monsters must be shown
+        // to them. At the server start nobody is there.
+        if despawn_stale {
+            for oid in fresh {
+                crate::game_loop::npc::introduce_npc(world, oid);
             }
         }
     }
