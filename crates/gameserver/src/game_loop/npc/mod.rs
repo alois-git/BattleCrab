@@ -572,6 +572,7 @@ fn spawn_npc_entity(
         ),
     );
     world.npcs_by_id.entry(npc_id).or_default().push(object_id);
+    crate::game_loop::skills::effects::give_npc_passive_traits(world, object_id, npc_id);
     // Tells the scripts about the new NPC. A script may remove it again.
     quests::notify_spawn(world, object_id, npc_id);
     world.objects.contains_id(&object_id).then_some(object_id)

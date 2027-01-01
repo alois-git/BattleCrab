@@ -53,7 +53,9 @@ Known gaps:
   floor). Several resistances to the same trait multiply, as in aCis: 60 % and
   40 % give 76 %. A race skill (4416) makes a monster 15 % weaker to attacks
   against its own race only, so Detect Beast Weakness does nothing against
-  other races. The boss jewels only raise resistances, with the values of aCis
+  other races. Every NPC has the resistances and weaknesses of its passive
+  skills from the moment it appears (Resist Full Magic Attack, Resist Bow
+  Weapons, Blunt Weapon Weak Point and others). The boss jewels only raise resistances, with the values of aCis
   (Antharas: stun 60 %); they do not raise the wearer's own chance.
 - **Rolls** — `calcCrit` of a skill (`baseCritRate·10·STR`, defender
   `DEFENCE_CRITICAL_RATE`); hits and criticals of normal attacks and the chance

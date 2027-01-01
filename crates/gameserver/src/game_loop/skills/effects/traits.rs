@@ -461,6 +461,30 @@ pub(crate) fn refresh_passive_traits(world: &mut World, object_id: i32) {
         .add_components(&object_id, PassiveTraitSkills(wanted));
 }
 
+/// Gives a new NPC the resistances and weaknesses of its passive skills, such as Resist Full
+/// Magic Attack of a raid boss. They last as long as the NPC.
+pub(crate) fn give_npc_passive_traits(world: &mut World, object_id: i32, npc_id: i32) {
+    use crate::model::skill::target::OperateType;
+
+    let Some(template) = world.data.npc_data.get(npc_id) else {
+        return;
+    };
+    let effects: Vec<SkillEffect> = template
+        .skill_list
+        .iter()
+        .filter_map(|&(id, level)| world.data.skill_data.get(id, level))
+        .filter(|skill| skill.operate_type == OperateType::Passive)
+        .flat_map(|skill| skill.effects.iter().filter(|e| has_traits(e)).cloned())
+        .collect();
+    for effect in effects {
+        match effect {
+            SkillEffect::AttackTrait { traits } => merge_attack_traits(world, object_id, &traits),
+            SkillEffect::DefenceTrait { traits } => merge_defence_traits(world, object_id, &traits),
+            _ => {}
+        }
+    }
+}
+
 fn has_traits(effect: &SkillEffect) -> bool {
     matches!(
         effect,

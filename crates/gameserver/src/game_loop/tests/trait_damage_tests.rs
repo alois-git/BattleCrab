@@ -479,3 +479,34 @@ fn a_physical_skill_is_softened_by_the_weapon_trait_too() {
         "the weapon trait multiplied it by 0.60: {deflected} vs {plain}"
     );
 }
+
+/// A monster has the resistances and weaknesses of its passive skills from the moment it
+/// appears.
+#[test]
+fn a_new_monster_has_the_traits_of_its_passive_skills() {
+    const SERPENT_SLAVE: i32 = 20167; // a beast
+    const LETO_LIZARDMAN_LEADER: i32 = 27123; // a humanoid
+    const QUEEN_ANT: i32 = 29001; // a raid boss with Resist Full Magic Attack
+    let mut world = two_players();
+    world.data.npc_data = dist::npcs_owned();
+    world.data.skill_data = dist::skills_owned();
+    let beast = TraitType::Weakness(WeaknessTrait::Beast);
+    merge_attack_traits(&mut world, ATTACKER, &[(beast, 0.30)]);
+
+    let mut spawn = |npc_id| game_loop::npc::spawn_npc_at(&mut world, npc_id, 0, 0, 0, 0).unwrap();
+    let (serpent, lizardman, boss) = (
+        spawn(SERPENT_SLAVE),
+        spawn(LETO_LIZARDMAN_LEADER),
+        spawn(QUEEN_ANT),
+    );
+
+    let against = |target| calc_attack_trait_bonus(&world, ATTACKER, target);
+    assert!(
+        (against(serpent) - 1.45).abs() < 1e-9,
+        "{}",
+        against(serpent)
+    );
+    assert_eq!(against(lizardman), 1.0);
+    let stun = calc_general_trait_bonus(&world, ATTACKER, boss, TraitType::Shock, false);
+    assert!((stun - 0.10).abs() < 1e-9, "{stun}");
+}
