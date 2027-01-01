@@ -640,6 +640,14 @@ fn a_non_owner_cannot_set_the_siege_time() {
     assert_eq!(choose_siege_time(&mut world, sunday - 20 * HOUR_MS), sunday);
 }
 
+#[test]
+fn nobody_sets_the_siege_time_of_a_castle_without_an_owner() {
+    let (mut world, _rx) = world_with_castle_owner();
+    world.clans.get_mut(&10).unwrap().castle_id = 0;
+    let sunday = sunday_after_next();
+    assert_eq!(choose_siege_time(&mut world, sunday - 20 * HOUR_MS), sunday);
+}
+
 /// The packet then lists the possible hours instead of the fixed date.
 #[test]
 fn siege_info_offers_the_hour_list_when_open() {

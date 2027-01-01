@@ -136,6 +136,7 @@ impl QuestScript for CastleChamberlain {
             "deposit" => deposit(ctx, number_or_zero(&mut tokens)?),
             "withdraw" => withdraw(ctx, number_or_zero(&mut tokens)?),
             "siege_functions" => siege_functions(ctx),
+            "siege_change" => change_siege_time(ctx),
             "receive_report" => receive_report(ctx),
             "manage_functions" => manage_functions(ctx),
             "banish_foreigner_show" => banish_show(ctx),
@@ -928,6 +929,19 @@ fn list_siege_clans(ctx: &mut QuestCtx) -> Option<String> {
     let (client_id, player) = (ctx.client_id, ctx.player);
     crate::game_loop::siege::list_register_clan(ctx.world, client_id, player, castle_id);
     None
+}
+
+/// The lord chooses the time in the siege window while clans can still register.
+fn change_siege_time(ctx: &mut QuestCtx) -> Option<String> {
+    let castle_id = chamberlain_castle_id(ctx.npc_id)?;
+    if siege_in_progress(ctx) {
+        return Some("chamberlain-08.html".to_string());
+    }
+    let now = commons::util::now_millis();
+    if is_owner(ctx) && crate::game_loop::siege::is_registration_over(ctx.world, castle_id, now) {
+        return Some("chamberlain-27.html".to_string());
+    }
+    list_siege_clans(ctx)
 }
 
 fn products(ctx: &mut QuestCtx) -> Option<String> {

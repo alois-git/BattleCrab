@@ -283,7 +283,7 @@ pub(crate) fn handle_request_confirm_siege_waiting_list(
     send_defender_list(world, client_id, castle_id);
 }
 
-/// `RequestSetCastleSiegeTime` (0xAF): the leader of the owning clan chooses another time
+/// `RequestSetCastleSiegeTime`: the leader of the owning clan chooses another time
 /// for the next siege.
 pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id: u32, body: &[u8]) {
     let Some(player) = world.player_oid(client_id) else {
@@ -298,16 +298,12 @@ pub(crate) fn handle_request_set_castle_siege_time(world: &mut World, client_id:
     if !world.castles.iter().any(|c| c.id == castle_id) {
         return;
     }
-    let owner_id = owner_clan_id_opt(world, castle_id).unwrap_or(0);
-    let Some(p) = world.objects.get_component::<Player>(&player) else {
-        return;
-    };
-    let clan_id = p.clan_id;
+    let clan_id = clan_of_or_zero(world, player);
     let is_leader = world
         .clans
         .get(&clan_id)
         .is_some_and(|c| c.leader_id == player);
-    if (owner_id != 0 && owner_id != clan_id) || !is_leader {
+    if owner_clan_id_opt(world, castle_id) != Some(clan_id) || !is_leader {
         return;
     }
     let now = commons::util::now_millis();

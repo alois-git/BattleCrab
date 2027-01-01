@@ -61,7 +61,6 @@ pub(crate) use packets::{
 };
 #[cfg(test)]
 pub(crate) use registration::check_can_register;
-#[cfg(test)]
 pub(crate) use registration::is_registration_over;
 pub(crate) use registration::{
     RegisterOutcome, approve_all_defenders, approve_defender, cancel_registration,

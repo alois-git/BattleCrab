@@ -344,6 +344,12 @@ impl QuestScript for Q00620FourGoblets {
     }
 
     fn on_event(&self, ctx: &mut QuestCtx, event: &str) -> Option<String> {
+        // The ghosts bring everyone with a used pass, even without the quest.
+        match event {
+            "TELEPORT_TO_4S" => return pass_through(ctx, FOUR_SEPULCHERS),
+            "TELEPORT_TO_IT" => return pass_through(ctx, IMPERIAL_TOMB),
+            _ => {}
+        }
         let mut htmltext = event.to_string();
         if !ctx.has_qs() {
             return Some(htmltext);
@@ -401,8 +407,6 @@ impl QuestScript for Q00620FourGoblets {
                     .into();
                 }
             }
-            "TELEPORT_TO_4S" => return pass_through(ctx, FOUR_SEPULCHERS),
-            "TELEPORT_TO_IT" => return pass_through(ctx, IMPERIAL_TOMB),
             "31919-06.htm" => {
                 if ctx.has_quest_items(&[SEALED_BOX]) {
                     ctx.take_items(SEALED_BOX, 1);

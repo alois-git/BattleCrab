@@ -1073,6 +1073,25 @@ fn siege_functions_are_open_during_the_competition() {
     assert!(!page.contains("eal validation"), "{page}");
 }
 
+#[test]
+fn the_lord_opens_the_siege_window_to_change_the_time() {
+    const SIEGE_INFO: u8 = 0xC9;
+    let (mut world, mut rx) = chamberlain_vault_world();
+    own_as_leader(&mut world, GLUDIO, 500);
+    let now = commons::util::now_millis();
+    let day = 24 * 60 * 60 * 1000;
+
+    world.castle_mut(GLUDIO).unwrap().siege_date = now + 10 * day;
+    drain(&mut rx);
+    chamberlain(&mut world, "siege_change");
+    assert!(drain(&mut rx).iter().any(|packet| packet[0] == SIEGE_INFO));
+
+    world.castle_mut(GLUDIO).unwrap().siege_date = now + day / 2;
+    chamberlain(&mut world, "siege_change");
+    let page = served_html(&mut rx).expect("a page");
+    assert!(page.contains("may not set the time"), "{page}");
+}
+
 const CERTIFICATE: i32 = 6388;
 
 /// The chamberlain sells Lord of the Manor's Certificates of Approval during the
